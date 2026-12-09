@@ -7,8 +7,9 @@ return function(Util, BASE_URL)
         ownerid = "WcuWDkywtH",
         version = "1.0",
         endpoints = {
+            "https://keyauth.win/api/1.3/",
             "https://keyauth.win/api/1.2/",
-            "https://keyauth.win/api/1.3/"
+            "https://keyauth.win/api/1.1/"
         }
     }
 
