@@ -42,6 +42,7 @@ local HubUI = import("UI/HubUI.lua")({
     Util = Util,
     Themes = Themes,
     Auth = Auth,
+    GameDetector = GameDetector,
     Detected = Detected,
     PianoMod = PianoMod,
     SongLibrary = SongLibrary,

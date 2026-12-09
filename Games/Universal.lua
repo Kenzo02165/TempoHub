@@ -15,6 +15,11 @@ return function(Util, notify)
         self.fullbright = false
         self.antiAfk = true
         self.playerEsp = false
+        self.autoClick = false
+        self.autoClickCps = 18
+        self.autoClickMode = "Center" -- "Center" ou "Mouse"
+        self.autoKeyE = false
+        self.fpsBoost = false
 
         self.connections = {}
         self.espObjects = {}
@@ -98,6 +103,80 @@ return function(Util, notify)
         self.flyBG = bg
     end
 
+    function Universal:setAutoClick(enabled)
+        self.autoClick = enabled
+        if not enabled then return end
+        task.spawn(function()
+            local uis = Util.Services.UserInputService
+            local vim = Util.Services.VIM
+            local vu = Util.Services.VirtualUser
+            while self.autoClick do
+                local cps = math.clamp(self.autoClickCps or 18, 1, 60)
+                local delaySec = 1 / cps
+                pcall(function()
+                    if vim then
+                        local pos
+                        if self.autoClickMode == "Mouse" and uis then
+                            pos = uis:GetMouseLocation()
+                        else
+                            local cam = workspace.CurrentCamera
+                            local vp = cam and cam.ViewportSize or Vector2.new(1280, 720)
+                            pos = Vector2.new(vp.X * 0.5, vp.Y * 0.5)
+                        end
+                        vim:SendMouseButtonEvent(pos.X, pos.Y, 0, true, game, 1)
+                        vim:SendMouseButtonEvent(pos.X, pos.Y, 0, false, game, 1)
+                    elseif vu then
+                        vu:CaptureController()
+                        vu:ClickButton1(Vector2.new())
+                    end
+                end)
+                task.wait(delaySec)
+            end
+        end)
+    end
+
+    function Universal:setAutoKeyE(enabled)
+        self.autoKeyE = enabled
+        if not enabled then return end
+        task.spawn(function()
+            local vim = Util.Services.VIM
+            while self.autoKeyE do
+                if vim then
+                    pcall(function()
+                        vim:SendKeyEvent(true, Enum.KeyCode.E, false, game)
+                        task.wait(0.05)
+                        vim:SendKeyEvent(false, Enum.KeyCode.E, false, game)
+                    end)
+                end
+                task.wait(0.25)
+            end
+        end)
+    end
+
+    function Universal:applyFpsBoost()
+        if self.fpsBoost then return end
+        self.fpsBoost = true
+        pcall(function()
+            local L = Util.Services.Lighting
+            if L then
+                L.GlobalShadows = false
+                for _, eff in ipairs(L:GetChildren()) do
+                    if eff:IsA("PostEffect") or eff:IsA("BlurEffect") or eff:IsA("SunRaysEffect") or eff:IsA("BloomEffect") then
+                        eff.Enabled = false
+                    end
+                end
+            end
+            for _, obj in ipairs(workspace:GetDescendants()) do
+                if obj:IsA("ParticleEmitter") or obj:IsA("Trail") or obj:IsA("Beam") then
+                    obj.Enabled = false
+                elseif obj:IsA("BasePart") then
+                    obj.CastShadow = false
+                end
+            end
+        end)
+        self.notify("FPS Boost", "Sombras e particulas reduzidas.", "ok")
+    end
+
     function Universal:_startLoops()
         local lp = Util.Services.Players and Util.Services.Players.LocalPlayer
         if not lp then return end
@@ -142,6 +221,13 @@ return function(Util, notify)
             if not self.infJump then return end
             local hum = lp.Character and lp.Character:FindFirstChildOfClass("Humanoid")
             if hum then hum:ChangeState(Enum.HumanoidStateType.Jumping) end
+        end))
+
+        table.insert(self.connections, uis.InputBegan:Connect(function(inp, gp)
+            if not gp and inp.KeyCode == Enum.KeyCode.F6 then
+                self:setAutoClick(not self.autoClick)
+                self.notify("Auto Clicker [F6]", self.autoClick and "Ativado (" .. tostring(self.autoClickCps) .. " CPS)" or "Desativado", self.autoClick and "ok" or "warn")
+            end
         end))
 
         table.insert(self.connections, lp.Idled:Connect(function()
@@ -205,6 +291,20 @@ return function(Util, notify)
         end
     end
 
+    function Universal:joinPlace(placeId, name)
+        local lp = Util.Services.Players and Util.Services.Players.LocalPlayer
+        if not Util.Services.TeleportService or not lp then return end
+        self.notify("Portal", "Conectando em " .. tostring(name or placeId) .. "...", "ok")
+        task.spawn(function()
+            local ok, err = pcall(function()
+                Util.Services.TeleportService:Teleport(placeId, lp)
+            end)
+            if not ok then
+                self.notify("Portal", "Falha ao teleportar: " .. tostring(err), "err")
+            end
+        end)
+    end
+
     function Universal:rejoin()
         local lp = Util.Services.Players and Util.Services.Players.LocalPlayer
         if Util.Services.TeleportService and lp then
@@ -236,6 +336,8 @@ return function(Util, notify)
         self.infJump = false
         self.noclip = false
         self.playerEsp = false
+        self.autoClick = false
+        self.autoKeyE = false
         self:setFly(false)
         self:setFullbright(false)
         self:clearEsp()

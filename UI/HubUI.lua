@@ -2,6 +2,7 @@ return function(ctx)
     local Util = ctx.Util
     local Themes = ctx.Themes
     local Auth = ctx.Auth
+    local GameDetector = ctx.GameDetector
     local Detected = ctx.Detected
     local PianoMod = ctx.PianoMod
     local SongLibrary = ctx.SongLibrary
@@ -13,7 +14,7 @@ return function(ctx)
 
     local function createBaseScreen()
         local sg = Instance.new("ScreenGui")
-        sg.Name = "TempoHub_V2"
+        sg.Name = "TempoHub_Velych"
         sg.ResetOnSpawn = false
         sg.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
         sg.Parent = Util.getGuiParent()
@@ -42,6 +43,171 @@ return function(ctx)
         end)
     end
 
+    -- Constrói Wallpaper + Grade Tática + Bokeh Natalino
+    local function buildBackdrop(parent, THEME, currentWallpaperFn)
+        local layer = Instance.new("Frame")
+        layer.Size = UDim2.new(1, 0, 1, 0)
+        layer.BackgroundColor3 = THEME.Bg
+        layer.BackgroundTransparency = 0
+        layer.ClipsDescendants = true
+        layer.ZIndex = 1
+        layer.Parent = parent
+
+        local baseGrad = Instance.new("UIGradient")
+        baseGrad.Rotation = 135
+        baseGrad.Color = ColorSequence.new({
+            ColorSequenceKeypoint.new(0, THEME.Bg),
+            ColorSequenceKeypoint.new(1, THEME.Sidebar)
+        })
+        baseGrad.Parent = layer
+
+        local gameArt = Instance.new("ImageLabel")
+        gameArt.Size = UDim2.new(1, 0, 1, 0)
+        gameArt.BackgroundTransparency = 1
+        gameArt.ScaleType = Enum.ScaleType.Crop
+        gameArt.ImageTransparency = 0.84
+        gameArt.Image = (game.PlaceId and game.PlaceId > 0) and ("rbxthumb://type=GameIcon&id=" .. tostring(game.PlaceId) .. "&w=512&h=512") or ""
+        gameArt.ZIndex = 1
+        gameArt.Parent = layer
+
+        local vignette = Instance.new("Frame")
+        vignette.Size = UDim2.new(1, 0, 1, 0)
+        vignette.BackgroundColor3 = THEME.Bg
+        vignette.BackgroundTransparency = 0.25
+        vignette.BorderSizePixel = 0
+        vignette.ZIndex = 1
+        vignette.Parent = layer
+
+        -- Grade Tática (estilo GTA RP / FiveM Launcher)
+        local gridHolder = Instance.new("Frame")
+        gridHolder.Size = UDim2.new(1, 0, 1, 0)
+        gridHolder.BackgroundTransparency = 1
+        gridHolder.ZIndex = 2
+        gridHolder.Parent = layer
+
+        for i = 1, 14 do
+            local line = Instance.new("Frame")
+            line.Size = UDim2.new(0, 1, 1, 0)
+            line.Position = UDim2.new(i / 15, 0, 0, 0)
+            line.BackgroundColor3 = THEME.Border
+            line.BackgroundTransparency = 0.65
+            line.BorderSizePixel = 0
+            line.ZIndex = 2
+            line.Parent = gridHolder
+        end
+        for i = 1, 9 do
+            local line = Instance.new("Frame")
+            line.Size = UDim2.new(1, 0, 0, 1)
+            line.Position = UDim2.new(0, 0, i / 10, 0)
+            line.BackgroundColor3 = THEME.Border
+            line.BackgroundTransparency = 0.65
+            line.BorderSizePixel = 0
+            line.ZIndex = 2
+            line.Parent = gridHolder
+        end
+
+        -- Glow / Bokeh de ambiente
+        local orb1 = Instance.new("Frame")
+        orb1.Size = UDim2.new(0, 280, 0, 280)
+        orb1.Position = UDim2.new(1, -180, 0, -90)
+        orb1.BackgroundColor3 = THEME.Accent
+        orb1.BackgroundTransparency = 0.88
+        orb1.BorderSizePixel = 0
+        orb1.ZIndex = 2
+        orb1.Parent = layer
+        Util.corner(orb1, 140)
+
+        local orb2 = Instance.new("Frame")
+        orb2.Size = UDim2.new(0, 240, 0, 240)
+        orb2.Position = UDim2.new(0, -80, 1, -130)
+        orb2.BackgroundColor3 = THEME.Accent2 or THEME.Success
+        orb2.BackgroundTransparency = 0.9
+        orb2.BorderSizePixel = 0
+        orb2.ZIndex = 2
+        orb2.Parent = layer
+        Util.corner(orb2, 120)
+
+        local function refreshWallpaper()
+            local wp = currentWallpaperFn()
+            layer.BackgroundColor3 = THEME.Bg
+            vignette.BackgroundColor3 = THEME.Bg
+            baseGrad.Color = ColorSequence.new({
+                ColorSequenceKeypoint.new(0, THEME.Bg),
+                ColorSequenceKeypoint.new(1, THEME.Sidebar)
+            })
+            orb1.BackgroundColor3 = THEME.Accent
+            orb2.BackgroundColor3 = THEME.Accent2 or THEME.Success
+
+            if wp == "Jogo Atual (Live)" then
+                gameArt.Visible = true
+                gameArt.ImageTransparency = 0.78
+                gridHolder.Visible = false
+                orb1.BackgroundTransparency = 0.90
+                orb2.BackgroundTransparency = 0.92
+            elseif wp == "Natal Bokeh" then
+                gameArt.Visible = false
+                gridHolder.Visible = false
+                orb1.BackgroundTransparency = 0.82
+                orb2.BackgroundTransparency = 0.84
+            elseif wp == "Launcher Tatico" then
+                gameArt.Visible = true
+                gameArt.ImageTransparency = 0.90
+                gridHolder.Visible = true
+                orb1.BackgroundTransparency = 0.88
+                orb2.BackgroundTransparency = 0.90
+            else -- Minimalista
+                gameArt.Visible = false
+                gridHolder.Visible = false
+                orb1.BackgroundTransparency = 0.94
+                orb2.BackgroundTransparency = 0.95
+            end
+        end
+
+        refreshWallpaper()
+        return layer, refreshWallpaper
+    end
+
+    -- Camada de Neve visível e suave (não bloqueia cliques)
+    local function startSnowfall(parent, isActiveFn, isAliveFn)
+        local snowLayer = Instance.new("Frame")
+        snowLayer.Size = UDim2.new(1, 0, 1, 0)
+        snowLayer.BackgroundTransparency = 1
+        snowLayer.ClipsDescendants = true
+        snowLayer.ZIndex = 25
+        snowLayer.Parent = parent
+
+        task.spawn(function()
+            while isAliveFn() do
+                snowLayer.Visible = isActiveFn()
+                if snowLayer.Visible and parent.Visible then
+                    local flake = Instance.new("Frame")
+                    local sz = math.random(3, 6)
+                    local sx = math.random(4, 96) / 100
+                    flake.Size = UDim2.new(0, sz, 0, sz)
+                    flake.Position = UDim2.new(sx, 0, 0, -10)
+                    flake.BackgroundColor3 = Color3.fromRGB(245, 250, 255)
+                    flake.BackgroundTransparency = math.random(15, 45) / 100
+                    flake.BorderSizePixel = 0
+                    flake.ZIndex = 25
+                    flake.Parent = snowLayer
+                    Util.corner(flake, sz)
+
+                    local drift = math.random(-45, 45)
+                    local dur = math.random(28, 52) / 10
+                    Util.tween(flake, dur, {
+                        Position = UDim2.new(sx, drift, 1, 14),
+                        BackgroundTransparency = 1
+                    }, Enum.EasingStyle.Linear)
+                    task.delay(dur + 0.1, function()
+                        if flake and flake.Parent then flake:Destroy() end
+                    end)
+                end
+                task.wait(0.14)
+            end
+        end)
+        return snowLayer
+    end
+
     function HubUI.start()
         local screenGui = createBaseScreen()
         local auth = Auth.new()
@@ -49,8 +215,9 @@ return function(ctx)
         local themeName = (auth.savedTheme and Themes.Presets[auth.savedTheme]) and auth.savedTheme or Themes.getDefault().Name
         local THEME = {}
         for k, v in pairs(Themes.Presets[themeName]) do THEME[k] = v end
+        local currentWallpaper = THEME.DefaultWallpaper or "Natal Bokeh"
 
-        -- Toast Notifications
+        -- Toasts
         local toastHolder = Instance.new("Frame")
         toastHolder.Size = UDim2.new(0, 300, 0, 260)
         toastHolder.Position = UDim2.new(1, -316, 1, -276)
@@ -71,7 +238,7 @@ return function(ctx)
             local card = Instance.new("Frame")
             card.Size = UDim2.new(1, 0, 0, 56)
             card.BackgroundColor3 = THEME.Bg
-            card.BackgroundTransparency = 0.05
+            card.BackgroundTransparency = 0.02
             card.ClipsDescendants = true
             card.ZIndex = 71
             card.Parent = toastHolder
@@ -123,22 +290,158 @@ return function(ctx)
             end)
         end
 
-        local launchMainHub -- forward
+        local launchMainHub
 
         -- =================================================================
-        -- TELA DE AUTENTICAÇÃO (LOGIN + REGISTRO COM EXPIRAÇÃO)
+        -- TELA DE LOGIN ESTILO LAUNCHER GTA-RP / VELYCH (2 COLUNAS)
         -- =================================================================
         local function showAuth()
+            local authAlive = true
             local authCard = Instance.new("Frame")
-            authCard.Size = UDim2.new(0, 390, 0, 366)
-            authCard.Position = UDim2.new(0.5, -195, 0.5, -183)
+            authCard.Size = UDim2.new(0, 590, 0, 380)
+            authCard.Position = UDim2.new(0.5, -295, 0.5, -190)
             authCard.BackgroundColor3 = THEME.Bg
-            authCard.BackgroundTransparency = 1
+            authCard.BackgroundTransparency = 0.01
+            authCard.ClipsDescendants = true
             authCard.Active = true
             authCard.Parent = screenGui
             Util.corner(authCard, 10)
             Util.stroke(authCard, THEME.Border, 1.2)
             makeDraggable(authCard, authCard)
+
+            buildBackdrop(authCard, THEME, function() return currentWallpaper end)
+            startSnowfall(authCard, function() return THEME.Snow == true end, function() return authAlive and authCard.Parent ~= nil end)
+
+            -- Painel Esquerdo (Hero Launcher)
+            local hero = Instance.new("Frame")
+            hero.Size = UDim2.new(0, 215, 1, 0)
+            hero.BackgroundColor3 = THEME.Sidebar
+            hero.BackgroundTransparency = 0.2
+            hero.BorderSizePixel = 0
+            hero.ZIndex = 5
+            hero.Parent = authCard
+
+            local heroSep = Instance.new("Frame")
+            heroSep.Size = UDim2.new(0, 1, 1, 0)
+            heroSep.Position = UDim2.new(1, -1, 0, 0)
+            heroSep.BackgroundColor3 = THEME.Border
+            heroSep.BorderSizePixel = 0
+            heroSep.ZIndex = 6
+            heroSep.Parent = hero
+
+            local tagBox = Instance.new("Frame")
+            tagBox.Size = UDim2.new(0, 128, 0, 22)
+            tagBox.Position = UDim2.new(0, 18, 0, 22)
+            tagBox.BackgroundColor3 = THEME.Accent
+            tagBox.BackgroundTransparency = 0.82
+            tagBox.ZIndex = 6
+            tagBox.Parent = hero
+            Util.corner(tagBox, 11)
+            Util.stroke(tagBox, THEME.Accent, 1, 0.4)
+
+            local tagTxt = Instance.new("TextLabel")
+            tagTxt.Size = UDim2.new(1, 0, 1, 0)
+            tagTxt.BackgroundTransparency = 1
+            tagTxt.Text = "VELYCH LAUNCHER"
+            tagTxt.Font = Enum.Font.GothamBold
+            tagTxt.TextSize = 10
+            tagTxt.TextColor3 = THEME.Accent
+            tagTxt.ZIndex = 7
+            tagTxt.Parent = tagBox
+
+            local heroTitle = Instance.new("TextLabel")
+            heroTitle.Size = UDim2.new(1, -32, 0, 56)
+            heroTitle.Position = UDim2.new(0, 18, 0, 56)
+            heroTitle.BackgroundTransparency = 1
+            heroTitle.Text = "TempoHub\nEdition"
+            heroTitle.Font = Enum.Font.GothamBold
+            heroTitle.TextSize = 24
+            heroTitle.TextColor3 = THEME.Text
+            heroTitle.TextXAlignment = Enum.TextXAlignment.Left
+            heroTitle.TextYAlignment = Enum.TextYAlignment.Top
+            heroTitle.ZIndex = 6
+            heroTitle.Parent = hero
+
+            local heroDesc = Instance.new("TextLabel")
+            heroDesc.Size = UDim2.new(1, -32, 0, 52)
+            heroDesc.Position = UDim2.new(0, 18, 0, 118)
+            heroDesc.BackgroundTransparency = 1
+            heroDesc.Text = "Portal multi-jogos com deteccao automatica, auto-farm e piano de concerto."
+            heroDesc.Font = Enum.Font.Gotham
+            heroDesc.TextSize = 11
+            heroDesc.TextColor3 = THEME.SubText
+            heroDesc.TextWrapped = true
+            heroDesc.TextXAlignment = Enum.TextXAlignment.Left
+            heroDesc.TextYAlignment = Enum.TextYAlignment.Top
+            heroDesc.ZIndex = 6
+            heroDesc.Parent = hero
+
+            -- Card do Jogo Atual dentro do Hero
+            local gameCard = Instance.new("Frame")
+            gameCard.Size = UDim2.new(1, -32, 0, 74)
+            gameCard.Position = UDim2.new(0, 16, 1, -124)
+            gameCard.BackgroundColor3 = THEME.Card
+            gameCard.BackgroundTransparency = 0.15
+            gameCard.ZIndex = 6
+            gameCard.Parent = hero
+            Util.corner(gameCard, 7)
+            Util.stroke(gameCard, THEME.Border, 1)
+
+            local gIcon = Instance.new("ImageLabel")
+            gIcon.Size = UDim2.new(0, 44, 0, 44)
+            gIcon.Position = UDim2.new(0, 10, 0.5, -22)
+            gIcon.BackgroundColor3 = THEME.Input
+            gIcon.Image = (game.PlaceId and game.PlaceId > 0) and ("rbxthumb://type=GameIcon&id=" .. tostring(game.PlaceId) .. "&w=150&h=150") or ""
+            gIcon.ZIndex = 7
+            gIcon.Parent = gameCard
+            Util.corner(gIcon, 6)
+
+            local gLbl = Instance.new("TextLabel")
+            gLbl.Size = UDim2.new(1, -68, 0, 16)
+            gLbl.Position = UDim2.new(0, 62, 0, 14)
+            gLbl.BackgroundTransparency = 1
+            gLbl.Text = "JOGO DETECTADO"
+            gLbl.Font = Enum.Font.GothamBold
+            gLbl.TextSize = 9
+            gLbl.TextColor3 = THEME.Success
+            gLbl.TextXAlignment = Enum.TextXAlignment.Left
+            gLbl.ZIndex = 7
+            gLbl.Parent = gameCard
+
+            local gName = Instance.new("TextLabel")
+            gName.Size = UDim2.new(1, -68, 0, 30)
+            gName.Position = UDim2.new(0, 62, 0, 30)
+            gName.BackgroundTransparency = 1
+            gName.Text = Detected.gameName
+            gName.Font = Enum.Font.GothamSemibold
+            gName.TextSize = 11
+            gName.TextColor3 = THEME.Text
+            gName.TextWrapped = true
+            gName.TextTruncate = Enum.TextTruncate.AtEnd
+            gName.TextXAlignment = Enum.TextXAlignment.Left
+            gName.TextYAlignment = Enum.TextYAlignment.Top
+            gName.ZIndex = 7
+            gName.Parent = gameCard
+
+            local statusFoot = Instance.new("TextLabel")
+            statusFoot.Size = UDim2.new(1, -32, 0, 18)
+            statusFoot.Position = UDim2.new(0, 18, 1, -32)
+            statusFoot.BackgroundTransparency = 1
+            statusFoot.Text = "● KeyAuth Server: ONLINE"
+            statusFoot.Font = Enum.Font.GothamMedium
+            statusFoot.TextSize = 10
+            statusFoot.TextColor3 = THEME.Success
+            statusFoot.TextXAlignment = Enum.TextXAlignment.Left
+            statusFoot.ZIndex = 6
+            statusFoot.Parent = hero
+
+            -- Painel Direito (Formulário)
+            local form = Instance.new("Frame")
+            form.Size = UDim2.new(1, -215, 1, 0)
+            form.Position = UDim2.new(0, 215, 0, 0)
+            form.BackgroundTransparency = 1
+            form.ZIndex = 5
+            form.Parent = authCard
 
             local closeB = Instance.new("TextButton")
             closeB.Size = UDim2.new(0, 28, 0, 28)
@@ -148,36 +451,31 @@ return function(ctx)
             closeB.Font = Enum.Font.Gotham
             closeB.TextSize = 18
             closeB.TextColor3 = THEME.SubText
-            closeB.Parent = authCard
-            closeB.MouseButton1Click:Connect(function() screenGui:Destroy() end)
+            closeB.ZIndex = 6
+            closeB.Parent = form
+            closeB.MouseButton1Click:Connect(function()
+                authAlive = false
+                screenGui:Destroy()
+            end)
 
-            local brand = Instance.new("TextLabel")
-            brand.Size = UDim2.new(1, -60, 0, 24)
-            brand.Position = UDim2.new(0, 24, 0, 18)
-            brand.BackgroundTransparency = 1
-            brand.Text = "TempoHub v2"
-            brand.Font = Enum.Font.GothamBold
-            brand.TextSize = 19
-            brand.TextColor3 = THEME.Text
-            brand.TextXAlignment = Enum.TextXAlignment.Left
-            brand.Parent = authCard
-
-            local sub = Instance.new("TextLabel")
-            sub.Size = UDim2.new(1, -48, 0, 16)
-            sub.Position = UDim2.new(0, 24, 0, 42)
-            sub.BackgroundTransparency = 1
-            sub.Text = THEME.Banner or ("Detectado: " .. Detected.badge)
-            sub.Font = Enum.Font.Gotham
-            sub.TextSize = 11
-            sub.TextColor3 = THEME.SubText
-            sub.TextXAlignment = Enum.TextXAlignment.Left
-            sub.Parent = authCard
+            local formHdr = Instance.new("TextLabel")
+            formHdr.Size = UDim2.new(1, -60, 0, 22)
+            formHdr.Position = UDim2.new(0, 24, 0, 20)
+            formHdr.BackgroundTransparency = 1
+            formHdr.Text = "Autenticacao"
+            formHdr.Font = Enum.Font.GothamBold
+            formHdr.TextSize = 16
+            formHdr.TextColor3 = THEME.Text
+            formHdr.TextXAlignment = Enum.TextXAlignment.Left
+            formHdr.ZIndex = 6
+            formHdr.Parent = form
 
             local seg = Instance.new("Frame")
             seg.Size = UDim2.new(1, -48, 0, 34)
-            seg.Position = UDim2.new(0, 24, 0, 72)
+            seg.Position = UDim2.new(0, 24, 0, 56)
             seg.BackgroundColor3 = THEME.Sidebar
-            seg.Parent = authCard
+            seg.ZIndex = 6
+            seg.Parent = form
             Util.corner(seg, 7)
             Util.stroke(seg, THEME.Border, 1)
 
@@ -185,7 +483,7 @@ return function(ctx)
             segPill.Size = UDim2.new(0.5, -4, 1, -6)
             segPill.Position = UDim2.new(0, 3, 0, 3)
             segPill.BackgroundColor3 = THEME.Card
-            segPill.ZIndex = 2
+            segPill.ZIndex = 7
             segPill.Parent = seg
             Util.corner(segPill, 5)
 
@@ -196,7 +494,7 @@ return function(ctx)
             tabLogin.Font = Enum.Font.GothamSemibold
             tabLogin.TextSize = 12
             tabLogin.TextColor3 = THEME.Text
-            tabLogin.ZIndex = 3
+            tabLogin.ZIndex = 8
             tabLogin.Parent = seg
 
             local tabReg = Instance.new("TextButton")
@@ -207,7 +505,7 @@ return function(ctx)
             tabReg.Font = Enum.Font.GothamSemibold
             tabReg.TextSize = 12
             tabReg.TextColor3 = THEME.SubText
-            tabReg.ZIndex = 3
+            tabReg.ZIndex = 8
             tabReg.Parent = seg
 
             local function makeInput(ph, yPos)
@@ -222,7 +520,8 @@ return function(ctx)
                 box.TextColor3 = THEME.Text
                 box.PlaceholderColor3 = THEME.SubText
                 box.ClearTextOnFocus = false
-                box.Parent = authCard
+                box.ZIndex = 6
+                box.Parent = form
                 Util.corner(box, 6)
                 local st = Util.stroke(box, THEME.Border, 1)
                 Util.pad(box, 0, 12, 0, 12)
@@ -231,14 +530,14 @@ return function(ctx)
                 return box
             end
 
-            local userIn = makeInput("Usuario", 122)
+            local userIn = makeInput("Usuario", 110)
             if auth.lastUser ~= "" then userIn.Text = auth.lastUser end
-            local passIn = makeInput("Senha", 168)
-            local keyIn = makeInput("Key de Ativacao (KeyAuth)", 214)
+            local passIn = makeInput("Senha", 156)
+            local keyIn = makeInput("Key de Ativacao (KeyAuth)", 202)
 
             local statusLbl = Instance.new("TextLabel")
             statusLbl.Size = UDim2.new(1, -48, 0, 18)
-            statusLbl.Position = UDim2.new(0, 24, 0, 258)
+            statusLbl.Position = UDim2.new(0, 24, 0, 248)
             statusLbl.BackgroundTransparency = 1
             statusLbl.Text = ""
             statusLbl.Font = Enum.Font.GothamMedium
@@ -246,17 +545,19 @@ return function(ctx)
             statusLbl.TextColor3 = THEME.Danger
             statusLbl.TextXAlignment = Enum.TextXAlignment.Left
             statusLbl.TextTruncate = Enum.TextTruncate.AtEnd
-            statusLbl.Parent = authCard
+            statusLbl.ZIndex = 6
+            statusLbl.Parent = form
 
             local submitBtn = Instance.new("TextButton")
             submitBtn.Size = UDim2.new(1, -48, 0, 40)
-            submitBtn.Position = UDim2.new(0, 24, 1, -58)
+            submitBtn.Position = UDim2.new(0, 24, 1, -56)
             submitBtn.BackgroundColor3 = THEME.Accent
             submitBtn.Text = "Entrar"
             submitBtn.Font = Enum.Font.GothamBold
             submitBtn.TextSize = 13
             submitBtn.TextColor3 = Color3.fromRGB(16, 18, 22)
-            submitBtn.Parent = authCard
+            submitBtn.ZIndex = 6
+            submitBtn.Parent = form
             Util.corner(submitBtn, 7)
 
             local mode = auth:hasRegisteredAccount() and "login" or "register"
@@ -268,32 +569,29 @@ return function(ctx)
                     tabLogin.TextColor3 = THEME.Text
                     tabReg.TextColor3 = THEME.SubText
                     keyIn.Visible = false
-                    submitBtn.Text = "Entrar na Conta"
-                    Util.tween(authCard, 0.22, { Size = UDim2.new(0, 390, 0, 318), Position = UDim2.new(0.5, -195, 0.5, -159) })
-                    Util.tween(statusLbl, 0.2, { Position = UDim2.new(0, 24, 0, 214) })
+                    submitBtn.Text = "Conectar ao Hub"
+                    Util.tween(statusLbl, 0.2, { Position = UDim2.new(0, 24, 0, 204) })
                 else
                     Util.tween(segPill, 0.2, { Position = UDim2.new(0.5, 1, 0, 3) })
                     tabLogin.TextColor3 = THEME.SubText
                     tabReg.TextColor3 = THEME.Text
                     keyIn.Visible = true
                     submitBtn.Text = "Registrar e Ativar Key"
-                    Util.tween(authCard, 0.22, { Size = UDim2.new(0, 390, 0, 366), Position = UDim2.new(0.5, -195, 0.5, -183) })
-                    Util.tween(statusLbl, 0.2, { Position = UDim2.new(0, 24, 0, 258) })
+                    Util.tween(statusLbl, 0.2, { Position = UDim2.new(0, 24, 0, 248) })
                 end
             end
 
             tabLogin.MouseButton1Click:Connect(function() setMode("login") end)
             tabReg.MouseButton1Click:Connect(function() setMode("register") end)
             setMode(mode)
-            Util.tween(authCard, 0.26, { BackgroundTransparency = 0.05 })
 
             local busy = false
             submitBtn.MouseButton1Click:Connect(function()
                 if busy then return end
                 busy = true
                 statusLbl.TextColor3 = THEME.Accent
-                statusLbl.Text = "Validando licenca e perfil..."
-                submitBtn.Text = "Aguarde..."
+                statusLbl.Text = "Conectando ao KeyAuth..."
+                submitBtn.Text = "Autenticando..."
 
                 task.spawn(function()
                     local ok, res
@@ -304,18 +602,19 @@ return function(ctx)
                     end
 
                     if ok then
+                        authAlive = false
                         passIn.Text = ""
                         keyIn.Text = ""
                         statusLbl.TextColor3 = THEME.Success
-                        statusLbl.Text = "Bem-vindo, " .. res.username .. "!"
-                        Util.tween(authCard, 0.24, { BackgroundTransparency = 1, Size = UDim2.new(0, 340, 0, 280) })
+                        statusLbl.Text = "Acesso liberado! Iniciando..."
+                        Util.tween(authCard, 0.24, { Size = UDim2.new(0, 520, 0, 320), BackgroundTransparency = 1 })
                         task.delay(0.24, function()
                             if authCard and authCard.Parent then authCard:Destroy() end
                             launchMainHub(res)
                         end)
                     else
                         busy = false
-                        submitBtn.Text = (mode == "login") and "Entrar na Conta" or "Registrar e Ativar Key"
+                        submitBtn.Text = (mode == "login") and "Conectar ao Hub" or "Registrar e Ativar Key"
                         statusLbl.TextColor3 = THEME.Danger
                         statusLbl.Text = tostring(res)
                         local orig = authCard.Position
@@ -328,77 +627,44 @@ return function(ctx)
         end
 
         -- =================================================================
-        -- HUB PRINCIPAL MODULAR
+        -- HUB PRINCIPAL (LAUNCHER + MÓDULOS POR CONTEXTO + NEVE)
         -- =================================================================
         launchMainHub = function(account)
             local engine = PianoMod.PianoEngine.new()
             local playlists = PlaylistMgr.new()
             local universal = UniversalMod.new()
             universal:setNotify(notify)
+
             local gameCleanup = {}
             local hubAlive = true
+            local pianoVisible = Detected.isPiano
 
-            local NORMAL_SIZE = UDim2.new(0, 760, 0, 495)
-            local EXPANDED_SIZE = UDim2.new(0, 900, 0, 580)
+            local NORMAL_SIZE = UDim2.new(0, 780, 0, 510)
+            local EXPANDED_SIZE = UDim2.new(0, 920, 0, 590)
             local isExpanded, isMinimized = false, false
 
             local main = Instance.new("Frame")
-            main.Size = UDim2.new(0, 710, 0, 450)
-            main.Position = UDim2.new(0.5, -380, 0.5, -248)
+            main.Size = UDim2.new(0, 720, 0, 460)
+            main.Position = UDim2.new(0.5, -390, 0.5, -255)
             main.BackgroundColor3 = THEME.Bg
-            main.BackgroundTransparency = 1
+            main.BackgroundTransparency = 0.01
             main.ClipsDescendants = true
             main.Active = true
             main.Parent = screenGui
             Util.corner(main, 10)
             local mainStroke = Util.stroke(main, THEME.Border, 1.2)
-            Util.tween(main, 0.28, { Size = NORMAL_SIZE, BackgroundTransparency = 0.05 })
+            Util.tween(main, 0.26, { Size = NORMAL_SIZE })
 
-            -- Camada de Neve Animada (para o tema de Natal!)
-            local snowLayer = Instance.new("Frame")
-            snowLayer.Size = UDim2.new(1, 0, 1, 0)
-            snowLayer.BackgroundTransparency = 1
-            snowLayer.ClipsDescendants = true
-            snowLayer.ZIndex = 2
-            snowLayer.Visible = (THEME.Snow == true)
-            snowLayer.Parent = main
-
-            task.spawn(function()
-                while hubAlive do
-                    if snowLayer.Visible and main.Visible and not isMinimized then
-                        local flake = Instance.new("Frame")
-                        local sz = math.random(2, 5)
-                        local startX = math.random(5, 95) / 100
-                        flake.Size = UDim2.new(0, sz, 0, sz)
-                        flake.Position = UDim2.new(startX, 0, 0, -10)
-                        flake.BackgroundColor3 = Color3.fromRGB(245, 250, 255)
-                        flake.BackgroundTransparency = math.random(25, 55) / 100
-                        flake.BorderSizePixel = 0
-                        flake.ZIndex = 2
-                        flake.Parent = snowLayer
-                        Util.corner(flake, sz)
-
-                        local drift = math.random(-35, 35)
-                        local dur = math.random(35, 65) / 10
-                        local tw = Util.tween(flake, dur, {
-                            Position = UDim2.new(startX, drift, 1, 14),
-                            BackgroundTransparency = 1
-                        }, Enum.EasingStyle.Linear)
-                        task.delay(dur + 0.1, function()
-                            if flake and flake.Parent then flake:Destroy() end
-                        end)
-                    end
-                    task.wait(0.22)
-                end
-            end)
+            local _, refreshWallpaper = buildBackdrop(main, THEME, function() return currentWallpaper end)
+            startSnowfall(main, function() return (THEME.Snow == true) and not isMinimized end, function() return hubAlive end)
 
             -- Topbar
             local topbar = Instance.new("Frame")
             topbar.Size = UDim2.new(1, 0, 0, 42)
             topbar.BackgroundColor3 = THEME.Sidebar
-            topbar.BackgroundTransparency = 0.08
+            topbar.BackgroundTransparency = 0.12
             topbar.BorderSizePixel = 0
-            topbar.ZIndex = 5
+            topbar.ZIndex = 6
             topbar.Parent = main
             makeDraggable(topbar, main)
 
@@ -407,7 +673,7 @@ return function(ctx)
             topLine.Position = UDim2.new(0, 0, 1, -1)
             topLine.BackgroundColor3 = THEME.Border
             topLine.BorderSizePixel = 0
-            topLine.ZIndex = 5
+            topLine.ZIndex = 6
             topLine.Parent = topbar
 
             local titleLbl = Instance.new("TextLabel")
@@ -415,12 +681,12 @@ return function(ctx)
             titleLbl.Position = UDim2.new(0, 16, 0, 0)
             titleLbl.BackgroundTransparency = 1
             titleLbl.RichText = true
-            titleLbl.Text = string.format("TempoHub  <font color='#8E93A2'>•  %s  •  %s</font>", Detected.badge, account.tier)
+            titleLbl.Text = string.format("Velych // TempoHub  <font color='#8E93A2'>•  %s  •  %s</font>", Detected.badge, account.tier)
             titleLbl.Font = Enum.Font.GothamMedium
             titleLbl.TextSize = 13
             titleLbl.TextColor3 = THEME.Text
             titleLbl.TextXAlignment = Enum.TextXAlignment.Left
-            titleLbl.ZIndex = 6
+            titleLbl.ZIndex = 7
             titleLbl.Parent = topbar
 
             local function makeWinBtn(txt, rightOffset, isClose)
@@ -433,10 +699,10 @@ return function(ctx)
                 b.Font = Enum.Font.Gotham
                 b.TextSize = 14
                 b.TextColor3 = THEME.SubText
-                b.ZIndex = 6
+                b.ZIndex = 7
                 b.Parent = topbar
                 Util.corner(b, 5)
-                b.MouseEnter:Connect(function() Util.tween(b, 0.12, { BackgroundTransparency = isClose and 0.15 or 0.4, TextColor3 = THEME.Text }) end)
+                b.MouseEnter:Connect(function() Util.tween(b, 0.12, { BackgroundTransparency = isClose and 0.15 or 0.35, TextColor3 = THEME.Text }) end)
                 b.MouseLeave:Connect(function() Util.tween(b, 0.12, { BackgroundTransparency = 1, TextColor3 = THEME.SubText }) end)
                 return b
             end
@@ -445,39 +711,39 @@ return function(ctx)
             local btnMax = makeWinBtn("□", -76, false)
             local btnClose = makeWinBtn("×", -38, true)
 
-            -- Corpo + Sidebar + Content + Dock
+            -- Body (Altura se adapta automaticamente se o Dock do Piano estiver oculto!)
             local body = Instance.new("Frame")
-            body.Size = UDim2.new(1, 0, 1, -102)
+            body.Size = pianoVisible and UDim2.new(1, 0, 1, -102) or UDim2.new(1, 0, 1, -42)
             body.Position = UDim2.new(0, 0, 0, 42)
             body.BackgroundTransparency = 1
-            body.ZIndex = 4
+            body.ZIndex = 5
             body.Parent = main
 
             local sidebar = Instance.new("ScrollingFrame")
-            sidebar.Size = UDim2.new(0, 182, 1, 0)
+            sidebar.Size = UDim2.new(0, 186, 1, 0)
             sidebar.BackgroundColor3 = THEME.Sidebar
-            sidebar.BackgroundTransparency = 0.22
+            sidebar.BackgroundTransparency = 0.18
             sidebar.BorderSizePixel = 0
             sidebar.ScrollBarThickness = 2
             sidebar.AutomaticCanvasSize = Enum.AutomaticSize.Y
             sidebar.CanvasSize = UDim2.new(0, 0, 0, 0)
-            sidebar.ZIndex = 5
+            sidebar.ZIndex = 6
             sidebar.Parent = body
             Util.pad(sidebar, 10, 8, 10, 8)
 
             local sideDivider = Instance.new("Frame")
             sideDivider.Size = UDim2.new(0, 1, 1, 0)
-            sideDivider.Position = UDim2.new(0, 182, 0, 0)
+            sideDivider.Position = UDim2.new(0, 186, 0, 0)
             sideDivider.BackgroundColor3 = THEME.Border
             sideDivider.BorderSizePixel = 0
-            sideDivider.ZIndex = 5
+            sideDivider.ZIndex = 6
             sideDivider.Parent = body
 
             local sideList = Instance.new("Frame")
             sideList.Size = UDim2.new(1, 0, 0, 0)
             sideList.AutomaticSize = Enum.AutomaticSize.Y
             sideList.BackgroundTransparency = 1
-            sideList.ZIndex = 6
+            sideList.ZIndex = 7
             sideList.Parent = sidebar
             local sideLayout = Instance.new("UIListLayout")
             sideLayout.Padding = UDim.new(0, 4)
@@ -493,35 +759,36 @@ return function(ctx)
             Util.corner(activePill, 2)
 
             local contentArea = Instance.new("Frame")
-            contentArea.Size = UDim2.new(1, -183, 1, 0)
-            contentArea.Position = UDim2.new(0, 183, 0, 0)
+            contentArea.Size = UDim2.new(1, -187, 1, 0)
+            contentArea.Position = UDim2.new(0, 187, 0, 0)
             contentArea.BackgroundTransparency = 1
             contentArea.ClipsDescendants = true
-            contentArea.ZIndex = 5
+            contentArea.ZIndex = 6
             contentArea.Parent = body
 
-            -- Dock Inferior
+            -- Dock Inferior (Oculto quando não é jogo de Piano!)
             local dock = Instance.new("Frame")
             dock.Size = UDim2.new(1, 0, 0, 60)
             dock.Position = UDim2.new(0, 0, 1, -60)
             dock.BackgroundColor3 = THEME.Sidebar
             dock.BackgroundTransparency = 0.08
             dock.BorderSizePixel = 0
-            dock.ZIndex = 5
+            dock.Visible = pianoVisible
+            dock.ZIndex = 6
             dock.Parent = main
 
             local dockLine = Instance.new("Frame")
             dockLine.Size = UDim2.new(1, 0, 0, 1)
             dockLine.BackgroundColor3 = THEME.Border
             dockLine.BorderSizePixel = 0
-            dockLine.ZIndex = 5
+            dockLine.ZIndex = 6
             dockLine.Parent = dock
 
             local eqFrame = Instance.new("Frame")
             eqFrame.Size = UDim2.new(0, 20, 0, 22)
             eqFrame.Position = UDim2.new(0, 14, 0, 13)
             eqFrame.BackgroundTransparency = 1
-            eqFrame.ZIndex = 6
+            eqFrame.ZIndex = 7
             eqFrame.Parent = dock
 
             local eqBars = {}
@@ -532,7 +799,7 @@ return function(ctx)
                 bar.Position = UDim2.new(0, (i - 1) * 5, 1, 0)
                 bar.BackgroundColor3 = THEME.Accent
                 bar.BorderSizePixel = 0
-                bar.ZIndex = 6
+                bar.ZIndex = 7
                 bar.Parent = eqFrame
                 Util.corner(bar, 2)
                 table.insert(eqBars, bar)
@@ -548,20 +815,20 @@ return function(ctx)
             nowTitle.TextColor3 = THEME.Text
             nowTitle.TextXAlignment = Enum.TextXAlignment.Left
             nowTitle.TextTruncate = Enum.TextTruncate.AtEnd
-            nowTitle.ZIndex = 6
+            nowTitle.ZIndex = 7
             nowTitle.Parent = dock
 
             local nowSub = Instance.new("TextLabel")
             nowSub.Size = UDim2.new(0, 240, 0, 15)
             nowSub.Position = UDim2.new(0, 42, 0, 26)
             nowSub.BackgroundTransparency = 1
-            nowSub.Text = "Escolha uma musica ou modulo do jogo"
+            nowSub.Text = "Selecione uma partitura"
             nowSub.Font = Enum.Font.Gotham
             nowSub.TextSize = 10
             nowSub.TextColor3 = THEME.SubText
             nowSub.TextXAlignment = Enum.TextXAlignment.Left
             nowSub.TextTruncate = Enum.TextTruncate.AtEnd
-            nowSub.ZIndex = 6
+            nowSub.ZIndex = 7
             nowSub.Parent = dock
 
             local function makeDockBtn(txt, xOff, w, isAccent)
@@ -573,7 +840,7 @@ return function(ctx)
                 b.Font = Enum.Font.GothamBold
                 b.TextSize = 12
                 b.TextColor3 = isAccent and Color3.fromRGB(16, 18, 22) or THEME.Text
-                b.ZIndex = 6
+                b.ZIndex = 7
                 b.Parent = dock
                 Util.corner(b, 6)
                 return b
@@ -594,7 +861,7 @@ return function(ctx)
             timeLbl.TextSize = 11
             timeLbl.TextColor3 = THEME.SubText
             timeLbl.TextXAlignment = Enum.TextXAlignment.Right
-            timeLbl.ZIndex = 6
+            timeLbl.ZIndex = 7
             timeLbl.Parent = dock
 
             local progBg = Instance.new("TextButton")
@@ -603,7 +870,7 @@ return function(ctx)
             progBg.BackgroundColor3 = THEME.Card
             progBg.Text = ""
             progBg.AutoButtonColor = false
-            progBg.ZIndex = 6
+            progBg.ZIndex = 7
             progBg.Parent = dock
             Util.corner(progBg, 3)
 
@@ -611,11 +878,10 @@ return function(ctx)
             progFill.Size = UDim2.new(0, 0, 1, 0)
             progFill.BackgroundColor3 = THEME.Accent
             progFill.BorderSizePixel = 0
-            progFill.ZIndex = 6
+            progFill.ZIndex = 7
             progFill.Parent = progBg
             Util.corner(progFill, 3)
 
-            -- Registro de objetos para troca de tema em tempo real!
             local themeHooks = {}
             local function hookTheme(fn) table.insert(themeHooks, fn) end
 
@@ -632,12 +898,12 @@ return function(ctx)
                 progFill.BackgroundColor3 = THEME.Accent
                 dPlay.BackgroundColor3 = THEME.Accent
                 for _, b in ipairs(eqBars) do b.BackgroundColor3 = THEME.Accent end
-                snowLayer.Visible = (THEME.Snow == true)
+                refreshWallpaper()
             end)
 
-            -- Builder UI exportado para módulos de jogos
             local pages, navButtons = {}, {}
             local currentTab = nil
+            local pianoTabs = {}
 
             local function createPage(name, titleText)
                 local p = Instance.new("ScrollingFrame")
@@ -649,7 +915,7 @@ return function(ctx)
                 p.AutomaticCanvasSize = Enum.AutomaticSize.Y
                 p.CanvasSize = UDim2.new(0, 0, 0, 0)
                 p.Visible = false
-                p.ZIndex = 6
+                p.ZIndex = 7
                 p.Parent = contentArea
                 Util.pad(p, 16, 18, 16, 18)
 
@@ -665,7 +931,7 @@ return function(ctx)
                 hdr.TextSize = 22
                 hdr.TextColor3 = THEME.Text
                 hdr.TextXAlignment = Enum.TextXAlignment.Left
-                hdr.ZIndex = 6
+                hdr.ZIndex = 7
                 hdr.Parent = p
 
                 pages[name] = p
@@ -673,13 +939,13 @@ return function(ctx)
             end
 
             local function switchTab(name)
-                if currentTab == name then return end
+                if not pages[name] then return end
                 currentTab = name
                 for k, page in pairs(pages) do
                     if k == name then
                         page.Visible = true
                         page.Position = UDim2.new(0, 14, 0, 0)
-                        Util.tween(page, 0.22, { Position = UDim2.new(0, 0, 0, 0) })
+                        Util.tween(page, 0.2, { Position = UDim2.new(0, 0, 0, 0) })
                     else
                         page.Visible = false
                     end
@@ -689,21 +955,26 @@ return function(ctx)
                     Util.tween(btn.frame, 0.16, { BackgroundTransparency = active and 0.15 or 1 })
                     btn.label.TextColor3 = active and THEME.Text or THEME.SubText
                     btn.icon.TextColor3 = active and THEME.Accent or THEME.SubText
-                    if active then
-                        local relY = btn.frame.AbsolutePosition.Y - sideList.AbsolutePosition.Y + 8
-                        Util.tween(activePill, 0.22, { Position = UDim2.new(0, 2, 0, math.max(8, relY)) })
+                    if active and btn.frame.Visible then
+                        task.defer(function()
+                            if btn.frame.Parent then
+                                local relY = btn.frame.AbsolutePosition.Y - sideList.AbsolutePosition.Y + 8
+                                Util.tween(activePill, 0.22, { Position = UDim2.new(0, 2, 0, math.max(8, relY)) })
+                            end
+                        end)
                     end
                 end
             end
 
-            local function addNav(name, iconChar, dotColor)
+            local function addNav(name, iconChar, dotColor, isPianoTab)
                 local b = Instance.new("TextButton")
                 b.Size = UDim2.new(1, 0, 0, 34)
                 b.BackgroundColor3 = THEME.Card
                 b.BackgroundTransparency = 1
                 b.Text = ""
                 b.AutoButtonColor = false
-                b.ZIndex = 7
+                b.Visible = (not isPianoTab) or pianoVisible
+                b.ZIndex = 8
                 b.Parent = sideList
                 Util.corner(b, 6)
 
@@ -715,7 +986,7 @@ return function(ctx)
                 ic.Font = Enum.Font.GothamBold
                 ic.TextSize = 13
                 ic.TextColor3 = THEME.SubText
-                ic.ZIndex = 7
+                ic.ZIndex = 8
                 ic.Parent = b
 
                 local lb = Instance.new("TextLabel")
@@ -728,7 +999,7 @@ return function(ctx)
                 lb.TextColor3 = THEME.SubText
                 lb.TextXAlignment = Enum.TextXAlignment.Left
                 lb.TextTruncate = Enum.TextTruncate.AtEnd
-                lb.ZIndex = 7
+                lb.ZIndex = 8
                 lb.Parent = b
 
                 if dotColor then
@@ -737,13 +1008,13 @@ return function(ctx)
                     dot.Position = UDim2.new(1, -12, 0.5, -3)
                     dot.BackgroundColor3 = dotColor
                     dot.BorderSizePixel = 0
-                    dot.ZIndex = 7
+                    dot.ZIndex = 8
                     dot.Parent = b
                     Util.corner(dot, 3)
                 end
 
                 b.MouseEnter:Connect(function()
-                    if currentTab ~= name then Util.tween(b, 0.12, { BackgroundTransparency = 0.55 }) end
+                    if currentTab ~= name then Util.tween(b, 0.12, { BackgroundTransparency = 0.5 }) end
                 end)
                 b.MouseLeave:Connect(function()
                     if currentTab ~= name then Util.tween(b, 0.12, { BackgroundTransparency = 1 }) end
@@ -755,8 +1026,24 @@ return function(ctx)
                     if currentTab == name then ic.TextColor3 = THEME.Accent end
                 end)
                 navButtons[name] = { frame = b, icon = ic, label = lb }
+                if isPianoTab then
+                    pianoTabs[name] = b
+                end
             end
 
+            local function setPianoVisible(show)
+                pianoVisible = show
+                for _, btnFrame in pairs(pianoTabs) do
+                    btnFrame.Visible = show
+                end
+                dock.Visible = show
+                body.Size = show and UDim2.new(1, 0, 1, -102) or UDim2.new(1, 0, 1, -42)
+                if not show and pianoTabs[currentTab] then
+                    switchTab("Portal")
+                end
+            end
+
+            -- Builders UI
             local UIBuilder = {}
 
             function UIBuilder.addToggle(parent, title, subtitle, defaultVal, callback)
@@ -765,7 +1052,7 @@ return function(ctx)
                 row.BackgroundColor3 = THEME.Card
                 row.Text = ""
                 row.AutoButtonColor = false
-                row.ZIndex = 6
+                row.ZIndex = 7
                 row.Parent = parent
                 Util.corner(row, 6)
                 local st = Util.stroke(row, THEME.Border, 1)
@@ -779,7 +1066,7 @@ return function(ctx)
                 t.TextSize = 12
                 t.TextColor3 = THEME.Text
                 t.TextXAlignment = Enum.TextXAlignment.Left
-                t.ZIndex = 6
+                t.ZIndex = 7
                 t.Parent = row
 
                 local s = Instance.new("TextLabel")
@@ -791,7 +1078,7 @@ return function(ctx)
                 s.TextSize = 11
                 s.TextColor3 = THEME.SubText
                 s.TextXAlignment = Enum.TextXAlignment.Left
-                s.ZIndex = 6
+                s.ZIndex = 7
                 s.Parent = row
 
                 local state = defaultVal and true or false
@@ -799,7 +1086,7 @@ return function(ctx)
                 track.Size = UDim2.new(0, 38, 0, 20)
                 track.Position = UDim2.new(1, -52, 0.5, -10)
                 track.BackgroundColor3 = state and THEME.Accent or THEME.Input
-                track.ZIndex = 6
+                track.ZIndex = 7
                 track.Parent = row
                 Util.corner(track, 10)
                 local trSt = Util.stroke(track, THEME.Border, 1)
@@ -809,7 +1096,7 @@ return function(ctx)
                 knob.Position = state and UDim2.new(1, -17, 0.5, -7) or UDim2.new(0, 3, 0.5, -7)
                 knob.BackgroundColor3 = state and Color3.fromRGB(16, 18, 22) or THEME.Text
                 knob.BorderSizePixel = 0
-                knob.ZIndex = 6
+                knob.ZIndex = 7
                 knob.Parent = track
                 Util.corner(knob, 7)
 
@@ -837,7 +1124,7 @@ return function(ctx)
                 local box = Instance.new("Frame")
                 box.Size = UDim2.new(1, 0, 0, 58)
                 box.BackgroundColor3 = THEME.Card
-                box.ZIndex = 6
+                box.ZIndex = 7
                 box.Parent = parent
                 Util.corner(box, 6)
                 local st = Util.stroke(box, THEME.Border, 1)
@@ -851,7 +1138,7 @@ return function(ctx)
                 t.TextSize = 12
                 t.TextColor3 = THEME.Text
                 t.TextXAlignment = Enum.TextXAlignment.Left
-                t.ZIndex = 6
+                t.ZIndex = 7
                 t.Parent = box
 
                 local valLbl = Instance.new("TextLabel")
@@ -863,7 +1150,7 @@ return function(ctx)
                 valLbl.TextSize = 12
                 valLbl.TextColor3 = THEME.Accent
                 valLbl.TextXAlignment = Enum.TextXAlignment.Right
-                valLbl.ZIndex = 6
+                valLbl.ZIndex = 7
                 valLbl.Parent = box
 
                 local track = Instance.new("TextButton")
@@ -872,7 +1159,7 @@ return function(ctx)
                 track.BackgroundColor3 = THEME.Input
                 track.Text = ""
                 track.AutoButtonColor = false
-                track.ZIndex = 6
+                track.ZIndex = 7
                 track.Parent = box
                 Util.corner(track, 3)
 
@@ -881,7 +1168,7 @@ return function(ctx)
                 fill.Size = UDim2.new(initR, 0, 1, 0)
                 fill.BackgroundColor3 = THEME.Accent
                 fill.BorderSizePixel = 0
-                fill.ZIndex = 6
+                fill.ZIndex = 7
                 fill.Parent = track
                 Util.corner(fill, 3)
 
@@ -891,7 +1178,7 @@ return function(ctx)
                 knob.Position = UDim2.new(initR, 0, 0.5, 0)
                 knob.BackgroundColor3 = THEME.Text
                 knob.BorderSizePixel = 0
-                knob.ZIndex = 6
+                knob.ZIndex = 7
                 knob.Parent = track
                 Util.corner(knob, 7)
 
@@ -942,7 +1229,7 @@ return function(ctx)
                 card.BackgroundColor3 = THEME.Card
                 card.Text = ""
                 card.AutoButtonColor = false
-                card.ZIndex = 6
+                card.ZIndex = 7
                 card.Parent = parent
                 Util.corner(card, 6)
                 local st = Util.stroke(card, THEME.Border, 1)
@@ -956,7 +1243,7 @@ return function(ctx)
                 t.TextSize = 12
                 t.TextColor3 = THEME.Text
                 t.TextXAlignment = Enum.TextXAlignment.Left
-                t.ZIndex = 6
+                t.ZIndex = 7
                 t.Parent = card
 
                 local s = Instance.new("TextLabel")
@@ -968,7 +1255,7 @@ return function(ctx)
                 s.TextSize = 11
                 s.TextColor3 = THEME.SubText
                 s.TextXAlignment = Enum.TextXAlignment.Left
-                s.ZIndex = 6
+                s.ZIndex = 7
                 s.Parent = card
 
                 local chev = Instance.new("TextLabel")
@@ -980,7 +1267,7 @@ return function(ctx)
                 chev.TextSize = 12
                 chev.TextColor3 = THEME.SubText
                 chev.TextXAlignment = Enum.TextXAlignment.Right
-                chev.ZIndex = 6
+                chev.ZIndex = 7
                 chev.Parent = card
 
                 card.MouseEnter:Connect(function()
@@ -1000,9 +1287,14 @@ return function(ctx)
             end
 
             -- Criação das Abas
+            local pagePortal = createPage("Portal", "Portal de Jogos")
             local pageProfile = createPage("Perfil", "Seu Perfil")
-            local pageMain = createPage("Piano", "Piano Studio")
             local pageGame = createPage(Detected.tabName, Detected.tabName)
+            local pageUniversal = createPage("Universal", "Universal")
+            local pageSettings = createPage("Temas & Config", "Temas & Config")
+
+            -- Abas exclusivas de Piano (só aparecem quando em jogo de piano ou ativado manualmente!)
+            local pageMain = createPage("Piano", "Piano Studio")
             local pageNatal = createPage("Natal", "Especial de Natal")
             local pageDesenhos = createPage("Desenhos", "Desenhos")
             local pageSad = createPage("Melancólicas", "Melancólicas")
@@ -1010,29 +1302,164 @@ return function(ctx)
             local pageClassic = createPage("Clássicas", "Clássicas")
             local pageLists = createPage("Listas", "Listas")
             local pageCustom = createPage("Custom", "Custom")
-            local pageUniversal = createPage("Universal", "Universal")
-            local pageSettings = createPage("Temas & Config", "Temas & Config")
 
-            addNav("Perfil", "●", THEME.Accent)
-            addNav(Detected.tabName, "◈", THEME.Success)
-            addNav("Piano", "▷", nil)
-            addNav("Natal", "❄", THEME.Warn)
-            addNav("Desenhos", "♪", nil)
-            addNav("Melancólicas", "♪", nil)
-            addNav("Anime & Jogos", "♪", nil)
-            addNav("Clássicas", "♪", nil)
-            addNav("Listas", "≡", nil)
-            addNav("Custom", "+", nil)
-            addNav("Universal", "❖", nil)
-            addNav("Temas & Config", "⚙", nil)
+            addNav("Portal", "⌘", THEME.Accent, false)
+            addNav("Perfil", "●", nil, false)
+            addNav(Detected.tabName, "◈", THEME.Success, false)
+            addNav("Piano", "▷", nil, true)
+            addNav("Natal", "❄", THEME.Warn, true)
+            addNav("Desenhos", "♪", nil, true)
+            addNav("Melancólicas", "♪", nil, true)
+            addNav("Anime & Jogos", "♪", nil, true)
+            addNav("Clássicas", "♪", nil, true)
+            addNav("Listas", "≡", nil, true)
+            addNav("Custom", "+", nil, true)
+            addNav("Universal", "❖", nil, false)
+            addNav("Temas & Config", "⚙", nil, false)
 
-            -- ABA PERFIL (Avatar + Plano + Expiração ao vivo + Anúncio)
+            -- =============================================================
+            -- ABA PORTAL DE JOGOS (Estilo GTA-RP / Launcher Fontes Clicáveis)
+            -- =============================================================
+            do
+                local pSearch = Instance.new("TextBox")
+                pSearch.Size = UDim2.new(1, 0, 0, 34)
+                pSearch.BackgroundColor3 = THEME.Input
+                pSearch.PlaceholderText = "Buscar servidor / jogo no catalogo..."
+                pSearch.Text = ""
+                pSearch.Font = Enum.Font.Gotham
+                pSearch.TextSize = 12
+                pSearch.TextColor3 = THEME.Text
+                pSearch.PlaceholderColor3 = THEME.SubText
+                pSearch.ClearTextOnFocus = false
+                pSearch.ZIndex = 7
+                pSearch.Parent = pagePortal
+                Util.corner(pSearch, 6)
+                Util.stroke(pSearch, THEME.Border, 1)
+                Util.pad(pSearch, 0, 12, 0, 12)
+
+                local pList = Instance.new("Frame")
+                pList.Size = UDim2.new(1, 0, 0, 0)
+                pList.AutomaticSize = Enum.AutomaticSize.Y
+                pList.BackgroundTransparency = 1
+                pList.ZIndex = 7
+                pList.Parent = pagePortal
+                local pLay = Instance.new("UIListLayout")
+                pLay.Padding = UDim.new(0, 8)
+                pLay.Parent = pList
+
+                local function renderCatalog(q)
+                    for _, c in ipairs(pList:GetChildren()) do
+                        if c:IsA("Frame") then c:Destroy() end
+                    end
+                    local ql = (q or ""):lower()
+                    for _, item in ipairs(GameDetector.Catalog) do
+                        if ql == "" or item.name:lower():find(ql, 1, true) or item.category:lower():find(ql, 1, true) then
+                            local isHere = (game.PlaceId == item.placeId) or (Detected.profile == item.id)
+                            local card = Instance.new("Frame")
+                            card.Size = UDim2.new(1, 0, 0, 74)
+                            card.BackgroundColor3 = THEME.Card
+                            card.ZIndex = 7
+                            card.Parent = pList
+                            Util.corner(card, 7)
+                            local st = Util.stroke(card, isHere and THEME.Success or THEME.Border, 1)
+
+                            local icon = Instance.new("ImageLabel")
+                            icon.Size = UDim2.new(0, 52, 0, 52)
+                            icon.Position = UDim2.new(0, 11, 0.5, -26)
+                            icon.BackgroundColor3 = THEME.Input
+                            icon.Image = "rbxthumb://type=GameIcon&id=" .. tostring(item.placeId) .. "&w=150&h=150"
+                            icon.ZIndex = 8
+                            icon.Parent = card
+                            Util.corner(icon, 6)
+
+                            local title = Instance.new("TextLabel")
+                            title.Size = UDim2.new(1, -210, 0, 18)
+                            title.Position = UDim2.new(0, 74, 0, 11)
+                            title.BackgroundTransparency = 1
+                            title.Text = item.name .. "   [" .. item.category .. "]"
+                            title.Font = Enum.Font.GothamBold
+                            title.TextSize = 13
+                            title.TextColor3 = THEME.Text
+                            title.TextXAlignment = Enum.TextXAlignment.Left
+                            title.TextTruncate = Enum.TextTruncate.AtEnd
+                            title.ZIndex = 8
+                            title.Parent = card
+
+                            local desc = Instance.new("TextLabel")
+                            desc.Size = UDim2.new(1, -210, 0, 32)
+                            desc.Position = UDim2.new(0, 74, 0, 31)
+                            desc.BackgroundTransparency = 1
+                            desc.Text = item.features
+                            desc.Font = Enum.Font.Gotham
+                            desc.TextSize = 11
+                            desc.TextColor3 = THEME.SubText
+                            desc.TextWrapped = true
+                            desc.TextXAlignment = Enum.TextXAlignment.Left
+                            desc.TextYAlignment = Enum.TextYAlignment.Top
+                            desc.ZIndex = 8
+                            desc.Parent = card
+
+                            if item.isPiano then
+                                local pHere = Instance.new("TextButton")
+                                pHere.Size = UDim2.new(0, 86, 0, 26)
+                                pHere.Position = UDim2.new(1, -196, 0.5, -13)
+                                pHere.BackgroundColor3 = THEME.Sidebar
+                                pHere.Text = pianoVisible and "Ocultar Aqui" or "Abrir Aqui"
+                                pHere.Font = Enum.Font.GothamSemibold
+                                pHere.TextSize = 11
+                                pHere.TextColor3 = THEME.Text
+                                pHere.ZIndex = 8
+                                pHere.Parent = card
+                                Util.corner(pHere, 6)
+                                Util.stroke(pHere, THEME.Border, 1)
+                                pHere.MouseButton1Click:Connect(function()
+                                    setPianoVisible(not pianoVisible)
+                                    pHere.Text = pianoVisible and "Ocultar Aqui" or "Abrir Aqui"
+                                    if pianoVisible then switchTab("Piano") end
+                                end)
+                            end
+
+                            local joinB = Instance.new("TextButton")
+                            joinB.Size = UDim2.new(0, 94, 0, 30)
+                            joinB.Position = UDim2.new(1, -104, 0.5, -15)
+                            joinB.BackgroundColor3 = isHere and THEME.Success or THEME.Accent
+                            joinB.Text = isHere and "Jogando" or "Conectar >"
+                            joinB.Font = Enum.Font.GothamBold
+                            joinB.TextSize = 11
+                            joinB.TextColor3 = Color3.fromRGB(16, 18, 22)
+                            joinB.ZIndex = 8
+                            joinB.Parent = card
+                            Util.corner(joinB, 6)
+                            joinB.MouseButton1Click:Connect(function()
+                                if isHere then
+                                    switchTab(Detected.tabName)
+                                else
+                                    universal:joinPlace(item.placeId, item.name)
+                                end
+                            end)
+
+                            hookTheme(function()
+                                card.BackgroundColor3 = THEME.Card
+                                st.Color = isHere and THEME.Success or THEME.Border
+                                if not isHere then joinB.BackgroundColor3 = THEME.Accent end
+                            end)
+                        end
+                    end
+                end
+
+                pSearch:GetPropertyChangedSignal("Text"):Connect(function() renderCatalog(pSearch.Text) end)
+                renderCatalog("")
+            end
+
+            -- =============================================================
+            -- ABA PERFIL
+            -- =============================================================
             do
                 local lp = Util.Services.Players.LocalPlayer
                 local profCard = Instance.new("Frame")
                 profCard.Size = UDim2.new(1, 0, 0, 96)
                 profCard.BackgroundColor3 = THEME.Card
-                profCard.ZIndex = 6
+                profCard.ZIndex = 7
                 profCard.Parent = pageProfile
                 Util.corner(profCard, 8)
                 local pSt = Util.stroke(profCard, THEME.Border, 1)
@@ -1041,7 +1468,7 @@ return function(ctx)
                 avatar.Size = UDim2.new(0, 68, 0, 68)
                 avatar.Position = UDim2.new(0, 14, 0.5, -34)
                 avatar.BackgroundColor3 = THEME.Sidebar
-                avatar.ZIndex = 7
+                avatar.ZIndex = 8
                 avatar.Parent = profCard
                 Util.corner(avatar, 34)
                 Util.stroke(avatar, THEME.Accent, 1.5)
@@ -1062,7 +1489,7 @@ return function(ctx)
                 pName.TextSize = 15
                 pName.TextColor3 = THEME.Text
                 pName.TextXAlignment = Enum.TextXAlignment.Left
-                pName.ZIndex = 7
+                pName.ZIndex = 8
                 pName.Parent = profCard
 
                 local pRoblox = Instance.new("TextLabel")
@@ -1074,7 +1501,7 @@ return function(ctx)
                 pRoblox.TextSize = 11
                 pRoblox.TextColor3 = THEME.SubText
                 pRoblox.TextXAlignment = Enum.TextXAlignment.Left
-                pRoblox.ZIndex = 7
+                pRoblox.ZIndex = 8
                 pRoblox.Parent = profCard
 
                 local pExp = Instance.new("TextLabel")
@@ -1086,7 +1513,7 @@ return function(ctx)
                 pExp.TextSize = 11
                 pExp.TextColor3 = THEME.Accent
                 pExp.TextXAlignment = Enum.TextXAlignment.Left
-                pExp.ZIndex = 7
+                pExp.ZIndex = 8
                 pExp.Parent = profCard
 
                 task.spawn(function()
@@ -1111,16 +1538,45 @@ return function(ctx)
                     switchTab(Detected.tabName)
                 end)
                 if auth.announcement ~= "" then
-                    UIBuilder.addActionCard(pageProfile, "Aviso do Hub", auth.announcement, "Info", function() end)
+                    UIBuilder.addActionCard(pageProfile, "Status do Launcher", auth.announcement, "Online", function() end)
                 end
             end
 
-            -- ABA PIANO STUDIO
+            -- =============================================================
+            -- ABA DO JOGO DETECTADO (Dinâmica!)
+            -- =============================================================
+            do
+                if Detected.modulePath then
+                    local okMod, modFn = pcall(ImportFn, Detected.modulePath)
+                    if okMod and type(modFn) == "function" then
+                        modFn({
+                            Util = Util,
+                            UI = UIBuilder,
+                            Page = pageGame,
+                            Notify = notify,
+                            Engine = engine,
+                            Universal = universal,
+                            Cleanup = gameCleanup,
+                            Alive = function() return hubAlive end
+                        })
+                    else
+                        UIBuilder.addActionCard(pageGame, "Erro ao carregar modulo", tostring(modFn), "Info", function() end)
+                    end
+                else
+                    UIBuilder.addActionCard(pageGame, "Jogo: " .. Detected.gameName, "Use a aba Universal ou Portal de Jogos", "Portal >", function()
+                        switchTab("Portal")
+                    end)
+                end
+            end
+
+            -- =============================================================
+            -- ABAS DE PIANO (Só visíveis se for jogo de Piano ou Modo Piano ON)
+            -- =============================================================
             do
                 local pianoBox = Instance.new("Frame")
                 pianoBox.Size = UDim2.new(1, 0, 0, 84)
                 pianoBox.BackgroundColor3 = THEME.Sidebar
-                pianoBox.ZIndex = 6
+                pianoBox.ZIndex = 7
                 pianoBox.Parent = pageMain
                 Util.corner(pianoBox, 6)
                 Util.stroke(pianoBox, THEME.Border, 1)
@@ -1129,7 +1585,7 @@ return function(ctx)
                 local keysHolder = Instance.new("Frame")
                 keysHolder.Size = UDim2.new(1, 0, 1, 0)
                 keysHolder.BackgroundTransparency = 1
-                keysHolder.ZIndex = 6
+                keysHolder.ZIndex = 7
                 keysHolder.Parent = pianoBox
 
                 local keyVisuals = {}
@@ -1142,7 +1598,7 @@ return function(ctx)
                         wk.Position = UDim2.new(whiteIdx * wWidth, 0, 0, 0)
                         wk.BackgroundColor3 = Color3.fromRGB(230, 234, 242)
                         wk.BorderSizePixel = 0
-                        wk.ZIndex = 6
+                        wk.ZIndex = 7
                         wk.Parent = keysHolder
                         Util.corner(wk, 2)
                         keyVisuals[midi] = { frame = wk, default = wk.BackgroundColor3 }
@@ -1153,7 +1609,7 @@ return function(ctx)
                         bk.Position = UDim2.new((whiteIdx * wWidth) - (wWidth * 0.325), 0, 0, 0)
                         bk.BackgroundColor3 = Color3.fromRGB(24, 25, 32)
                         bk.BorderSizePixel = 0
-                        bk.ZIndex = 7
+                        bk.ZIndex = 8
                         bk.Parent = keysHolder
                         Util.corner(bk, 2)
                         keyVisuals[midi] = { frame = bk, default = bk.BackgroundColor3 }
@@ -1179,35 +1635,6 @@ return function(ctx)
                 UIBuilder.addSlider(pageMain, "Humanizacao (Rubato)", 0, 24, 6, 2, " ms", function(v) engine.humanizeMs = v end)
             end
 
-            -- ABA DO JOGO DETECTADO (Módulo separado carregado dinamicamente!)
-            do
-                if Detected.modulePath then
-                    local okMod, modFn = pcall(ImportFn, Detected.modulePath)
-                    if okMod and type(modFn) == "function" then
-                        modFn({
-                            Util = Util,
-                            UI = UIBuilder,
-                            Page = pageGame,
-                            Notify = notify,
-                            Engine = engine,
-                            Universal = universal,
-                            Cleanup = gameCleanup,
-                            Alive = function() return hubAlive end
-                        })
-                    else
-                        UIBuilder.addActionCard(pageGame, "Erro ao carregar modulo", tostring(modFn), "Info", function() end)
-                    end
-                else
-                    UIBuilder.addActionCard(pageGame, "Jogo: " .. Detected.gameName, "Perfil Universal ativo automaticamente", "Universal >", function()
-                        switchTab("Universal")
-                    end)
-                end
-                UIBuilder.addActionCard(pageGame, "Abrir Repertorio de Piano", "Tocar qualquer musica dentro de " .. Detected.gameName, "Musicas >", function()
-                    switchTab("Natal")
-                end)
-            end
-
-            -- MODAL DE LISTAS & REPRODUÇÃO
             local listPicker = Instance.new("Frame")
             listPicker.Size = UDim2.new(0, 260, 0, 260)
             listPicker.Position = UDim2.new(0.5, -130, 0.5, -130)
@@ -1293,7 +1720,6 @@ return function(ctx)
                 notify("Tocando Agora", song.title, "ok")
             end
 
-            -- ABAS DE MÚSICA
             local function populateMusicPage(page, className)
                 local searchBox = Instance.new("TextBox")
                 searchBox.Size = UDim2.new(1, 0, 0, 34)
@@ -1305,7 +1731,7 @@ return function(ctx)
                 searchBox.TextColor3 = THEME.Text
                 searchBox.PlaceholderColor3 = THEME.SubText
                 searchBox.ClearTextOnFocus = false
-                searchBox.ZIndex = 6
+                searchBox.ZIndex = 7
                 searchBox.Parent = page
                 Util.corner(searchBox, 6)
                 Util.stroke(searchBox, THEME.Border, 1)
@@ -1315,7 +1741,7 @@ return function(ctx)
                 listContainer.Size = UDim2.new(1, 0, 0, 0)
                 listContainer.AutomaticSize = Enum.AutomaticSize.Y
                 listContainer.BackgroundTransparency = 1
-                listContainer.ZIndex = 6
+                listContainer.ZIndex = 7
                 listContainer.Parent = page
                 local lay = Instance.new("UIListLayout")
                 lay.Padding = UDim.new(0, 7)
@@ -1333,7 +1759,7 @@ return function(ctx)
                             card.BackgroundColor3 = THEME.Card
                             card.Text = ""
                             card.AutoButtonColor = false
-                            card.ZIndex = 6
+                            card.ZIndex = 7
                             card.Parent = listContainer
                             Util.corner(card, 6)
                             local st = Util.stroke(card, THEME.Border, 1)
@@ -1348,7 +1774,7 @@ return function(ctx)
                             t.TextColor3 = THEME.Text
                             t.TextXAlignment = Enum.TextXAlignment.Left
                             t.TextTruncate = Enum.TextTruncate.AtEnd
-                            t.ZIndex = 6
+                            t.ZIndex = 7
                             t.Parent = card
 
                             local sub = Instance.new("TextLabel")
@@ -1360,7 +1786,7 @@ return function(ctx)
                             sub.TextSize = 11
                             sub.TextColor3 = THEME.SubText
                             sub.TextXAlignment = Enum.TextXAlignment.Left
-                            sub.ZIndex = 6
+                            sub.ZIndex = 7
                             sub.Parent = card
 
                             local addListB = Instance.new("TextButton")
@@ -1371,7 +1797,7 @@ return function(ctx)
                             addListB.Font = Enum.Font.GothamMedium
                             addListB.TextSize = 11
                             addListB.TextColor3 = THEME.SubText
-                            addListB.ZIndex = 7
+                            addListB.ZIndex = 8
                             addListB.Parent = card
                             Util.corner(addListB, 5)
                             addListB.MouseButton1Click:Connect(function() openPlaylistPicker(song) end)
@@ -1384,7 +1810,7 @@ return function(ctx)
                             queueB.Font = Enum.Font.GothamMedium
                             queueB.TextSize = 11
                             queueB.TextColor3 = THEME.SubText
-                            queueB.ZIndex = 7
+                            queueB.ZIndex = 8
                             queueB.Parent = card
                             Util.corner(queueB, 5)
                             queueB.MouseButton1Click:Connect(function()
@@ -1400,7 +1826,7 @@ return function(ctx)
                             chev.Font = Enum.Font.GothamBold
                             chev.TextSize = 14
                             chev.TextColor3 = THEME.SubText
-                            chev.ZIndex = 6
+                            chev.ZIndex = 7
                             chev.Parent = card
 
                             card.MouseEnter:Connect(function()
@@ -1414,6 +1840,10 @@ return function(ctx)
                                 Util.tween(chev, 0.14, { TextColor3 = THEME.SubText, Position = UDim2.new(1, -34, 0.5, -11) })
                             end)
                             card.MouseButton1Click:Connect(function() playSong(song) end)
+                            hookTheme(function()
+                                card.BackgroundColor3 = THEME.Card
+                                st.Color = THEME.Border
+                            end)
                         end
                     end
                 end
@@ -1433,7 +1863,7 @@ return function(ctx)
                 local bar = Instance.new("Frame")
                 bar.Size = UDim2.new(1, 0, 0, 36)
                 bar.BackgroundTransparency = 1
-                bar.ZIndex = 6
+                bar.ZIndex = 7
                 bar.Parent = pageLists
 
                 local newIn = Instance.new("TextBox")
@@ -1445,7 +1875,7 @@ return function(ctx)
                 newIn.TextSize = 12
                 newIn.TextColor3 = THEME.Text
                 newIn.PlaceholderColor3 = THEME.SubText
-                newIn.ZIndex = 6
+                newIn.ZIndex = 7
                 newIn.Parent = bar
                 Util.corner(newIn, 6)
                 Util.stroke(newIn, THEME.Border, 1)
@@ -1459,7 +1889,7 @@ return function(ctx)
                 addPl.Font = Enum.Font.GothamBold
                 addPl.TextSize = 12
                 addPl.TextColor3 = Color3.fromRGB(16, 18, 22)
-                addPl.ZIndex = 6
+                addPl.ZIndex = 7
                 addPl.Parent = bar
                 Util.corner(addPl, 6)
 
@@ -1467,7 +1897,7 @@ return function(ctx)
                 wrap.Size = UDim2.new(1, 0, 0, 0)
                 wrap.AutomaticSize = Enum.AutomaticSize.Y
                 wrap.BackgroundTransparency = 1
-                wrap.ZIndex = 6
+                wrap.ZIndex = 7
                 wrap.Parent = pageLists
                 local lay = Instance.new("UIListLayout")
                 lay.Padding = UDim.new(0, 8)
@@ -1481,7 +1911,7 @@ return function(ctx)
                         local card = Instance.new("Frame")
                         card.Size = UDim2.new(1, 0, 0, 62)
                         card.BackgroundColor3 = THEME.Card
-                        card.ZIndex = 6
+                        card.ZIndex = 7
                         card.Parent = wrap
                         Util.corner(card, 6)
                         Util.stroke(card, THEME.Border, 1)
@@ -1495,7 +1925,7 @@ return function(ctx)
                         title.TextSize = 13
                         title.TextColor3 = THEME.Text
                         title.TextXAlignment = Enum.TextXAlignment.Left
-                        title.ZIndex = 6
+                        title.ZIndex = 7
                         title.Parent = card
 
                         local names = {}
@@ -1514,7 +1944,7 @@ return function(ctx)
                         sub.TextColor3 = THEME.SubText
                         sub.TextXAlignment = Enum.TextXAlignment.Left
                         sub.TextTruncate = Enum.TextTruncate.AtEnd
-                        sub.ZIndex = 6
+                        sub.ZIndex = 7
                         sub.Parent = card
 
                         local playB = Instance.new("TextButton")
@@ -1525,7 +1955,7 @@ return function(ctx)
                         playB.Font = Enum.Font.GothamBold
                         playB.TextSize = 12
                         playB.TextColor3 = Color3.fromRGB(16, 18, 22)
-                        playB.ZIndex = 6
+                        playB.ZIndex = 7
                         playB.Parent = card
                         Util.corner(playB, 6)
                         playB.MouseButton1Click:Connect(function()
@@ -1545,7 +1975,7 @@ return function(ctx)
                             delB.Font = Enum.Font.GothamBold
                             delB.TextSize = 14
                             delB.TextColor3 = THEME.Danger
-                            delB.ZIndex = 6
+                            delB.ZIndex = 7
                             delB.Parent = card
                             Util.corner(delB, 6)
                             delB.MouseButton1Click:Connect(function()
@@ -1571,7 +2001,7 @@ return function(ctx)
                 local row = Instance.new("Frame")
                 row.Size = UDim2.new(1, 0, 0, 34)
                 row.BackgroundTransparency = 1
-                row.ZIndex = 6
+                row.ZIndex = 7
                 row.Parent = pageCustom
 
                 local titleIn = Instance.new("TextBox")
@@ -1583,7 +2013,7 @@ return function(ctx)
                 titleIn.TextSize = 12
                 titleIn.TextColor3 = THEME.Text
                 titleIn.PlaceholderColor3 = THEME.SubText
-                titleIn.ZIndex = 6
+                titleIn.ZIndex = 7
                 titleIn.Parent = row
                 Util.corner(titleIn, 6)
                 Util.stroke(titleIn, THEME.Border, 1)
@@ -1599,7 +2029,7 @@ return function(ctx)
                 bpmIn.TextSize = 12
                 bpmIn.TextColor3 = THEME.Text
                 bpmIn.PlaceholderColor3 = THEME.SubText
-                bpmIn.ZIndex = 6
+                bpmIn.ZIndex = 7
                 bpmIn.Parent = row
                 Util.corner(bpmIn, 6)
                 Util.stroke(bpmIn, THEME.Border, 1)
@@ -1619,7 +2049,7 @@ return function(ctx)
                 sheetBox.TextXAlignment = Enum.TextXAlignment.Left
                 sheetBox.TextYAlignment = Enum.TextYAlignment.Top
                 sheetBox.ClearTextOnFocus = false
-                sheetBox.ZIndex = 6
+                sheetBox.ZIndex = 7
                 sheetBox.Parent = pageCustom
                 Util.corner(sheetBox, 6)
                 Util.stroke(sheetBox, THEME.Border, 1)
@@ -1628,7 +2058,7 @@ return function(ctx)
                 local btnRow = Instance.new("Frame")
                 btnRow.Size = UDim2.new(1, 0, 0, 34)
                 btnRow.BackgroundTransparency = 1
-                btnRow.ZIndex = 6
+                btnRow.ZIndex = 7
                 btnRow.Parent = pageCustom
 
                 local fmt = "vp"
@@ -1639,7 +2069,7 @@ return function(ctx)
                 fmtBtn.Font = Enum.Font.GothamMedium
                 fmtBtn.TextSize = 11
                 fmtBtn.TextColor3 = THEME.Text
-                fmtBtn.ZIndex = 6
+                fmtBtn.ZIndex = 7
                 fmtBtn.Parent = btnRow
                 Util.corner(fmtBtn, 6)
                 Util.stroke(fmtBtn, THEME.Border, 1)
@@ -1656,7 +2086,7 @@ return function(ctx)
                 savePlay.Font = Enum.Font.GothamBold
                 savePlay.TextSize = 12
                 savePlay.TextColor3 = Color3.fromRGB(16, 18, 22)
-                savePlay.ZIndex = 6
+                savePlay.ZIndex = 7
                 savePlay.Parent = btnRow
                 Util.corner(savePlay, 6)
 
@@ -1664,7 +2094,7 @@ return function(ctx)
                 customWrap.Size = UDim2.new(1, 0, 0, 0)
                 customWrap.AutomaticSize = Enum.AutomaticSize.Y
                 customWrap.BackgroundTransparency = 1
-                customWrap.ZIndex = 6
+                customWrap.ZIndex = 7
                 customWrap.Parent = pageCustom
                 local cLay = Instance.new("UIListLayout")
                 cLay.Padding = UDim.new(0, 6)
@@ -1695,8 +2125,16 @@ return function(ctx)
                 refreshCustom()
             end
 
-            -- ABA UNIVERSAL
+            -- =============================================================
+            -- ABA UNIVERSAL (Movimento, Auto Click, Visual, Servidor)
+            -- =============================================================
             do
+                UIBuilder.addToggle(pageUniversal, "Auto Clicker Universal (Atalho: F6)", "Clica automaticamente em qualquer jogo", false, function(v)
+                    universal:setAutoClick(v)
+                end)
+                UIBuilder.addSlider(pageUniversal, "Velocidade do Auto Click", 1, 60, 18, 1, " CPS", function(v)
+                    universal.autoClickCps = v
+                end)
                 UIBuilder.addToggle(pageUniversal, "Travar Velocidade (WalkSpeed)", "Mantem a velocidade escolhida", false, function(v) universal.lockSpeed = v end)
                 UIBuilder.addSlider(pageUniversal, "Velocidade de Caminhada", 16, 120, 16, 1, "", function(v) universal.walkSpeed = v end)
                 UIBuilder.addToggle(pageUniversal, "Travar Forca do Pulo", "Mantem o JumpPower escolhido", false, function(v) universal.lockJump = v end)
@@ -1708,17 +2146,35 @@ return function(ctx)
                 UIBuilder.addToggle(pageUniversal, "Fullbright", "Remove escuridao e neblina", false, function(v) universal:setFullbright(v) end)
                 UIBuilder.addToggle(pageUniversal, "Player ESP", "Destaca todos os jogadores", false, function(v) universal:setPlayerEsp(v) end)
                 UIBuilder.addToggle(pageUniversal, "Anti-AFK", "Evita desconexao por ociosidade", true, function(v) universal.antiAfk = v end)
+                UIBuilder.addActionCard(pageUniversal, "FPS Boost (Reduzir Lag)", "Desativa sombras e particulas pesadas", "Otimizar >", function() universal:applyFpsBoost() end)
                 UIBuilder.addActionCard(pageUniversal, "Rejoin Servidor", "Reconecta na instancia atual", "Rejoin >", function() universal:rejoin() end)
                 UIBuilder.addActionCard(pageUniversal, "Server Hop", "Troca para outro servidor publico", "Hop >", function() universal:serverHop() end)
             end
 
-            -- ABA TEMAS & CONFIGURAÇÕES (incluindo Natal!)
+            -- =============================================================
+            -- ABA TEMAS, WALLPAPERS & CONFIGURAÇÕES
+            -- =============================================================
             do
-                local orderedThemes = { "Natal (Christmas)", "Fluent Dark", "Midnight Violet", "Obsidian Gold", "Emerald Cyber" }
+                UIBuilder.addToggle(pageSettings, "Modo Piano Universal", "Mostra/oculta as abas de Piano e Player mesmo fora de jogos de piano", pianoVisible, function(v)
+                    setPianoVisible(v)
+                end)
+
+                for _, wpName in ipairs(Themes.Wallpapers) do
+                    UIBuilder.addActionCard(pageSettings, "Wallpaper: " .. wpName, "Plano de fundo dinamico do hub", "Usar >", function()
+                        currentWallpaper = wpName
+                        refreshWallpaper()
+                        notify("Wallpaper", wpName .. " aplicado.", "ok")
+                    end)
+                end
+
+                local orderedThemes = { "Natal (Christmas)", "Velych Tactical", "Midnight Violet", "Obsidian Gold", "Emerald Cyber" }
                 for _, tName in ipairs(orderedThemes) do
                     local preset = Themes.Presets[tName]
                     UIBuilder.addActionCard(pageSettings, "Tema: " .. tName, preset.Banner or "Paleta completa + acento animado", "Aplicar >", function()
                         for k, v in pairs(preset) do THEME[k] = v end
+                        if preset.DefaultWallpaper then
+                            currentWallpaper = preset.DefaultWallpaper
+                        end
                         auth.savedTheme = tName
                         auth:save()
                         for _, fn in ipairs(themeHooks) do pcall(fn) end
@@ -1734,7 +2190,9 @@ return function(ctx)
                 end)
             end
 
-            -- Eventos Player
+            -- =============================================================
+            -- EVENTOS PLAYER & JANELA
+            -- =============================================================
             local function fmtTime(sec)
                 sec = math.max(0, math.floor(sec + 0.5))
                 return string.format("%d:%02d", math.floor(sec / 60), sec % 60)
@@ -1810,8 +2268,8 @@ return function(ctx)
             btnMin.MouseButton1Click:Connect(function()
                 isMinimized = not isMinimized
                 body.Visible = not isMinimized
-                dock.Visible = not isMinimized
-                local targetSize = isMinimized and UDim2.new(0, 340, 0, 42) or (isExpanded and EXPANDED_SIZE or NORMAL_SIZE)
+                dock.Visible = (not isMinimized) and pianoVisible
+                local targetSize = isMinimized and UDim2.new(0, 350, 0, 42) or (isExpanded and EXPANDED_SIZE or NORMAL_SIZE)
                 Util.tween(main, 0.22, { Size = targetSize })
             end)
 
@@ -1819,7 +2277,7 @@ return function(ctx)
                 if isMinimized then
                     isMinimized = false
                     body.Visible = true
-                    dock.Visible = true
+                    dock.Visible = pianoVisible
                 end
                 isExpanded = not isExpanded
                 Util.tween(main, 0.24, { Size = isExpanded and EXPANDED_SIZE or NORMAL_SIZE })
@@ -1850,7 +2308,6 @@ return function(ctx)
             local env = (getgenv and getgenv()) or _G
             env.TempoHubCleanup = fullCleanup
 
-            -- Heartbeat de expiração/revogação remota
             task.spawn(function()
                 while hubAlive do
                     task.wait(120)
@@ -1865,8 +2322,16 @@ return function(ctx)
                 end
             end)
 
-            switchTab("Perfil")
-            notify("TempoHub v2", "Bem-vindo, " .. account.username .. " • " .. Detected.badge, "ok")
+            -- Abre direto na aba mais útil do contexto!
+            if Detected.isPiano then
+                switchTab("Piano")
+            elseif Detected.profile ~= "UNIVERSAL" then
+                switchTab(Detected.tabName)
+            else
+                switchTab("Portal")
+            end
+
+            notify("Velych // TempoHub", "Bem-vindo, " .. account.username .. " • " .. Detected.badge, "ok")
         end
 
         showAuth()

@@ -1,6 +1,80 @@
 return function(Util)
     local GameDetector = {}
 
+    GameDetector.Catalog = {
+        {
+            id = "PIANO_GAME",
+            name = "Piano Keyboard v1.1",
+            placeId = 5499832445,
+            category = "Musica",
+            features = "Auto-Piano 61 teclas, Natal, Desenhos, Melancolicas, Listas e VP Sheets",
+            isPiano = true
+        },
+        {
+            id = "DOORS",
+            name = "DOORS",
+            placeId = 6516141723,
+            category = "Terror",
+            features = "Alerta de Entidades (Rush/Ambush/Eyes), ESP Chaves/Portas e Fullbright"
+        },
+        {
+            id = "MM2",
+            name = "Murder Mystery 2",
+            placeId = 142823291,
+            category = "Acao",
+            features = "Role ESP (Murderer/Sheriff), ESP Moedas e Pegar Arma Caida"
+        },
+        {
+            id = "BLOX_FRUITS",
+            name = "Blox Fruits",
+            placeId = 2753915549,
+            category = "RPG",
+            features = "ESP de Frutas, ESP de Baus e Pulo Infinito"
+        },
+        {
+            id = "BROOKHAVEN",
+            name = "Brookhaven RP",
+            placeId = 4924922222,
+            category = "Roleplay",
+            features = "Teleportes rapidos (Praca, Banco, Hospital, Escola) e Velocidade"
+        },
+        {
+            id = "BLADE_BALL",
+            name = "Blade Ball",
+            placeId = 13772394625,
+            category = "Acao",
+            features = "Radar de Bola (Distancia/Velocidade), Velocidade e FPS Boost"
+        },
+        {
+            id = "ADOPT_ME",
+            name = "Adopt Me!",
+            placeId = 920587237,
+            category = "Roleplay",
+            features = "Teleportes (Centro, Hospital, Escola, Bercario) e Anti-AFK"
+        },
+        {
+            id = "PRISON_LIFE",
+            name = "Prison Life",
+            placeId = 155615604,
+            category = "Acao",
+            features = "Teleportes (Armaria, Patio, Cidade, Telhado), ESP e Noclip"
+        },
+        {
+            id = "NATURAL_DISASTER",
+            name = "Natural Disaster Survival",
+            placeId = 189707,
+            category = "Sobrevivencia",
+            features = "Anti-Queda, Alerta de Desastre Atual e Teleporte Torre"
+        },
+        {
+            id = "TOWER_OF_HELL",
+            name = "Tower of Hell",
+            placeId = 1962086868,
+            category = "Parkour",
+            features = "Pulo Infinito, Teleporte Topo da Torre e Fullbright"
+        }
+    }
+
     local PROFILES = {
         {
             id = "DOORS",
@@ -33,6 +107,30 @@ return function(Util)
             badge = "Brookhaven RP • Cidade",
             placeIds = { [4924922222] = true },
             gameIds = { [1685831367] = true }
+        },
+        {
+            id = "BLADE_BALL",
+            modulePath = "Games/BladeBall.lua",
+            tabName = "Blade Ball",
+            badge = "Blade Ball • Arena",
+            placeIds = { [13772394625] = true, [14915220621] = true },
+            gameIds = { [4777817887] = true }
+        },
+        {
+            id = "ADOPT_ME",
+            modulePath = "Games/AdoptMe.lua",
+            tabName = "Adopt Me",
+            badge = "Adopt Me! • Cidade",
+            placeIds = { [920587237] = true },
+            gameIds = { [383310974] = true }
+        },
+        {
+            id = "PRISON_LIFE",
+            modulePath = "Games/PrisonLife.lua",
+            tabName = "Prison Life",
+            badge = "Prison Life • Acao",
+            placeIds = { [155615604] = true },
+            gameIds = { [73885730] = true }
         },
         {
             id = "NATURAL_DISASTER",
@@ -83,21 +181,42 @@ return function(Util)
                     badge = p.badge,
                     gameName = gameName,
                     placeId = placeId,
-                    gameId = gameId
+                    gameId = gameId,
+                    isPiano = (p.id == "PIANO_GAME")
                 }
             end
         end
 
         local lower = gameName:lower()
         local isPiano = lower:find("piano", 1, true) or lower:find("talent", 1, true) or lower:find("midi", 1, true)
-        if not isPiano and Util.Services.Players and Util.Services.Players.LocalPlayer then
+        local isClickerSim = lower:find("click", 1, true)
+            or lower:find("clicker", 1, true)
+            or lower:find("clicador", 1, true)
+            or lower:find("simulator", 1, true)
+            or lower:find("simulador", 1, true)
+            or lower:find("anime", 1, true)
+            or lower:find("evo", 1, true)
+            or lower:find("punch", 1, true)
+            or lower:find("fighting", 1, true)
+            or lower:find("sorcerer", 1, true)
+            or lower:find("feiticeiro", 1, true)
+            or lower:find("tap", 1, true)
+
+        if Util.Services.Players and Util.Services.Players.LocalPlayer then
             pcall(function()
                 local pg = Util.Services.Players.LocalPlayer:FindFirstChild("PlayerGui")
                 if pg then
                     for _, d in ipairs(pg:GetDescendants()) do
-                        if d.Name:lower():find("piano", 1, true) then
+                        local dn = d.Name:lower()
+                        if dn:find("piano", 1, true) then
                             isPiano = true
                             break
+                        end
+                        if (d:IsA("TextLabel") or d:IsA("TextButton")) then
+                            local txt = d.Text:lower()
+                            if txt:find("clicador", 1, true) or txt:find("exp", 1, true) or txt:find("rebirth", 1, true) or txt:find("auto click", 1, true) then
+                                isClickerSim = true
+                            end
                         end
                     end
                 end
@@ -112,18 +231,33 @@ return function(Util)
                 badge = "Piano Detectado",
                 gameName = gameName,
                 placeId = placeId,
-                gameId = gameId
+                gameId = gameId,
+                isPiano = true
+            }
+        end
+
+        if isClickerSim then
+            return {
+                profile = "CLICKER_SIM",
+                modulePath = "Games/ClickerSimulator.lua",
+                tabName = "Farm & Clicker",
+                badge = "Clicker / Simulator Detectado",
+                gameName = gameName,
+                placeId = placeId,
+                gameId = gameId,
+                isPiano = false
             }
         end
 
         return {
             profile = "UNIVERSAL",
-            modulePath = nil,
+            modulePath = "Games/ClickerSimulator.lua",
             tabName = "Jogo Atual",
             badge = "Modo Universal",
             gameName = gameName,
             placeId = placeId,
-            gameId = gameId
+            gameId = gameId,
+            isPiano = false
         }
     end
 
