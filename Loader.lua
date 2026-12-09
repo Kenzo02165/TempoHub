@@ -134,7 +134,10 @@ do
         name = "Pedromattos9876's Application",
         ownerid = "WcuWDkywtH",
         version = "1.0",
-        endpoint = "https://keyauth.win/api/1.2/"
+        endpoints = {
+            "https://keyauth.win/api/1.2/",
+            "https://keyauth.win/api/1.3/"
+        }
     }
 
     local AUTH_FILE = "TempoHub_KeyAuth.json"
@@ -157,10 +160,24 @@ do
             or env.http_request
     end
 
+    local function tryDecodeJson(raw)
+        if type(raw) ~= "string" or raw == "" then return nil end
+        local trimmed = raw:gsub("^%s+", "")
+        if trimmed:sub(1, 1) ~= "{" then return nil end
+        local ok, decoded = pcall(function()
+            return Services.HttpService:JSONDecode(trimmed)
+        end)
+        if ok and type(decoded) == "table" then
+            return decoded
+        end
+        return nil
+    end
+
     function AuthSystem.new()
         local self = setmetatable({}, AuthSystem)
         self.sessionid = nil
         self.initialized = false
+        self.activeEndpoint = nil
         self.lastUser = ""
         self.hasLocalUser = false
         self.currentUser = nil
@@ -198,45 +215,68 @@ do
     function AuthSystem:_request(params)
         local bodyStr = buildQuery(params)
         local reqFn = getHttpRequester()
-        local rawBody = nil
+        local lastDetail = "Sem resposta"
 
-        if reqFn then
-            local ok, res = pcall(reqFn, {
-                Url = KEYAUTH_CFG.endpoint,
-                Method = "POST",
-                Headers = {
-                    ["Content-Type"] = "application/x-www-form-urlencoded"
-                },
-                Body = bodyStr
-            })
-            if ok and type(res) == "table" and type(res.Body) == "string" and res.Body ~= "" then
-                rawBody = res.Body
-            end
-        end
+        local endpointsToTry = self.activeEndpoint and { self.activeEndpoint } or KEYAUTH_CFG.endpoints
 
-        if not rawBody then
-            local ok, res = pcall(function()
-                return game:HttpGet(KEYAUTH_CFG.endpoint .. "?" .. bodyStr)
+        for _, ep in ipairs(endpointsToTry) do
+            -- 1. GET via game:HttpGet (padrão mais compatível em executores Roblox)
+            local okGet, getRes = pcall(function()
+                return game:HttpGet(ep .. "?" .. bodyStr)
             end)
-            if ok and type(res) == "string" and res ~= "" then
-                rawBody = res
+            if okGet and type(getRes) == "string" and getRes ~= "" then
+                local decoded = tryDecodeJson(getRes)
+                if decoded then
+                    self.activeEndpoint = ep
+                    return decoded, nil
+                end
+                lastDetail = getRes:sub(1, 60)
+            end
+
+            -- 2. GET e POST via request/http_request
+            if reqFn then
+                local okReqGet, resGet = pcall(reqFn, {
+                    Url = ep .. "?" .. bodyStr,
+                    Method = "GET"
+                })
+                if okReqGet and type(resGet) == "table" and type(resGet.Body) == "string" and resGet.Body ~= "" then
+                    local decoded = tryDecodeJson(resGet.Body)
+                    if decoded then
+                        self.activeEndpoint = ep
+                        return decoded, nil
+                    end
+                    lastDetail = "HTTP " .. tostring(resGet.StatusCode or "?") .. ": " .. resGet.Body:gsub("<[^>]+>", " "):sub(1, 45)
+                end
+
+                local okReqPost, resPost = pcall(reqFn, {
+                    Url = ep,
+                    Method = "POST",
+                    Headers = {
+                        ["Content-Type"] = "application/x-www-form-urlencoded"
+                    },
+                    Body = bodyStr
+                })
+                if okReqPost and type(resPost) == "table" and type(resPost.Body) == "string" and resPost.Body ~= "" then
+                    local decoded = tryDecodeJson(resPost.Body)
+                    if decoded then
+                        self.activeEndpoint = ep
+                        return decoded, nil
+                    end
+                    lastDetail = "HTTP " .. tostring(resPost.StatusCode or "?") .. ": " .. resPost.Body:gsub("<[^>]+>", " "):sub(1, 45)
+                end
             end
         end
 
-        if not rawBody then
-            return nil, "Falha de conexão com o servidor KeyAuth."
+        if lastDetail:find("KeyAuth_Invalid", 1, true) then
+            return nil, "App não encontrado no KeyAuth (verifique name/ownerid)."
         end
-
-        local okJson, decoded = pcall(function()
-            return Services.HttpService:JSONDecode(rawBody)
-        end)
-        if not okJson or type(decoded) ~= "table" then
-            return nil, "Resposta inválida do KeyAuth."
-        end
-        return decoded, nil
+        return nil, "Resposta inválida do KeyAuth (" .. lastDetail .. ")"
     end
 
     function AuthSystem:initSession(force)
+        if force then
+            self.activeEndpoint = nil
+        end
         if self.initialized and self.sessionid and not force then
             return true, self.sessionid
         end
@@ -250,13 +290,44 @@ do
         if not data then
             return false, err
         end
-        if not data.success then
+        if not data.success or type(data.sessionid) ~= "string" or data.sessionid == "" then
             return false, tostring(data.message or "Falha ao inicializar KeyAuth.")
         end
 
         self.sessionid = data.sessionid
         self.initialized = true
+
+        -- Verifica se HWID ou IP está na Blacklist do KeyAuth
+        local bl = self:_request({
+            type = "checkblacklist",
+            hwid = Util.getHwid(),
+            sessionid = self.sessionid,
+            name = KEYAUTH_CFG.name,
+            ownerid = KEYAUTH_CFG.ownerid
+        })
+        if bl and bl.success == true then
+            self.sessionid = nil
+            self.initialized = false
+            return false, "Dispositivo bloqueado (Blacklist)."
+        end
+
         return true, self.sessionid
+    end
+
+    function AuthSystem:checkSession()
+        if not self.initialized or not self.sessionid then
+            return false, "Sessão não iniciada."
+        end
+        local data, err = self:_request({
+            type = "check",
+            sessionid = self.sessionid,
+            name = KEYAUTH_CFG.name,
+            ownerid = KEYAUTH_CFG.ownerid
+        })
+        if not data then
+            return false, err
+        end
+        return (data.success == true), tostring(data.message or "Sessão expirada.")
     end
 
     function AuthSystem:_buildAccountObj(username, data)
@@ -316,8 +387,13 @@ do
         if not data then
             return false, err
         end
-        if not data.success then
+        if data.success ~= true or type(data.info) ~= "table" or type(data.info.username) ~= "string" then
             return false, tostring(data.message or "Não foi possível registrar no KeyAuth.")
+        end
+
+        local validSess, sessErr = self:checkSession()
+        if not validSess then
+            return false, sessErr
         end
 
         local acc = self:_buildAccountObj(user, data)
@@ -368,8 +444,13 @@ do
         if not data then
             return false, err
         end
-        if not data.success then
+        if data.success ~= true or type(data.info) ~= "table" or type(data.info.username) ~= "string" then
             return false, tostring(data.message or "Usuário ou senha inválidos.")
+        end
+
+        local validSess, sessErr = self:checkSession()
+        if not validSess then
+            return false, sessErr
         end
 
         local acc = self:_buildAccountObj(user, data)
@@ -2232,6 +2313,8 @@ function FluentUI.start()
                 end
 
                 if ok then
+                    passIn.Text = ""
+                    keyIn.Text = ""
                     statusLbl.TextColor3 = THEME.Success
                     statusLbl.Text = "Autenticado no KeyAuth. Carregando..."
                     Util.tween(authCard, 0.25, { BackgroundTransparency = 1, Size = UDim2.new(0, 340, 0, 280) })
@@ -3703,7 +3786,9 @@ function FluentUI.start()
         end)
 
         local keyConn
+        local hubAlive = true
         local function fullCleanup()
+            hubAlive = false
             if keyConn then keyConn:Disconnect() keyConn = nil end
             engine:stop()
             gameMods:destroy()
@@ -3726,6 +3811,21 @@ function FluentUI.start()
 
         local env = (getgenv and getgenv()) or _G
         env.TempoHubCleanup = fullCleanup
+
+        -- Verificação periódica de sessão KeyAuth (encerra se a licença for revogada/banida)
+        task.spawn(function()
+            while hubAlive do
+                task.wait(180)
+                if not hubAlive then break end
+                local validSess = auth:checkSession()
+                if not validSess then
+                    notify("KeyAuth", "Sessão expirada ou revogada.", "err")
+                    task.wait(1.5)
+                    fullCleanup()
+                    break
+                end
+            end
+        end)
 
         switchTab("Principal")
         notify("TempoHub", "Bem-vindo, " .. account.username .. " • " .. detected.badge, "ok")
