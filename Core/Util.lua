@@ -27,6 +27,17 @@ Util.Services = {
     RbxAnalyticsService = getService("RbxAnalyticsService")
 }
 
+-- Icones brancos minimalistas (Lucide/Flaticon style) verificados para Roblox
+Util.Icons = {
+    Crown = "rbxassetid://7733765398",
+    Gamepad = "rbxassetid://7733799901",
+    Globe = "rbxassetid://7733954760",
+    Settings = "rbxassetid://7734053495",
+    Shield = "rbxassetid://10734951847",
+    User = "rbxassetid://7743875962",
+    Music = "rbxassetid://7734020554"
+}
+
 function Util.tween(obj, duration, props, style, dir)
     if not obj or not Util.Services.TweenService then return nil end
     local info = TweenInfo.new(
@@ -62,6 +73,18 @@ function Util.getHwid()
         if ok and res and res ~= "" then return tostring(res) end
     end
     return "LOCAL_CLIENT"
+end
+
+function Util.getExecutorName()
+    if identifyexecutor then
+        local ok, name = pcall(identifyexecutor)
+        if ok and name then return tostring(name) end
+    end
+    if getexecutorname then
+        local ok, name = pcall(getexecutorname)
+        if ok and name then return tostring(name) end
+    end
+    return "Roblox Executor"
 end
 
 function Util.getGuiParent()

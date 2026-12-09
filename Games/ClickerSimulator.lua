@@ -72,7 +72,7 @@ return function(ctx)
                 end
             end)
         end
-    end)
+    end, { premium = true })
 
     UI.addToggle(page, "Auto Interagir (Tecla E)", "Pressiona E repetidamente para baus, NPCs ou missoes", false, function(v)
         mods:setAutoKeyE(v)

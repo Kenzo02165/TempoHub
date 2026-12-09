@@ -215,7 +215,7 @@ return function(ctx)
         local themeName = (auth.savedTheme and Themes.Presets[auth.savedTheme]) and auth.savedTheme or Themes.getDefault().Name
         local THEME = {}
         for k, v in pairs(Themes.Presets[themeName]) do THEME[k] = v end
-        local currentWallpaper = THEME.DefaultWallpaper or "Natal Bokeh"
+        local currentWallpaper = auth.savedWallpaper or THEME.DefaultWallpaper or "Natal Bokeh"
 
         -- Toasts
         local toastHolder = Instance.new("Frame")
@@ -306,7 +306,13 @@ return function(ctx)
             authCard.Active = true
             authCard.Parent = screenGui
             Util.corner(authCard, 10)
-            Util.stroke(authCard, THEME.Border, 1.2)
+            Util.stroke(authCard, THEME.Border, 1.6)
+            local authTopAccent = Instance.new("Frame")
+            authTopAccent.Size = UDim2.new(1, 0, 0, 2)
+            authTopAccent.BackgroundColor3 = THEME.Accent
+            authTopAccent.BorderSizePixel = 0
+            authTopAccent.ZIndex = 12
+            authTopAccent.Parent = authCard
             makeDraggable(authCard, authCard)
 
             buildBackdrop(authCard, THEME, function() return currentWallpaper end)
@@ -366,7 +372,7 @@ return function(ctx)
             heroDesc.Size = UDim2.new(1, -32, 0, 52)
             heroDesc.Position = UDim2.new(0, 18, 0, 118)
             heroDesc.BackgroundTransparency = 1
-            heroDesc.Text = "Portal multi-jogos com deteccao automatica, auto-farm e piano de concerto."
+            heroDesc.Text = "Portal multi-jogos com deteccao automatica, auto-farm e piano de concerto.\n\nAo entrar, usuario, jogo e HWID sao registrados para seguranca da licenca."
             heroDesc.Font = Enum.Font.Gotham
             heroDesc.TextSize = 11
             heroDesc.TextColor3 = THEME.SubText
@@ -596,9 +602,9 @@ return function(ctx)
                 task.spawn(function()
                     local ok, res
                     if mode == "login" then
-                        ok, res = auth:login(userIn.Text, passIn.Text)
+                        ok, res = auth:login(userIn.Text, passIn.Text, Detected)
                     else
-                        ok, res = auth:register(userIn.Text, passIn.Text, keyIn.Text)
+                        ok, res = auth:register(userIn.Text, passIn.Text, keyIn.Text, Detected)
                     end
 
                     if ok then
@@ -652,7 +658,13 @@ return function(ctx)
             main.Active = true
             main.Parent = screenGui
             Util.corner(main, 10)
-            local mainStroke = Util.stroke(main, THEME.Border, 1.2)
+            local mainStroke = Util.stroke(main, THEME.Border, 1.8)
+            local mainTopAccent = Instance.new("Frame")
+            mainTopAccent.Size = UDim2.new(1, 0, 0, 2)
+            mainTopAccent.BackgroundColor3 = THEME.Accent
+            mainTopAccent.BorderSizePixel = 0
+            mainTopAccent.ZIndex = 15
+            mainTopAccent.Parent = main
             Util.tween(main, 0.26, { Size = NORMAL_SIZE })
 
             local _, refreshWallpaper = buildBackdrop(main, THEME, function() return currentWallpaper end)
@@ -895,6 +907,7 @@ return function(ctx)
                 Util.tween(dock, 0.25, { BackgroundColor3 = THEME.Sidebar })
                 Util.tween(dockLine, 0.25, { BackgroundColor3 = THEME.Border })
                 activePill.BackgroundColor3 = THEME.Accent
+                mainTopAccent.BackgroundColor3 = THEME.Accent
                 progFill.BackgroundColor3 = THEME.Accent
                 dPlay.BackgroundColor3 = THEME.Accent
                 for _, b in ipairs(eqBars) do b.BackgroundColor3 = THEME.Accent end
@@ -954,7 +967,11 @@ return function(ctx)
                     local active = (k == name)
                     Util.tween(btn.frame, 0.16, { BackgroundTransparency = active and 0.15 or 1 })
                     btn.label.TextColor3 = active and THEME.Text or THEME.SubText
-                    btn.icon.TextColor3 = active and THEME.Accent or THEME.SubText
+                    if btn.icon:IsA("ImageLabel") then
+                        Util.tween(btn.icon, 0.16, { ImageTransparency = active and 0.02 or 0.34 })
+                    else
+                        btn.icon.TextColor3 = active and THEME.Accent or THEME.SubText
+                    end
                     if active and btn.frame.Visible then
                         task.defer(function()
                             if btn.frame.Parent then
@@ -966,7 +983,7 @@ return function(ctx)
                 end
             end
 
-            local function addNav(name, iconChar, dotColor, isPianoTab)
+            local function addNav(name, iconAssetOrChar, dotColor, isPianoTab)
                 local b = Instance.new("TextButton")
                 b.Size = UDim2.new(1, 0, 0, 34)
                 b.BackgroundColor3 = THEME.Card
@@ -978,20 +995,33 @@ return function(ctx)
                 b.Parent = sideList
                 Util.corner(b, 6)
 
-                local ic = Instance.new("TextLabel")
-                ic.Size = UDim2.new(0, 22, 1, 0)
-                ic.Position = UDim2.new(0, 10, 0, 0)
-                ic.BackgroundTransparency = 1
-                ic.Text = iconChar
-                ic.Font = Enum.Font.GothamBold
-                ic.TextSize = 13
-                ic.TextColor3 = THEME.SubText
-                ic.ZIndex = 8
-                ic.Parent = b
+                local ic
+                if type(iconAssetOrChar) == "string" and iconAssetOrChar:sub(1, 13) == "rbxassetid://" then
+                    ic = Instance.new("ImageLabel")
+                    ic.Size = UDim2.new(0, 16, 0, 16)
+                    ic.Position = UDim2.new(0, 12, 0.5, -8)
+                    ic.BackgroundTransparency = 1
+                    ic.Image = iconAssetOrChar
+                    ic.ImageColor3 = Color3.new(1, 1, 1)
+                    ic.ImageTransparency = 0.34
+                    ic.ZIndex = 8
+                    ic.Parent = b
+                else
+                    ic = Instance.new("TextLabel")
+                    ic.Size = UDim2.new(0, 22, 1, 0)
+                    ic.Position = UDim2.new(0, 10, 0, 0)
+                    ic.BackgroundTransparency = 1
+                    ic.Text = iconAssetOrChar
+                    ic.Font = Enum.Font.GothamBold
+                    ic.TextSize = 13
+                    ic.TextColor3 = THEME.SubText
+                    ic.ZIndex = 8
+                    ic.Parent = b
+                end
 
                 local lb = Instance.new("TextLabel")
                 lb.Size = UDim2.new(1, -42, 1, 0)
-                lb.Position = UDim2.new(0, 34, 0, 0)
+                lb.Position = UDim2.new(0, 36, 0, 0)
                 lb.BackgroundTransparency = 1
                 lb.Text = name
                 lb.Font = Enum.Font.GothamMedium
@@ -1014,16 +1044,22 @@ return function(ctx)
                 end
 
                 b.MouseEnter:Connect(function()
-                    if currentTab ~= name then Util.tween(b, 0.12, { BackgroundTransparency = 0.5 }) end
+                    if currentTab ~= name then
+                        Util.tween(b, 0.12, { BackgroundTransparency = 0.5 })
+                        if ic:IsA("ImageLabel") then Util.tween(ic, 0.12, { ImageTransparency = 0.12 }) end
+                    end
                 end)
                 b.MouseLeave:Connect(function()
-                    if currentTab ~= name then Util.tween(b, 0.12, { BackgroundTransparency = 1 }) end
+                    if currentTab ~= name then
+                        Util.tween(b, 0.12, { BackgroundTransparency = 1 })
+                        if ic:IsA("ImageLabel") then Util.tween(ic, 0.12, { ImageTransparency = 0.34 }) end
+                    end
                 end)
                 b.MouseButton1Click:Connect(function() switchTab(name) end)
 
                 hookTheme(function()
                     b.BackgroundColor3 = THEME.Card
-                    if currentTab == name then ic.TextColor3 = THEME.Accent end
+                    if currentTab == name and ic:IsA("TextLabel") then ic.TextColor3 = THEME.Accent end
                 end)
                 navButtons[name] = { frame = b, icon = ic, label = lb }
                 if isPianoTab then
@@ -1043,25 +1079,32 @@ return function(ctx)
                 end
             end
 
-            -- Builders UI
+            -- Builders UI com Suporte a Recursos Premium e Bordas Reforcadas
+            local previewFreeMode = false
+            local function hasPremium()
+                if previewFreeMode then return false end
+                return (account.isOwner == true) or (account.isPremium == true)
+            end
+
             local UIBuilder = {}
 
-            function UIBuilder.addToggle(parent, title, subtitle, defaultVal, callback)
+            function UIBuilder.addToggle(parent, title, subtitle, defaultVal, callback, opts)
+                local isPrem = opts and opts.premium
                 local row = Instance.new("TextButton")
-                row.Size = UDim2.new(1, 0, 0, 52)
+                row.Size = UDim2.new(1, 0, 0, 54)
                 row.BackgroundColor3 = THEME.Card
                 row.Text = ""
                 row.AutoButtonColor = false
                 row.ZIndex = 7
                 row.Parent = parent
                 Util.corner(row, 6)
-                local st = Util.stroke(row, THEME.Border, 1)
+                local st = Util.stroke(row, THEME.Border, 1.2)
 
                 local t = Instance.new("TextLabel")
-                t.Size = UDim2.new(1, -72, 0, 18)
+                t.Size = UDim2.new(1, -120, 0, 18)
                 t.Position = UDim2.new(0, 14, 0, 8)
                 t.BackgroundTransparency = 1
-                t.Text = title
+                t.Text = isPrem and (title .. "  [PREMIUM]") or title
                 t.Font = Enum.Font.GothamSemibold
                 t.TextSize = 12
                 t.TextColor3 = THEME.Text
@@ -1071,7 +1114,7 @@ return function(ctx)
 
                 local s = Instance.new("TextLabel")
                 s.Size = UDim2.new(1, -72, 0, 15)
-                s.Position = UDim2.new(0, 14, 0, 27)
+                s.Position = UDim2.new(0, 14, 0, 28)
                 s.BackgroundTransparency = 1
                 s.Text = subtitle
                 s.Font = Enum.Font.Gotham
@@ -1100,9 +1143,19 @@ return function(ctx)
                 knob.Parent = track
                 Util.corner(knob, 7)
 
-                row.MouseEnter:Connect(function() Util.tween(row, 0.12, { BackgroundColor3 = THEME.CardHover }) end)
-                row.MouseLeave:Connect(function() Util.tween(row, 0.12, { BackgroundColor3 = THEME.Card }) end)
+                row.MouseEnter:Connect(function()
+                    Util.tween(row, 0.12, { BackgroundColor3 = THEME.CardHover })
+                    Util.tween(st, 0.12, { Color = THEME.Accent })
+                end)
+                row.MouseLeave:Connect(function()
+                    Util.tween(row, 0.12, { BackgroundColor3 = THEME.Card })
+                    Util.tween(st, 0.12, { Color = THEME.Border })
+                end)
                 row.MouseButton1Click:Connect(function()
+                    if isPrem and not hasPremium() then
+                        notify("Premium", "Recurso exclusivo VIP / Dono. Adquira uma Key Premium!", "warn")
+                        return
+                    end
                     state = not state
                     Util.tween(track, 0.18, { BackgroundColor3 = state and THEME.Accent or THEME.Input })
                     Util.tween(knob, 0.18, {
@@ -1120,20 +1173,21 @@ return function(ctx)
                 end)
             end
 
-            function UIBuilder.addSlider(parent, title, minVal, maxVal, defaultVal, step, suffix, callback)
+            function UIBuilder.addSlider(parent, title, minVal, maxVal, defaultVal, step, suffix, callback, opts)
+                local isPrem = opts and opts.premium
                 local box = Instance.new("Frame")
                 box.Size = UDim2.new(1, 0, 0, 58)
                 box.BackgroundColor3 = THEME.Card
                 box.ZIndex = 7
                 box.Parent = parent
                 Util.corner(box, 6)
-                local st = Util.stroke(box, THEME.Border, 1)
+                local st = Util.stroke(box, THEME.Border, 1.2)
 
                 local t = Instance.new("TextLabel")
                 t.Size = UDim2.new(1, -90, 0, 18)
                 t.Position = UDim2.new(0, 14, 0, 8)
                 t.BackgroundTransparency = 1
-                t.Text = title
+                t.Text = isPrem and (title .. "  [PREMIUM]") or title
                 t.Font = Enum.Font.GothamSemibold
                 t.TextSize = 12
                 t.TextColor3 = THEME.Text
@@ -1199,6 +1253,10 @@ return function(ctx)
 
                 track.InputBegan:Connect(function(inp)
                     if inp.UserInputType == Enum.UserInputType.MouseButton1 or inp.UserInputType == Enum.UserInputType.Touch then
+                        if isPrem and not hasPremium() then
+                            notify("Premium", "Ajuste exclusivo VIP / Dono.", "warn")
+                            return
+                        end
                         dragging = true
                         updateAt(inp.Position.X)
                     end
@@ -1223,22 +1281,23 @@ return function(ctx)
                 end)
             end
 
-            function UIBuilder.addActionCard(parent, title, subtitle, actionText, callback)
+            function UIBuilder.addActionCard(parent, title, subtitle, actionText, callback, opts)
+                local isPrem = opts and opts.premium
                 local card = Instance.new("TextButton")
-                card.Size = UDim2.new(1, 0, 0, 52)
+                card.Size = UDim2.new(1, 0, 0, 54)
                 card.BackgroundColor3 = THEME.Card
                 card.Text = ""
                 card.AutoButtonColor = false
                 card.ZIndex = 7
                 card.Parent = parent
                 Util.corner(card, 6)
-                local st = Util.stroke(card, THEME.Border, 1)
+                local st = Util.stroke(card, THEME.Border, 1.2)
 
                 local t = Instance.new("TextLabel")
                 t.Size = UDim2.new(1, -110, 0, 18)
                 t.Position = UDim2.new(0, 14, 0, 8)
                 t.BackgroundTransparency = 1
-                t.Text = title
+                t.Text = isPrem and (title .. "  [PREMIUM]") or title
                 t.Font = Enum.Font.GothamSemibold
                 t.TextSize = 12
                 t.TextColor3 = THEME.Text
@@ -1248,7 +1307,7 @@ return function(ctx)
 
                 local s = Instance.new("TextLabel")
                 s.Size = UDim2.new(1, -110, 0, 15)
-                s.Position = UDim2.new(0, 14, 0, 27)
+                s.Position = UDim2.new(0, 14, 0, 28)
                 s.BackgroundTransparency = 1
                 s.Text = subtitle
                 s.Font = Enum.Font.Gotham
@@ -1272,13 +1331,21 @@ return function(ctx)
 
                 card.MouseEnter:Connect(function()
                     Util.tween(card, 0.12, { BackgroundColor3 = THEME.CardHover })
+                    Util.tween(st, 0.12, { Color = THEME.Accent })
                     Util.tween(chev, 0.12, { TextColor3 = THEME.Accent })
                 end)
                 card.MouseLeave:Connect(function()
                     Util.tween(card, 0.12, { BackgroundColor3 = THEME.Card })
+                    Util.tween(st, 0.12, { Color = THEME.Border })
                     Util.tween(chev, 0.12, { TextColor3 = THEME.SubText })
                 end)
-                card.MouseButton1Click:Connect(function() if callback then callback() end end)
+                card.MouseButton1Click:Connect(function()
+                    if isPrem and not hasPremium() then
+                        notify("Premium", "Recurso exclusivo VIP / Dono.", "warn")
+                        return
+                    end
+                    if callback then callback() end
+                end)
 
                 hookTheme(function()
                     card.BackgroundColor3 = THEME.Card
@@ -1286,14 +1353,14 @@ return function(ctx)
                 end)
             end
 
-            -- Criação das Abas
+            -- Criação das Abas com Icones Lucide Brancos Semi-Transparentes
             local pagePortal = createPage("Portal", "Portal de Jogos")
             local pageProfile = createPage("Perfil", "Seu Perfil")
             local pageGame = createPage(Detected.tabName, Detected.tabName)
             local pageUniversal = createPage("Universal", "Universal")
             local pageSettings = createPage("Temas & Config", "Temas & Config")
+            local pageAdmin = account.isOwner and createPage("Admin (Dono)", "Painel do Dono") or nil
 
-            -- Abas exclusivas de Piano (só aparecem quando em jogo de piano ou ativado manualmente!)
             local pageMain = createPage("Piano", "Piano Studio")
             local pageNatal = createPage("Natal", "Especial de Natal")
             local pageDesenhos = createPage("Desenhos", "Desenhos")
@@ -1303,19 +1370,22 @@ return function(ctx)
             local pageLists = createPage("Listas", "Listas")
             local pageCustom = createPage("Custom", "Custom")
 
-            addNav("Portal", "⌘", THEME.Accent, false)
-            addNav("Perfil", "●", nil, false)
-            addNav(Detected.tabName, "◈", THEME.Success, false)
-            addNav("Piano", "▷", nil, true)
+            addNav("Portal", Util.Icons.Globe, THEME.Accent, false)
+            addNav("Perfil", Util.Icons.User, nil, false)
+            addNav(Detected.tabName, Util.Icons.Gamepad, THEME.Success, false)
+            if account.isOwner then
+                addNav("Admin (Dono)", Util.Icons.Crown, THEME.Warn, false)
+            end
+            addNav("Piano", Util.Icons.Music, nil, true)
             addNav("Natal", "❄", THEME.Warn, true)
-            addNav("Desenhos", "♪", nil, true)
-            addNav("Melancólicas", "♪", nil, true)
-            addNav("Anime & Jogos", "♪", nil, true)
-            addNav("Clássicas", "♪", nil, true)
+            addNav("Desenhos", Util.Icons.Music, nil, true)
+            addNav("Melancólicas", Util.Icons.Music, nil, true)
+            addNav("Anime & Jogos", Util.Icons.Music, nil, true)
+            addNav("Clássicas", Util.Icons.Music, nil, true)
             addNav("Listas", "≡", nil, true)
             addNav("Custom", "+", nil, true)
-            addNav("Universal", "❖", nil, false)
-            addNav("Temas & Config", "⚙", nil, false)
+            addNav("Universal", Util.Icons.Shield, nil, false)
+            addNav("Temas & Config", Util.Icons.Settings, nil, false)
 
             -- =============================================================
             -- ABA PORTAL DE JOGOS (Estilo GTA-RP / Launcher Fontes Clicáveis)
@@ -1556,6 +1626,7 @@ return function(ctx)
                             Notify = notify,
                             Engine = engine,
                             Universal = universal,
+                            HasPremium = hasPremium,
                             Cleanup = gameCleanup,
                             Alive = function() return hubAlive end
                         })
@@ -2139,16 +2210,16 @@ return function(ctx)
                 UIBuilder.addSlider(pageUniversal, "Velocidade de Caminhada", 16, 120, 16, 1, "", function(v) universal.walkSpeed = v end)
                 UIBuilder.addToggle(pageUniversal, "Travar Forca do Pulo", "Mantem o JumpPower escolhido", false, function(v) universal.lockJump = v end)
                 UIBuilder.addSlider(pageUniversal, "Forca do Pulo", 50, 200, 50, 5, "", function(v) universal.jumpPower = v end)
-                UIBuilder.addToggle(pageUniversal, "Fly (WASD + Space/Ctrl)", "Voo suave controlado pela camera", false, function(v) universal:setFly(v) end)
-                UIBuilder.addSlider(pageUniversal, "Velocidade do Fly", 20, 150, 60, 5, "", function(v) universal.flySpeed = v end)
+                UIBuilder.addToggle(pageUniversal, "Fly (WASD + Space/Ctrl)", "Voo suave controlado pela camera", false, function(v) universal:setFly(v) end, { premium = true })
+                UIBuilder.addSlider(pageUniversal, "Velocidade do Fly", 20, 150, 60, 5, "", function(v) universal.flySpeed = v end, { premium = true })
                 UIBuilder.addToggle(pageUniversal, "Pulo Infinito", "Permite pular no ar", false, function(v) universal.infJump = v end)
-                UIBuilder.addToggle(pageUniversal, "Noclip", "Atravessa paredes e obstaculos", false, function(v) universal.noclip = v end)
+                UIBuilder.addToggle(pageUniversal, "Noclip", "Atravessa paredes e obstaculos", false, function(v) universal.noclip = v end, { premium = true })
                 UIBuilder.addToggle(pageUniversal, "Fullbright", "Remove escuridao e neblina", false, function(v) universal:setFullbright(v) end)
-                UIBuilder.addToggle(pageUniversal, "Player ESP", "Destaca todos os jogadores", false, function(v) universal:setPlayerEsp(v) end)
+                UIBuilder.addToggle(pageUniversal, "Player ESP", "Destaca todos os jogadores", false, function(v) universal:setPlayerEsp(v) end, { premium = true })
                 UIBuilder.addToggle(pageUniversal, "Anti-AFK", "Evita desconexao por ociosidade", true, function(v) universal.antiAfk = v end)
                 UIBuilder.addActionCard(pageUniversal, "FPS Boost (Reduzir Lag)", "Desativa sombras e particulas pesadas", "Otimizar >", function() universal:applyFpsBoost() end)
                 UIBuilder.addActionCard(pageUniversal, "Rejoin Servidor", "Reconecta na instancia atual", "Rejoin >", function() universal:rejoin() end)
-                UIBuilder.addActionCard(pageUniversal, "Server Hop", "Troca para outro servidor publico", "Hop >", function() universal:serverHop() end)
+                UIBuilder.addActionCard(pageUniversal, "Server Hop", "Troca para outro servidor publico", "Hop >", function() universal:serverHop() end, { premium = true })
             end
 
             -- =============================================================
@@ -2162,6 +2233,8 @@ return function(ctx)
                 for _, wpName in ipairs(Themes.Wallpapers) do
                     UIBuilder.addActionCard(pageSettings, "Wallpaper: " .. wpName, "Plano de fundo dinamico do hub", "Usar >", function()
                         currentWallpaper = wpName
+                        auth.savedWallpaper = wpName
+                        auth:save()
                         refreshWallpaper()
                         notify("Wallpaper", wpName .. " aplicado.", "ok")
                     end)
@@ -2174,6 +2247,7 @@ return function(ctx)
                         for k, v in pairs(preset) do THEME[k] = v end
                         if preset.DefaultWallpaper then
                             currentWallpaper = preset.DefaultWallpaper
+                            auth.savedWallpaper = currentWallpaper
                         end
                         auth.savedTheme = tName
                         auth:save()
@@ -2188,6 +2262,189 @@ return function(ctx)
                         notify("Clipboard", "Loadstring copiado!", "ok")
                     end
                 end)
+            end
+
+            -- =============================================================
+            -- ABA ADMIN (EXCLUSIVA DO DONO: TELEMETRIA, HWID, JOGADORES, SERVER)
+            -- =============================================================
+            if pageAdmin and account.isOwner then
+                local lp = Util.Services.Players.LocalPlayer
+
+                UIBuilder.addActionCard(pageAdmin, "Status de Dono Ativo", "Todos os recursos Premium liberados • HWID: " .. Util.getHwid():sub(1, 14) .. "...", "OWNER", function()
+                    if setclipboard then
+                        pcall(setclipboard, Util.getHwid())
+                        notify("HWID", "Seu HWID completo foi copiado.", "ok")
+                    end
+                end)
+
+                UIBuilder.addToggle(pageAdmin, "Simular Usuario Free (Preview)", "Testa como usuarios comuns veem os bloqueios [PREMIUM]", false, function(v)
+                    previewFreeMode = v
+                    notify("Admin Preview", v and "Simulando modo Free" or "Modo Dono restaurado", "ok")
+                end)
+
+                -- Webhook Discord para rastrear quem usa em qualquer jogo/servidor
+                local whBox = Instance.new("TextBox")
+                whBox.Size = UDim2.new(1, 0, 0, 36)
+                whBox.BackgroundColor3 = THEME.Input
+                whBox.PlaceholderText = "Cole sua Discord Webhook URL para receber logs de quem usar o Hub..."
+                whBox.Text = auth.webhookUrl or ""
+                whBox.Font = Enum.Font.Gotham
+                whBox.TextSize = 11
+                whBox.TextColor3 = THEME.Text
+                whBox.PlaceholderColor3 = THEME.SubText
+                whBox.ClearTextOnFocus = false
+                whBox.ZIndex = 7
+                whBox.Parent = pageAdmin
+                Util.corner(whBox, 6)
+                Util.stroke(whBox, THEME.Border, 1.2)
+                Util.pad(whBox, 0, 12, 0, 12)
+
+                UIBuilder.addActionCard(pageAdmin, "Salvar & Testar Discord Webhook", "Envia um log de teste com Nick, Jogo, PlaceId, JobId e HWID", "Testar >", function()
+                    auth.webhookUrl = whBox.Text
+                    auth:save()
+                    task.spawn(function()
+                        local ok = auth:sendTelemetry("Teste Admin Webhook", account, Detected, "Webhook configurada pelo Dono.")
+                        notify("Webhook", ok and "Log enviado para seu Discord!" or "Informe uma Webhook valida.", ok and "ok" or "err")
+                    end)
+                end)
+
+                -- Entrar no servidor de um jogador via PlaceId + JobId
+                local srvRow = Instance.new("Frame")
+                srvRow.Size = UDim2.new(1, 0, 0, 36)
+                srvRow.BackgroundTransparency = 1
+                srvRow.ZIndex = 7
+                srvRow.Parent = pageAdmin
+
+                local pidIn = Instance.new("TextBox")
+                pidIn.Size = UDim2.new(0.35, -4, 1, 0)
+                pidIn.BackgroundColor3 = THEME.Input
+                pidIn.PlaceholderText = "PlaceId"
+                pidIn.Text = tostring(game.PlaceId)
+                pidIn.Font = Enum.Font.Gotham
+                pidIn.TextSize = 11
+                pidIn.TextColor3 = THEME.Text
+                pidIn.PlaceholderColor3 = THEME.SubText
+                pidIn.ZIndex = 7
+                pidIn.Parent = srvRow
+                Util.corner(pidIn, 6)
+                Util.stroke(pidIn, THEME.Border, 1.2)
+                Util.pad(pidIn, 0, 8, 0, 8)
+
+                local jidIn = Instance.new("TextBox")
+                jidIn.Size = UDim2.new(0.65, -4, 1, 0)
+                jidIn.Position = UDim2.new(0.35, 4, 0, 0)
+                jidIn.BackgroundColor3 = THEME.Input
+                jidIn.PlaceholderText = "Cole o JobId do servidor (do log no Discord)..."
+                jidIn.Text = ""
+                jidIn.Font = Enum.Font.Gotham
+                jidIn.TextSize = 11
+                jidIn.TextColor3 = THEME.Text
+                jidIn.PlaceholderColor3 = THEME.SubText
+                jidIn.ZIndex = 7
+                jidIn.Parent = srvRow
+                Util.corner(jidIn, 6)
+                Util.stroke(jidIn, THEME.Border, 1.2)
+                Util.pad(jidIn, 0, 8, 0, 8)
+
+                UIBuilder.addActionCard(pageAdmin, "Entrar na Instancia (Join Server)", "Teleporta voce direto para o servidor (PlaceId + JobId) acima", "Entrar >", function()
+                    local pid = tonumber(pidIn.Text)
+                    local jid = (jidIn.Text or ""):gsub("%s+", "")
+                    if pid and jid ~= "" and Util.Services.TeleportService then
+                        notify("Admin Teleport", "Conectando ao servidor alvo...", "ok")
+                        pcall(function()
+                            Util.Services.TeleportService:TeleportToPlaceInstance(pid, jid, lp)
+                        end)
+                    else
+                        notify("Admin Teleport", "Preencha PlaceId e JobId validos.", "warn")
+                    end
+                end)
+
+                -- Scanner de Jogadores no Servidor Atual (TP + Espectar)
+                local playersWrap = Instance.new("Frame")
+                playersWrap.Size = UDim2.new(1, 0, 0, 0)
+                playersWrap.AutomaticSize = Enum.AutomaticSize.Y
+                playersWrap.BackgroundTransparency = 1
+                playersWrap.ZIndex = 7
+                playersWrap.Parent = pageAdmin
+                local plLay = Instance.new("UIListLayout")
+                plLay.Padding = UDim.new(0, 6)
+                plLay.Parent = playersWrap
+
+                local function refreshServerPlayers()
+                    for _, c in ipairs(playersWrap:GetChildren()) do
+                        if c:IsA("Frame") then c:Destroy() end
+                    end
+                    for _, plr in ipairs(Util.Services.Players:GetPlayers()) do
+                        local card = Instance.new("Frame")
+                        card.Size = UDim2.new(1, 0, 0, 46)
+                        card.BackgroundColor3 = THEME.Card
+                        card.ZIndex = 7
+                        card.Parent = playersWrap
+                        Util.corner(card, 6)
+                        Util.stroke(card, THEME.Border, 1)
+
+                        local infoL = Instance.new("TextLabel")
+                        infoL.Size = UDim2.new(1, -155, 1, 0)
+                        infoL.Position = UDim2.new(0, 12, 0, 0)
+                        infoL.BackgroundTransparency = 1
+                        infoL.Text = plr.Name .. " (ID " .. tostring(plr.UserId) .. ") • " .. tostring(plr.AccountAge) .. "d"
+                        infoL.Font = Enum.Font.GothamMedium
+                        infoL.TextSize = 11
+                        infoL.TextColor3 = (plr == lp) and THEME.Accent or THEME.Text
+                        infoL.TextXAlignment = Enum.TextXAlignment.Left
+                        infoL.TextTruncate = Enum.TextTruncate.AtEnd
+                        infoL.ZIndex = 7
+                        infoL.Parent = card
+
+                        local specB = Instance.new("TextButton")
+                        specB.Size = UDim2.new(0, 66, 0, 26)
+                        specB.Position = UDim2.new(1, -142, 0.5, -13)
+                        specB.BackgroundColor3 = THEME.Sidebar
+                        specB.Text = "Espectar"
+                        specB.Font = Enum.Font.GothamMedium
+                        specB.TextSize = 10
+                        specB.TextColor3 = THEME.Text
+                        specB.ZIndex = 8
+                        specB.Parent = card
+                        Util.corner(specB, 5)
+                        specB.MouseButton1Click:Connect(function()
+                            local cam = workspace.CurrentCamera
+                            local hum = plr.Character and plr.Character:FindFirstChildOfClass("Humanoid")
+                            if cam and hum then cam.CameraSubject = hum end
+                        end)
+
+                        local tpB = Instance.new("TextButton")
+                        tpB.Size = UDim2.new(0, 60, 0, 26)
+                        tpB.Position = UDim2.new(1, -70, 0.5, -13)
+                        tpB.BackgroundColor3 = THEME.Accent
+                        tpB.Text = "TP"
+                        tpB.Font = Enum.Font.GothamBold
+                        tpB.TextSize = 10
+                        tpB.TextColor3 = Color3.fromRGB(16, 18, 22)
+                        tpB.ZIndex = 8
+                        tpB.Parent = card
+                        Util.corner(tpB, 5)
+                        tpB.MouseButton1Click:Connect(function()
+                            local hrp = plr.Character and plr.Character:FindFirstChild("HumanoidRootPart")
+                            if hrp then universal:teleportTo(hrp.Position + Vector3.new(0, 3, 0)) end
+                        end)
+                    end
+                end
+
+                UIBuilder.addActionCard(pageAdmin, "Atualizar Jogadores do Servidor", "Lista players da instancia atual + TP / Espectar", "Atualizar >", refreshServerPlayers)
+                UIBuilder.addActionCard(pageAdmin, "Restaurar Camera no Meu Personagem", "Sai do modo espectar", "Voltar >", function()
+                    local cam = workspace.CurrentCamera
+                    local hum = lp.Character and lp.Character:FindFirstChildOfClass("Humanoid")
+                    if cam and hum then cam.CameraSubject = hum end
+                end)
+
+                refreshServerPlayers()
+
+                -- Logs recentes de Sessão & WRAD/HWID
+                for i = 1, math.min(6, #auth.securityLogs) do
+                    local lg = auth.securityLogs[i]
+                    UIBuilder.addActionCard(pageAdmin, "[" .. tostring(lg.time) .. "] " .. tostring(lg.event), tostring(lg.detail), "Log", function() end)
+                end
             end
 
             -- =============================================================

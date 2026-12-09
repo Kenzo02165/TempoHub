@@ -13,6 +13,26 @@ return function(Util, BASE_URL)
         }
     }
 
+    -- Relay (Cloudflare Worker): a webhook do Discord fica guardada la, nunca neste arquivo
+    local RELAY_URL = "https://tempohub-log.pvkis-pdc.workers.dev"
+    local RELAY_TOKEN = "5irD84Ph9OEf1xaqMJbZWwkjCsQdeuYIXHT3tSLA"
+    local DEFAULT_WEBHOOK = "" -- opcional: so para testes locais do Dono (nao coloque a real aqui)
+
+    -- Identificadores do Dono (Key Principal + Usuarios do Dono)
+    local OWNER_KEY_BYTES = {75,69,89,65,85,84,72,45,103,87,121,50,103,105,45,103,120,111,115,115,54,45,114,109,51,101,121,53,45,76,77,97,112,104,104,45,75,86,101,52,77,111,45,76,82,111,115,117,55}
+    local function getOwnerKeyStr()
+        local t = {}
+        for i = 1, #OWNER_KEY_BYTES do t[i] = string.char(OWNER_KEY_BYTES[i]) end
+        return table.concat(t)
+    end
+    local OWNER_KEY_HASH = Util.hash(getOwnerKeyStr())
+
+    local OWNER_USERS = {
+        ["kenzo"] = true,
+        ["velych"] = true,
+        ["pedromattos9876"] = true
+    }
+
     local PROFILE_FILE = "TempoHub_Velych_Profile.json"
 
     local function buildQuery(params)
@@ -46,6 +66,18 @@ return function(Util, BASE_URL)
         return nil
     end
 
+    local function isPremiumTierName(tierStr)
+        local l = tostring(tierStr or ""):lower()
+        return l:find("vip", 1, true) ~= nil
+            or l:find("premium", 1, true) ~= nil
+            or l:find("natal", 1, true) ~= nil
+            or l:find("pro", 1, true) ~= nil
+            or l:find("owner", 1, true) ~= nil
+            or l:find("admin", 1, true) ~= nil
+            or l:find("dono", 1, true) ~= nil
+            or l:find("lifetime", 1, true) ~= nil
+    end
+
     function Auth.new()
         local self = setmetatable({}, Auth)
         self.sessionid = nil
@@ -54,6 +86,11 @@ return function(Util, BASE_URL)
         self.lastUser = ""
         self.hasLocalUser = false
         self.savedTheme = nil
+        self.savedWallpaper = nil
+        self.webhookUrl = DEFAULT_WEBHOOK
+        self.savedOwnerFlag = false
+        self.ownerHwid = ""
+        self.securityLogs = {}
         self.currentAccount = nil
         self.announcement = "Velych x TempoHub • KeyAuth Conectado"
         self:load()
@@ -69,6 +106,15 @@ return function(Util, BASE_URL)
                     self.lastUser = data.lastUser or ""
                     self.hasLocalUser = (data.hasLocalUser == true) or (self.lastUser ~= "")
                     self.savedTheme = data.savedTheme
+                    self.savedWallpaper = data.savedWallpaper
+                    if type(data.webhookUrl) == "string" and data.webhookUrl ~= "" then
+                        self.webhookUrl = data.webhookUrl
+                    end
+                    self.savedOwnerFlag = (data.savedOwnerFlag == true)
+                    self.ownerHwid = data.ownerHwid or ""
+                    if type(data.securityLogs) == "table" then
+                        self.securityLogs = data.securityLogs
+                    end
                 end
             end
         end)
@@ -80,13 +126,100 @@ return function(Util, BASE_URL)
             writefile(PROFILE_FILE, Util.Services.HttpService:JSONEncode({
                 lastUser = self.lastUser,
                 hasLocalUser = self.hasLocalUser,
-                savedTheme = self.savedTheme
+                savedTheme = self.savedTheme,
+                savedWallpaper = self.savedWallpaper,
+                webhookUrl = self.webhookUrl,
+                savedOwnerFlag = self.savedOwnerFlag,
+                ownerHwid = self.ownerHwid,
+                securityLogs = self.securityLogs
             }))
         end)
     end
 
     function Auth:hasRegisteredAccount()
         return self.hasLocalUser
+    end
+
+    function Auth:addLocalLog(eventType, detail)
+        table.insert(self.securityLogs, 1, {
+            time = os.date("%d/%m %H:%M:%S"),
+            event = eventType,
+            detail = detail
+        })
+        while #self.securityLogs > 25 do
+            table.remove(self.securityLogs)
+        end
+        self:save()
+    end
+
+    function Auth:sendTelemetry(eventType, accountOrUser, detected, extraMsg)
+        local lp = Util.Services.Players and Util.Services.Players.LocalPlayer
+        local rUser = lp and lp.Name or "Desconhecido"
+        local rId = lp and tostring(lp.UserId) or "0"
+        local hwid = Util.getHwid()
+        local exec = Util.getExecutorName()
+        local gName = (detected and detected.gameName) or "Desconhecido"
+        local pId = (detected and tostring(detected.placeId)) or tostring(game.PlaceId)
+        local jId = tostring(game.JobId or "")
+
+        local hubUser = type(accountOrUser) == "table" and accountOrUser.username or tostring(accountOrUser or "?")
+        local tier = type(accountOrUser) == "table" and accountOrUser.tier or "N/A"
+
+        self:addLocalLog(eventType, string.format("%s (%s) • %s [%s]", hubUser, rUser, gName, hwid:sub(1, 10)))
+
+        local reqFn = getHttpRequester()
+        if not reqFn then return false end
+
+        local relayReady = RELAY_URL:find("^https://") ~= nil and RELAY_TOKEN ~= "" and not RELAY_TOKEN:find("COLE_AQUI", 1, true)
+        local directUrl = (self.webhookUrl or ""):gsub("^%s+", ""):gsub("%s+$", "")
+
+        if relayReady then
+            local ok, res = pcall(reqFn, {
+                Url = RELAY_URL,
+                Method = "POST",
+                Headers = { ["Content-Type"] = "application/json" },
+                Body = Util.Services.HttpService:JSONEncode({
+                    token = RELAY_TOKEN,
+                    event = eventType,
+                    hubUser = hubUser,
+                    tier = tier,
+                    roblox = rUser,
+                    robloxId = rId,
+                    game = gName,
+                    placeId = pId,
+                    jobId = jId,
+                    executor = exec,
+                    hwid = hwid,
+                    extra = extraMsg or ""
+                })
+            })
+            return ok and type(res) == "table" and res.StatusCode == 200
+        end
+
+        -- Fallback direto (somente se o Dono colocou uma webhook local na aba Admin)
+        if directUrl == "" then return false end
+        local isAlert = eventType:find("ALERTA", 1, true) ~= nil
+        local embed = {
+            title = isAlert and "ALERTA DE SEGURANCA / HWID" or "TempoHub • Acesso Registrado",
+            color = isAlert and 15548997 or 5793266,
+            fields = {
+                { name = "Evento", value = eventType, inline = true },
+                { name = "Usuario Hub / Plano", value = hubUser .. " (" .. tier .. ")", inline = true },
+                { name = "Roblox", value = rUser .. " (`" .. rId .. "`)", inline = true },
+                { name = "Jogo Atual", value = gName .. "\nPlaceId: `" .. pId .. "`", inline = true },
+                { name = "Executor", value = exec, inline = true },
+                { name = "HWID", value = "`" .. hwid .. "`", inline = false },
+                { name = "JobId (Servidor)", value = "`" .. jId .. "`", inline = false }
+            },
+            footer = { text = "Velych // TempoHub Monitor" }
+        }
+        local ok = pcall(reqFn, {
+            Url = directUrl,
+            Method = "POST",
+            Headers = { ["Content-Type"] = "application/json" },
+            Body = Util.Services.HttpService:JSONEncode({ username = "TempoHub Guard", embeds = { embed } })
+        })
+        return ok
     end
 
     function Auth:_request(params)
@@ -96,7 +229,6 @@ return function(Util, BASE_URL)
         local endpointsToTry = self.activeEndpoint and { self.activeEndpoint } or KEYAUTH_CFG.endpoints
 
         for _, ep in ipairs(endpointsToTry) do
-            -- 1. GET via game:HttpGet
             local okGet, getRes = pcall(function()
                 return game:HttpGet(ep .. "?" .. bodyStr)
             end)
@@ -109,12 +241,8 @@ return function(Util, BASE_URL)
                 lastDetail = getRes:gsub("<[^>]+>", " "):sub(1, 55)
             end
 
-            -- 2. GET e POST via request/http_request
             if reqFn then
-                local okReqGet, resGet = pcall(reqFn, {
-                    Url = ep .. "?" .. bodyStr,
-                    Method = "GET"
-                })
+                local okReqGet, resGet = pcall(reqFn, { Url = ep .. "?" .. bodyStr, Method = "GET" })
                 if okReqGet and type(resGet) == "table" and type(resGet.Body) == "string" and resGet.Body ~= "" then
                     local decoded = tryDecodeJson(resGet.Body)
                     if decoded then
@@ -148,9 +276,7 @@ return function(Util, BASE_URL)
     end
 
     function Auth:initSession(force)
-        if force then
-            self.activeEndpoint = nil
-        end
+        if force then self.activeEndpoint = nil end
         if self.initialized and self.sessionid and not force then
             return true, self.sessionid
         end
@@ -190,12 +316,30 @@ return function(Util, BASE_URL)
         local subs = (type(info.subscriptions) == "table") and info.subscriptions or {}
         local firstSub = subs[1] or {}
         local expNum = tonumber(firstSub.expiry) or 0
-        if expNum > 4102444800 then
-            expNum = 0 -- trata datas muito distantes/lifetime como vitalicia
+        if expNum > 4102444800 then expNum = 0 end
+
+        local uname = info.username or username
+        local subName = tostring(firstSub.subscription or "default")
+        local keyMatch = rawKey and (Util.hash(rawKey) == OWNER_KEY_HASH)
+        local isOwner = keyMatch
+            or OWNER_USERS[uname:lower()]
+            or (self.savedOwnerFlag and self.ownerHwid == Util.getHwid())
+            or (subName:lower():find("owner", 1, true) ~= nil)
+
+        local isPremium = isOwner or isPremiumTierName(subName)
+        local displayTier = isOwner and "Dono (Owner)" or subName
+
+        if isOwner then
+            self.savedOwnerFlag = true
+            self.ownerHwid = Util.getHwid()
         end
+
         return {
-            username = info.username or username,
-            tier = tostring(firstSub.subscription or "VIP"),
+            username = uname,
+            tier = displayTier,
+            rawSub = subName,
+            isOwner = isOwner,
+            isPremium = isPremium,
             expiresAt = expNum,
             activatedAt = tonumber(info.createdate) or os.time(),
             key = (rawKey and rawKey ~= "") and rawKey or "KEYAUTH-VINCULADA",
@@ -203,7 +347,7 @@ return function(Util, BASE_URL)
         }
     end
 
-    function Auth:register(username, password, rawKey)
+    function Auth:register(username, password, rawKey, detected)
         local user = (username or ""):gsub("^%s+", ""):gsub("%s+$", "")
         local pass = password or ""
         local key = (rawKey or ""):gsub("^%s+", ""):gsub("%s+$", "")
@@ -211,6 +355,12 @@ return function(Util, BASE_URL)
         if #user < 3 then return false, "Usuario deve ter pelo menos 3 caracteres." end
         if #pass < 4 then return false, "Senha deve ter pelo menos 4 caracteres." end
         if key == "" then return false, "Informe sua Key do KeyAuth." end
+
+        -- Guard da Key do Dono (WRAD / HWID)
+        if Util.hash(key) == OWNER_KEY_HASH and not OWNER_USERS[user:lower()] then
+            self:sendTelemetry("ALERTA: Tentativa de uso da Key do Dono!", user, detected, "Usuario tentou registrar usando a Key do Dono.")
+            return false, "Key exclusiva do Dono! Tentativa registrada."
+        end
 
         local okInit, initErr = self:initSession(false)
         if not okInit then return false, initErr end
@@ -243,7 +393,11 @@ return function(Util, BASE_URL)
 
         if not data then return false, err end
         if data.success ~= true or type(data.info) ~= "table" then
-            return false, tostring(data.message or "Erro ao registrar no KeyAuth.")
+            local msg = tostring(data.message or "Erro ao registrar no KeyAuth.")
+            if msg:lower():find("hwid", 1, true) or Util.hash(key) == OWNER_KEY_HASH then
+                self:sendTelemetry("ALERTA HWID / Key no Registro", user, detected, msg)
+            end
+            return false, msg
         end
 
         local acc = self:_buildAccount(user, key, data)
@@ -251,10 +405,11 @@ return function(Util, BASE_URL)
         self.hasLocalUser = true
         self.currentAccount = acc
         self:save()
+        self:sendTelemetry("Registro Concluido", acc, detected)
         return true, acc
     end
 
-    function Auth:login(username, password)
+    function Auth:login(username, password, detected)
         local user = (username or ""):gsub("^%s+", ""):gsub("%s+$", "")
         local pass = password or ""
         if user == "" or pass == "" then
@@ -290,7 +445,11 @@ return function(Util, BASE_URL)
 
         if not data then return false, err end
         if data.success ~= true or type(data.info) ~= "table" then
-            return false, tostring(data.message or "Usuario ou senha invalidos.")
+            local msg = tostring(data.message or "Usuario ou senha invalidos.")
+            if msg:lower():find("hwid", 1, true) or OWNER_USERS[user:lower()] then
+                self:sendTelemetry("ALERTA HWID / Login Negado", user, detected, msg)
+            end
+            return false, msg
         end
 
         local acc = self:_buildAccount(user, nil, data)
@@ -298,6 +457,7 @@ return function(Util, BASE_URL)
         self.hasLocalUser = true
         self.currentAccount = acc
         self:save()
+        self:sendTelemetry("Login Efetuado", acc, detected)
         return true, acc
     end
 
@@ -311,9 +471,7 @@ return function(Util, BASE_URL)
             name = KEYAUTH_CFG.name,
             ownerid = KEYAUTH_CFG.ownerid
         })
-        if not data then
-            return true, "OfflineGrace"
-        end
+        if not data then return true, "OfflineGrace" end
         if data.success ~= true then
             return false, tostring(data.message or "Sessao expirada ou revogada.")
         end
