@@ -131,7 +131,7 @@ AuthSystem.__index = AuthSystem
 
 do
     local KEYAUTH_CFG = {
-        name = "Pedromattos9876's Application",
+        name = "velych",
         ownerid = "WcuWDkywtH",
         version = "1.0",
         endpoints = {
