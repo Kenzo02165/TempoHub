@@ -122,37 +122,47 @@ do
 end
 
 -- =========================================================================
--- CLASSE 1: AuthSystem
--- Primeiro acesso: Username + Senha + Key -> registra conta vinculada à Key
--- Próximos acessos: Apenas Username + Senha (sem pedir Key de novo)
--- Suporta keys embutidas (hash) + lista remota opcional no GitHub (keys.txt)
+-- CLASSE 1: AuthSystem (KeyAuth API v1.2)
+-- Primeiro acesso: Username + Senha + Key -> registra no KeyAuth + salva usuário local
+-- Próximos acessos: Apenas Username + Senha (login direto via KeyAuth)
 -- =========================================================================
 local AuthSystem = {}
 AuthSystem.__index = AuthSystem
 
 do
-    local AUTH_FILE = "TempoHub_Accounts.json"
-    local REMOTE_KEYS_URL = "https://raw.githubusercontent.com/Kenzo02165/TempoHub/main/keys.txt"
-
-    -- Hashes pré-calculados de keys válidas padrão
-    local BUILTIN_KEYS = {
-        "TEMPO-MASTER-2026",
-        "KENZO-VIP-001",
-        "KENZO-VIP-002",
-        "TEMPO-PIANO-777",
-        "HUB-ACCESS-999"
+    local KEYAUTH_CFG = {
+        name = "Pedromattos9876's Application",
+        ownerid = "WcuWDkywtH",
+        version = "1.0",
+        endpoint = "https://keyauth.win/api/1.2/"
     }
 
-    local BUILTIN_HASHES = {}
-    for _, k in ipairs(BUILTIN_KEYS) do
-        BUILTIN_HASHES[Util.hash(k:upper())] = true
+    local AUTH_FILE = "TempoHub_KeyAuth.json"
+
+    local function buildQuery(params)
+        local parts = {}
+        for k, v in pairs(params) do
+            table.insert(parts, Services.HttpService:UrlEncode(tostring(k)) .. "=" .. Services.HttpService:UrlEncode(tostring(v)))
+        end
+        return table.concat(parts, "&")
+    end
+
+    local function getHttpRequester()
+        local env = (getgenv and getgenv()) or _G
+        return request
+            or http_request
+            or (http and http.request)
+            or (syn and syn.request)
+            or env.request
+            or env.http_request
     end
 
     function AuthSystem.new()
         local self = setmetatable({}, AuthSystem)
-        self.accounts = {}
-        self.usedKeyHashes = {}
+        self.sessionid = nil
+        self.initialized = false
         self.lastUser = ""
+        self.hasLocalUser = false
         self.currentUser = nil
         self:load()
         return self
@@ -164,9 +174,8 @@ do
             if isfile(AUTH_FILE) then
                 local decoded = Services.HttpService:JSONDecode(readfile(AUTH_FILE))
                 if type(decoded) == "table" then
-                    self.accounts = decoded.accounts or {}
-                    self.usedKeyHashes = decoded.usedKeyHashes or {}
                     self.lastUser = decoded.lastUser or ""
+                    self.hasLocalUser = (decoded.hasLocalUser == true) or (self.lastUser ~= "")
                 end
             end
         end)
@@ -176,82 +185,147 @@ do
         if not writefile then return end
         pcall(function()
             writefile(AUTH_FILE, Services.HttpService:JSONEncode({
-                accounts = self.accounts,
-                usedKeyHashes = self.usedKeyHashes,
-                lastUser = self.lastUser
+                lastUser = self.lastUser,
+                hasLocalUser = self.hasLocalUser
             }))
         end)
     end
 
     function AuthSystem:hasRegisteredAccount()
-        for _ in pairs(self.accounts) do
-            return true
-        end
-        return false
+        return self.hasLocalUser
     end
 
-    function AuthSystem:_validateKey(rawKey)
-        local key = (rawKey or ""):gsub("^%s+", ""):gsub("%s+$", ""):upper()
-        if key == "" then return false, "Informe uma Key válida." end
+    function AuthSystem:_request(params)
+        local bodyStr = buildQuery(params)
+        local reqFn = getHttpRequester()
+        local rawBody = nil
 
-        local kHash = Util.hash(key)
-        if self.usedKeyHashes[kHash] then
-            return false, "Esta Key já foi utilizada neste dispositivo."
-        end
-
-        if BUILTIN_HASHES[kHash] then
-            return true, kHash
-        end
-
-        -- Tenta validar também via keys.txt remoto no GitHub (opcional)
-        local ok, body = pcall(function()
-            return game:HttpGet(REMOTE_KEYS_URL)
-        end)
-        if ok and type(body) == "string" and not body:find("404", 1, true) then
-            for line in body:gmatch("[^\r\n]+") do
-                local clean = line:gsub("^%s+", ""):gsub("%s+$", ""):upper()
-                if clean ~= "" and clean == key then
-                    return true, kHash
-                end
+        if reqFn then
+            local ok, res = pcall(reqFn, {
+                Url = KEYAUTH_CFG.endpoint,
+                Method = "POST",
+                Headers = {
+                    ["Content-Type"] = "application/x-www-form-urlencoded"
+                },
+                Body = bodyStr
+            })
+            if ok and type(res) == "table" and type(res.Body) == "string" and res.Body ~= "" then
+                rawBody = res.Body
             end
         end
 
-        return false, "Key inválida ou não autorizada."
+        if not rawBody then
+            local ok, res = pcall(function()
+                return game:HttpGet(KEYAUTH_CFG.endpoint .. "?" .. bodyStr)
+            end)
+            if ok and type(res) == "string" and res ~= "" then
+                rawBody = res
+            end
+        end
+
+        if not rawBody then
+            return nil, "Falha de conexão com o servidor KeyAuth."
+        end
+
+        local okJson, decoded = pcall(function()
+            return Services.HttpService:JSONDecode(rawBody)
+        end)
+        if not okJson or type(decoded) ~= "table" then
+            return nil, "Resposta inválida do KeyAuth."
+        end
+        return decoded, nil
+    end
+
+    function AuthSystem:initSession(force)
+        if self.initialized and self.sessionid and not force then
+            return true, self.sessionid
+        end
+
+        local data, err = self:_request({
+            type = "init",
+            ver = KEYAUTH_CFG.version,
+            name = KEYAUTH_CFG.name,
+            ownerid = KEYAUTH_CFG.ownerid
+        })
+        if not data then
+            return false, err
+        end
+        if not data.success then
+            return false, tostring(data.message or "Falha ao inicializar KeyAuth.")
+        end
+
+        self.sessionid = data.sessionid
+        self.initialized = true
+        return true, self.sessionid
+    end
+
+    function AuthSystem:_buildAccountObj(username, data)
+        local info = (type(data.info) == "table") and data.info or {}
+        local subs = (type(info.subscriptions) == "table") and info.subscriptions or {}
+        local firstSub = subs[1] or {}
+        return {
+            username = info.username or username,
+            subscription = firstSub.subscription or "Standard",
+            expiry = firstSub.expiry or "",
+            hwid = info.hwid or Util.getHwid()
+        }
     end
 
     function AuthSystem:register(username, password, key)
         local user = (username or ""):gsub("^%s+", ""):gsub("%s+$", "")
         local pass = password or ""
+        local cleanKey = (key or ""):gsub("^%s+", ""):gsub("%s+$", "")
 
-        if #user < 3 then
-            return false, "O usuário deve ter pelo menos 3 caracteres."
-        end
-        if #pass < 4 then
-            return false, "A senha deve ter pelo menos 4 caracteres."
+        if user == "" or pass == "" or cleanKey == "" then
+            return false, "Preencha usuário, senha e key."
         end
 
-        local userKey = user:lower()
-        if self.accounts[userKey] then
-            return false, "Esse usuário já está registrado. Use a aba Entrar."
+        local okInit, initErr = self:initSession(false)
+        if not okInit then
+            return false, initErr
         end
 
-        local validKey, keyOrErr = self:_validateKey(key)
-        if not validKey then
-            return false, keyOrErr
-        end
-
-        self.accounts[userKey] = {
+        local data, err = self:_request({
+            type = "register",
             username = user,
-            passHash = Util.hash(userKey .. "::" .. pass),
-            keyHash = keyOrErr,
+            pass = pass,
+            key = cleanKey,
             hwid = Util.getHwid(),
-            createdAt = os.time()
-        }
-        self.usedKeyHashes[keyOrErr] = userKey
-        self.lastUser = user
-        self.currentUser = self.accounts[userKey]
+            sessionid = self.sessionid,
+            name = KEYAUTH_CFG.name,
+            ownerid = KEYAUTH_CFG.ownerid
+        })
+
+        -- Re-tenta se a sessão tiver expirado
+        if data and not data.success and tostring(data.message):lower():find("session", 1, true) then
+            local reOk = self:initSession(true)
+            if reOk then
+                data, err = self:_request({
+                    type = "register",
+                    username = user,
+                    pass = pass,
+                    key = cleanKey,
+                    hwid = Util.getHwid(),
+                    sessionid = self.sessionid,
+                    name = KEYAUTH_CFG.name,
+                    ownerid = KEYAUTH_CFG.ownerid
+                })
+            end
+        end
+
+        if not data then
+            return false, err
+        end
+        if not data.success then
+            return false, tostring(data.message or "Não foi possível registrar no KeyAuth.")
+        end
+
+        local acc = self:_buildAccountObj(user, data)
+        self.lastUser = acc.username
+        self.hasLocalUser = true
+        self.currentUser = acc
         self:save()
-        return true, self.currentUser
+        return true, acc
     end
 
     function AuthSystem:login(username, password)
@@ -261,17 +335,46 @@ do
             return false, "Preencha usuário e senha."
         end
 
-        local userKey = user:lower()
-        local acc = self.accounts[userKey]
-        if not acc then
-            return false, "Usuário não encontrado. Faça o registro com sua Key primeiro."
+        local okInit, initErr = self:initSession(false)
+        if not okInit then
+            return false, initErr
         end
 
-        if acc.passHash ~= Util.hash(userKey .. "::" .. pass) then
-            return false, "Senha incorreta."
+        local data, err = self:_request({
+            type = "login",
+            username = user,
+            pass = pass,
+            hwid = Util.getHwid(),
+            sessionid = self.sessionid,
+            name = KEYAUTH_CFG.name,
+            ownerid = KEYAUTH_CFG.ownerid
+        })
+
+        if data and not data.success and tostring(data.message):lower():find("session", 1, true) then
+            local reOk = self:initSession(true)
+            if reOk then
+                data, err = self:_request({
+                    type = "login",
+                    username = user,
+                    pass = pass,
+                    hwid = Util.getHwid(),
+                    sessionid = self.sessionid,
+                    name = KEYAUTH_CFG.name,
+                    ownerid = KEYAUTH_CFG.ownerid
+                })
+            end
         end
 
+        if not data then
+            return false, err
+        end
+        if not data.success then
+            return false, tostring(data.message or "Usuário ou senha inválidos.")
+        end
+
+        local acc = self:_buildAccountObj(user, data)
         self.lastUser = acc.username
+        self.hasLocalUser = true
         self.currentUser = acc
         self:save()
         return true, acc
@@ -2055,7 +2158,7 @@ function FluentUI.start()
         local userIn = makeInput("Usuário", 122)
         if auth.lastUser ~= "" then userIn.Text = auth.lastUser end
         local passIn = makeInput("Senha", 168, true)
-        local keyIn = makeInput("Key de Ativação (ex: TEMPO-MASTER-2026)", 214)
+        local keyIn = makeInput("Key de Ativação (KeyAuth)", 214)
 
         local statusLbl = Instance.new("TextLabel")
         statusLbl.Size = UDim2.new(1, -48, 0, 18)
@@ -2066,6 +2169,7 @@ function FluentUI.start()
         statusLbl.TextSize = 11
         statusLbl.TextColor3 = THEME.Danger
         statusLbl.TextXAlignment = Enum.TextXAlignment.Left
+        statusLbl.TextTruncate = Enum.TextTruncate.AtEnd
         statusLbl.Parent = authCard
 
         local submitBtn = Instance.new("TextButton")
@@ -2111,31 +2215,41 @@ function FluentUI.start()
         authCard.BackgroundTransparency = 1
         Util.tween(authCard, 0.28, { BackgroundTransparency = 0.05 })
 
+        local busy = false
         submitBtn.MouseButton1Click:Connect(function()
-            local ok, res
-            if mode == "login" then
-                ok, res = auth:login(userIn.Text, passIn.Text)
-            else
-                ok, res = auth:register(userIn.Text, passIn.Text, keyIn.Text)
-            end
+            if busy then return end
+            busy = true
+            statusLbl.TextColor3 = THEME.Accent
+            statusLbl.Text = "Conectando ao KeyAuth..."
+            submitBtn.Text = "Aguarde..."
 
-            if ok then
-                statusLbl.TextColor3 = THEME.Success
-                statusLbl.Text = "Autenticado. Carregando módulos..."
-                Util.tween(authCard, 0.25, { BackgroundTransparency = 1, Size = UDim2.new(0, 340, 0, 280) })
-                task.delay(0.24, function()
-                    if authCard and authCard.Parent then authCard:Destroy() end
-                    launchMainHub(res)
-                end)
-            else
-                statusLbl.TextColor3 = THEME.Danger
-                statusLbl.Text = tostring(res)
-                -- Efeito sutil de shake no erro
-                local orig = authCard.Position
-                Util.tween(authCard, 0.05, { Position = orig + UDim2.new(0, -6, 0, 0) })
-                task.delay(0.05, function() Util.tween(authCard, 0.05, { Position = orig + UDim2.new(0, 6, 0, 0) }) end)
-                task.delay(0.10, function() Util.tween(authCard, 0.06, { Position = orig }) end)
-            end
+            task.spawn(function()
+                local ok, res
+                if mode == "login" then
+                    ok, res = auth:login(userIn.Text, passIn.Text)
+                else
+                    ok, res = auth:register(userIn.Text, passIn.Text, keyIn.Text)
+                end
+
+                if ok then
+                    statusLbl.TextColor3 = THEME.Success
+                    statusLbl.Text = "Autenticado no KeyAuth. Carregando..."
+                    Util.tween(authCard, 0.25, { BackgroundTransparency = 1, Size = UDim2.new(0, 340, 0, 280) })
+                    task.delay(0.24, function()
+                        if authCard and authCard.Parent then authCard:Destroy() end
+                        launchMainHub(res)
+                    end)
+                else
+                    busy = false
+                    submitBtn.Text = (mode == "login") and "Entrar na Conta" or "Registrar e Ativar Key"
+                    statusLbl.TextColor3 = THEME.Danger
+                    statusLbl.Text = tostring(res)
+                    local orig = authCard.Position
+                    Util.tween(authCard, 0.05, { Position = orig + UDim2.new(0, -6, 0, 0) })
+                    task.delay(0.05, function() Util.tween(authCard, 0.05, { Position = orig + UDim2.new(0, 6, 0, 0) }) end)
+                    task.delay(0.10, function() Util.tween(authCard, 0.06, { Position = orig }) end)
+                end
+            end)
         end)
     end
 
@@ -3484,7 +3598,7 @@ function FluentUI.start()
                 end)
             end
 
-            addActionCard(pageSettings, "Conta Conectada: " .. account.username, "Key vinculada com sucesso (login futuro só com usuário e senha)", "Ativa", function() end)
+            addActionCard(pageSettings, "Conta KeyAuth: " .. account.username, "Plano: " .. tostring(account.subscription or "Standard") .. "  •  Autenticação em nuvem ativa", "Ativa", function() end)
             addActionCard(pageSettings, "Copiar Loadstring do Hub", "Copia o comando atualizado para área de transferência", "Copiar >", function()
                 if setclipboard then
                     pcall(setclipboard, 'loadstring(game:HttpGet("https://raw.githubusercontent.com/Kenzo02165/TempoHub/main/Loader.lua"))()')
