@@ -1,5 +1,5 @@
 --[[
-    TempoHub v3.0 // Velych Glass Launcher & Multi-Game Suite
+    TempoHub v3.1 // Velych Glass Launcher & Multi-Game Suite
     Repositorio: https://github.com/Kenzo02165/TempoHub
 ]]
 
@@ -11,6 +11,7 @@ do
 end
 
 local BASE_URL = "https://raw.githubusercontent.com/Kenzo02165/TempoHub/main/"
+local WORKER_CONFIG_URL = "https://tempohub-log.pvkis-pdc.workers.dev/config"
 
 local function import(path)
     local url = BASE_URL .. path .. "?t=" .. tostring(math.floor(os.time() / 60))
@@ -30,6 +31,7 @@ end
 local Util = import("Core/Util.lua")
 local Themes = import("UI/Themes.lua")
 local Auth = import("Core/Auth.lua")(Util, BASE_URL)
+local ProfileMgr = import("Core/ProfileMgr.lua")(Util)
 local GameDetector = import("Core/GameDetector.lua")(Util)
 local Detected = GameDetector.detect()
 local PianoMod = import("Core/PianoEngine.lua")(Util)
@@ -37,18 +39,21 @@ local SongLibrary = import("Songs/Library.lua")
 local PlaylistMgr = import("Core/PlaylistMgr.lua")(Util, SongLibrary)
 local MusicMod = import("Core/MusicPlayer.lua")(Util)
 local UniversalMod = import("Games/Universal.lua")(Util, function() end)
+local WatermarkMod = import("UI/Watermark.lua")(Util)
 
--- Carrega configuracao remota (Manutencao, Wallpapers extras e Musicas extras)
+-- Carrega configuracao ao vivo: 1) Cloudflare Worker (/config) -> 2) GitHub config.json
 local function fetchRemoteConfig()
-    local ok, raw = pcall(function()
-        return game:HttpGet(BASE_URL .. "config.json?t=" .. tostring(os.time()))
-    end)
-    if ok and type(raw) == "string" and raw ~= "" then
-        local okJ, cfg = pcall(function()
-            return Util.Services.HttpService:JSONDecode(raw)
-        end)
-        if okJ and type(cfg) == "table" then
-            return cfg
+    local sources = {
+        WORKER_CONFIG_URL .. "?t=" .. tostring(os.time()),
+        BASE_URL .. "config.json?t=" .. tostring(os.time())
+    }
+    for _, url in ipairs(sources) do
+        local ok, raw = pcall(function() return game:HttpGet(url) end)
+        if ok and type(raw) == "string" and raw:sub(1, 1) == "{" then
+            local okJ, cfg = pcall(function() return Util.Services.HttpService:JSONDecode(raw) end)
+            if okJ and type(cfg) == "table" then
+                return cfg
+            end
         end
     end
     return { maintenance = false, extraWallpapers = {}, extraMusic = {} }
@@ -72,6 +77,7 @@ local HubUI = import("UI/HubUI.lua")({
     BaseUrl = BASE_URL,
     Themes = Themes,
     Auth = Auth,
+    ProfileMgr = ProfileMgr,
     GameDetector = GameDetector,
     Detected = Detected,
     PianoMod = PianoMod,
@@ -79,6 +85,7 @@ local HubUI = import("UI/HubUI.lua")({
     PlaylistMgr = PlaylistMgr,
     MusicMod = MusicMod,
     UniversalMod = UniversalMod,
+    WatermarkMod = WatermarkMod,
     RemoteConfig = RemoteConfig,
     FetchConfig = fetchRemoteConfig,
     ImportFn = import

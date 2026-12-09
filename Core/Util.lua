@@ -97,18 +97,34 @@ function Util.getGuiParent()
     return Util.Services.Players.LocalPlayer:WaitForChild("PlayerGui")
 end
 
--- Baixa imagem do repositorio GitHub ou URL direta e carrega via getcustomasset (cache local)
+-- Baixa imagem do repositorio GitHub ou URL direta e carrega via getcustomasset (cache local validado)
 function Util.loadRemoteAsset(relPathOrUrl, baseUrl, fallbackAsset)
     if not (getcustomasset and writefile) then
         return fallbackAsset or ""
     end
     local isFullUrl = type(relPathOrUrl) == "string" and (relPathOrUrl:sub(1, 8) == "https://" or relPathOrUrl:sub(1, 7) == "http://")
     local targetUrl = isFullUrl and relPathOrUrl or (baseUrl .. tostring(relPathOrUrl))
-    local safeName = "TempoHub_" .. Util.hash(targetUrl):sub(1, 12) .. ".jpg"
+    local safeName = "TempoHub_WP_" .. Util.hash(targetUrl):sub(1, 12) .. ".jpg"
+
+    local function isValidImageBytes(b)
+        if type(b) ~= "string" or #b < 256 then return false end
+        -- JPEG (\255\216), PNG (\137PNG) ou WebP (RIFF)
+        return (b:sub(1, 2) == "\255\216")
+            or (b:sub(1, 4) == "\137PNG")
+            or (b:sub(1, 4) == "RIFF")
+    end
+
     local okLoad, assetUri = pcall(function()
-        if not (isfile and isfile(safeName)) then
+        local needsDownload = true
+        if isfile and isfile(safeName) and readfile then
+            local existing = readfile(safeName)
+            if isValidImageBytes(existing) then
+                needsDownload = false
+            end
+        end
+        if needsDownload then
             local bytes = game:HttpGet(targetUrl)
-            if type(bytes) == "string" and #bytes > 100 then
+            if isValidImageBytes(bytes) then
                 writefile(safeName, bytes)
             else
                 return nil

@@ -1,0 +1,114 @@
+return function(Util)
+    local ProfileMgr = {}
+    ProfileMgr.__index = ProfileMgr
+
+    local FILE_NAME = "TempoHub_GameProfiles.json"
+
+    local DEFAULT_KEYBINDS = {
+        ToggleMenu = "RightShift",
+        AutoClick = "F6",
+        Fly = "F7",
+        Noclip = "F8",
+        PlayerEsp = "F9"
+    }
+
+    function ProfileMgr.new()
+        local self = setmetatable({}, ProfileMgr)
+        self.data = {
+            keybinds = {},
+            watermark = true,
+            games = {}
+        }
+        for k, v in pairs(DEFAULT_KEYBINDS) do
+            self.data.keybinds[k] = v
+        end
+        self:load()
+        return self
+    end
+
+    function ProfileMgr:load()
+        if not (isfile and readfile) then return end
+        pcall(function()
+            if isfile(FILE_NAME) then
+                local dec = Util.Services.HttpService:JSONDecode(readfile(FILE_NAME))
+                if type(dec) == "table" then
+                    if type(dec.keybinds) == "table" then
+                        for k, v in pairs(dec.keybinds) do
+                            self.data.keybinds[k] = tostring(v)
+                        end
+                    end
+                    if dec.watermark ~= nil then
+                        self.data.watermark = (dec.watermark == true)
+                    end
+                    if type(dec.games) == "table" then
+                        self.data.games = dec.games
+                    end
+                end
+            end
+        end)
+    end
+
+    function ProfileMgr:save()
+        if not writefile then return end
+        pcall(function()
+            writefile(FILE_NAME, Util.Services.HttpService:JSONEncode(self.data))
+        end)
+    end
+
+    function ProfileMgr:getGameProfile(placeId)
+        local key = tostring(placeId or game.PlaceId)
+        if type(self.data.games[key]) ~= "table" then
+            self.data.games[key] = {
+                walkSpeed = 16,
+                jumpPower = 50,
+                flySpeed = 60,
+                autoClickCps = 18,
+                waypoints = {}
+            }
+        end
+        if type(self.data.games[key].waypoints) ~= "table" then
+            self.data.games[key].waypoints = {}
+        end
+        return self.data.games[key]
+    end
+
+    function ProfileMgr:setGameSetting(placeId, field, value)
+        local prof = self:getGameProfile(placeId)
+        prof[field] = value
+        self:save()
+    end
+
+    function ProfileMgr:addWaypoint(placeId, name, vec3)
+        name = (name or ""):gsub("^%s+", ""):gsub("%s+$", "")
+        if name == "" then name = "Ponto #" .. tostring(#self:getGameProfile(placeId).waypoints + 1) end
+        local prof = self:getGameProfile(placeId)
+        table.insert(prof.waypoints, {
+            name = name,
+            x = math.floor(vec3.X * 10 + 0.5) / 10,
+            y = math.floor(vec3.Y * 10 + 0.5) / 10,
+            z = math.floor(vec3.Z * 10 + 0.5) / 10
+        })
+        self:save()
+        return prof.waypoints[#prof.waypoints]
+    end
+
+    function ProfileMgr:removeWaypoint(placeId, idx)
+        local prof = self:getGameProfile(placeId)
+        table.remove(prof.waypoints, idx)
+        self:save()
+    end
+
+    function ProfileMgr:getKeybind(action)
+        local name = self.data.keybinds[action] or DEFAULT_KEYBINDS[action]
+        local ok, kc = pcall(function() return Enum.KeyCode[name] end)
+        return ok and kc or nil, name
+    end
+
+    function ProfileMgr:setKeybind(action, keyCode)
+        if not keyCode then return end
+        self.data.keybinds[action] = keyCode.Name
+        self:save()
+    end
+
+    return ProfileMgr
+end

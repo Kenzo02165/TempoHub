@@ -3,6 +3,7 @@ return function(ctx)
     local BaseUrl = ctx.BaseUrl
     local Themes = ctx.Themes
     local Auth = ctx.Auth
+    local ProfileMgrMod = ctx.ProfileMgr
     local GameDetector = ctx.GameDetector
     local Detected = ctx.Detected
     local PianoMod = ctx.PianoMod
@@ -10,6 +11,7 @@ return function(ctx)
     local PlaylistMgr = ctx.PlaylistMgr
     local MusicMod = ctx.MusicMod
     local UniversalMod = ctx.UniversalMod
+    local WatermarkMod = ctx.WatermarkMod
     local RemoteConfig = ctx.RemoteConfig or {}
     local FetchConfig = ctx.FetchConfig
     local ImportFn = ctx.ImportFn
@@ -72,7 +74,7 @@ return function(ctx)
         img.Size = UDim2.new(1, 0, 1, 0)
         img.BackgroundTransparency = 1
         img.ScaleType = Enum.ScaleType.Crop
-        img.ImageTransparency = 0.25
+        img.ImageTransparency = 0
         img.ZIndex = 1
         img.Parent = layer
 
@@ -83,14 +85,6 @@ return function(ctx)
         dim.BorderSizePixel = 0
         dim.ZIndex = 2
         dim.Parent = layer
-
-        local grad = Instance.new("UIGradient")
-        grad.Rotation = 135
-        grad.Transparency = NumberSequence.new({
-            NumberSequenceKeypoint.new(0, 0.12),
-            NumberSequenceKeypoint.new(1, 0.35)
-        })
-        grad.Parent = dim
 
         local function refresh()
             layer.BackgroundColor3 = THEME.Bg
@@ -169,7 +163,7 @@ return function(ctx)
         local THEME = {}
         for k, v in pairs(Themes.Presets[themeName]) do THEME[k] = v end
         local currentWallpaper = auth.savedWallpaper or THEME.DefaultWallpaper or "Christmas Snow"
-        local glassDim = 0.36
+        local glassDim = 0.58
         local snowEnabled = (THEME.Snow == true)
 
         -- Toasts
@@ -861,10 +855,20 @@ return function(ctx)
             local universal = UniversalMod.new()
             universal:setNotify(notify)
 
+            local profiles = ProfileMgrMod.new()
+            local gameProf = profiles:getGameProfile(game.PlaceId)
+            universal.walkSpeed = gameProf.walkSpeed or 16
+            universal.jumpPower = gameProf.jumpPower or 50
+            universal.flySpeed = gameProf.flySpeed or 60
+            universal.autoClickCps = gameProf.autoClickCps or 18
+
             local gameCleanup = {}
             local hubAlive = true
             local pianoVisible = forcePiano or Detected.isPiano
             local previewFreeMode = false
+
+            local watermark = WatermarkMod.create(screenGui, THEME, account, universal, function() return hubAlive end)
+            watermark.setVisible(profiles.data.watermark ~= false)
 
             local function hasPremium()
                 if previewFreeMode then return false end
@@ -960,7 +964,7 @@ return function(ctx)
             local sidebarWrap = Instance.new("Frame")
             sidebarWrap.Size = UDim2.new(0, 178, 1, 0)
             sidebarWrap.BackgroundColor3 = THEME.Sidebar
-            sidebarWrap.BackgroundTransparency = 0.28
+            sidebarWrap.BackgroundTransparency = 0.45
             sidebarWrap.BorderSizePixel = 0
             sidebarWrap.ZIndex = 6
             sidebarWrap.Parent = body
@@ -1169,6 +1173,7 @@ return function(ctx)
                 activePill.BackgroundColor3 = THEME.Accent
                 progFill.BackgroundColor3 = THEME.Accent
                 dPlay.BackgroundColor3 = THEME.Accent
+                if watermark then watermark.refreshTheme(THEME) end
                 refreshWallpaper()
             end)
 
@@ -1320,7 +1325,7 @@ return function(ctx)
                 local row = Instance.new("TextButton")
                 row.Size = UDim2.new(1, 0, 0, 38)
                 row.BackgroundColor3 = THEME.Card
-                row.BackgroundTransparency = 0.24
+                row.BackgroundTransparency = 0.38
                 row.Text = ""
                 row.AutoButtonColor = false
                 row.ZIndex = 7
@@ -1400,7 +1405,7 @@ return function(ctx)
                 local box = Instance.new("Frame")
                 box.Size = UDim2.new(1, 0, 0, 46)
                 box.BackgroundColor3 = THEME.Card
-                box.BackgroundTransparency = 0.24
+                box.BackgroundTransparency = 0.38
                 box.ZIndex = 7
                 box.Parent = parent
                 Util.corner(box, 6)
@@ -1500,7 +1505,7 @@ return function(ctx)
                 local c = Instance.new("TextButton")
                 c.Size = UDim2.new(1, 0, 0, 40)
                 c.BackgroundColor3 = THEME.Card
-                c.BackgroundTransparency = 0.24
+                c.BackgroundTransparency = 0.38
                 c.Text = ""
                 c.AutoButtonColor = false
                 c.ZIndex = 7
@@ -1567,11 +1572,12 @@ return function(ctx)
             -- Páginas
             local pageGame = createPage(Detected.tabName, Detected.tabName)
             local pageUniversal = createPage("Universal", "Universal")
+            local pageWaypoints = createPage("Waypoints", "Waypoints (" .. Detected.tabName .. ")")
             local pagePortal = createPage("Portal", "Portal de Jogos")
             local pageMusic = createPage("Musica", "Player de Musica")
             local pageSoon = createPage("Em Breve", "Proximos Lancamentos")
             local pageProfile = createPage("Perfil", "Seu Perfil")
-            local pageSettings = createPage("Wallpapers", "Wallpapers & Temas")
+            local pageSettings = createPage("Wallpapers", "Wallpapers, Temas & Atalhos")
             local pageAdmin = account.isOwner and createPage("Admin", "Painel do Dono") or nil
 
             -- Páginas Piano
@@ -1586,6 +1592,7 @@ return function(ctx)
 
             addNav(Detected.tabName, Util.Icons.Gamepad, THEME.Success, false)
             addNav("Universal", Util.Icons.Shield, nil, false)
+            addNav("Waypoints", Util.Icons.Globe, nil, false)
             addNav("Portal", Util.Icons.Globe, THEME.Accent, false)
             addNav("Musica", Util.Icons.Music, nil, false)
             addNav("Piano", Util.Icons.Music, nil, true)
@@ -1625,16 +1632,28 @@ return function(ctx)
                 end
             end
 
-            -- ABA UNIVERSAL
+            -- ABA UNIVERSAL (Salva automaticamente no perfil do jogo!)
             do
-                UIBuilder.addToggle(pageUniversal, "Auto Clicker Universal (F6)", "Clica automaticamente em qualquer jogo", false, function(v) universal:setAutoClick(v) end)
-                UIBuilder.addSlider(pageUniversal, "Velocidade Auto Click", 1, 60, 18, 1, " CPS", function(v) universal.autoClickCps = v end)
+                UIBuilder.addToggle(pageUniversal, "Auto Clicker Universal", "Atalho personalizavel em Wallpapers/Atalhos", false, function(v) universal:setAutoClick(v) end)
+                UIBuilder.addSlider(pageUniversal, "Velocidade Auto Click", 1, 60, universal.autoClickCps, 1, " CPS", function(v)
+                    universal.autoClickCps = v
+                    profiles:setGameSetting(game.PlaceId, "autoClickCps", v)
+                end)
                 UIBuilder.addToggle(pageUniversal, "Travar WalkSpeed", "Mantem a velocidade escolhida", false, function(v) universal.lockSpeed = v end)
-                UIBuilder.addSlider(pageUniversal, "WalkSpeed", 16, 120, 16, 1, "", function(v) universal.walkSpeed = v end)
+                UIBuilder.addSlider(pageUniversal, "WalkSpeed", 16, 120, universal.walkSpeed, 1, "", function(v)
+                    universal.walkSpeed = v
+                    profiles:setGameSetting(game.PlaceId, "walkSpeed", v)
+                end)
                 UIBuilder.addToggle(pageUniversal, "Travar JumpPower", "Mantem a forca de salto", false, function(v) universal.lockJump = v end)
-                UIBuilder.addSlider(pageUniversal, "JumpPower", 50, 200, 50, 5, "", function(v) universal.jumpPower = v end)
+                UIBuilder.addSlider(pageUniversal, "JumpPower", 50, 200, universal.jumpPower, 5, "", function(v)
+                    universal.jumpPower = v
+                    profiles:setGameSetting(game.PlaceId, "jumpPower", v)
+                end)
                 UIBuilder.addToggle(pageUniversal, "Fly (WASD + Space/Ctrl)", "Voo livre pela camera", false, function(v) universal:setFly(v) end, { premium = true })
-                UIBuilder.addSlider(pageUniversal, "Velocidade Fly", 20, 150, 60, 5, "", function(v) universal.flySpeed = v end, { premium = true })
+                UIBuilder.addSlider(pageUniversal, "Velocidade Fly", 20, 150, universal.flySpeed, 5, "", function(v)
+                    universal.flySpeed = v
+                    profiles:setGameSetting(game.PlaceId, "flySpeed", v)
+                end, { premium = true })
                 UIBuilder.addToggle(pageUniversal, "Pulo Infinito", "Pular no ar", false, function(v) universal.infJump = v end)
                 UIBuilder.addToggle(pageUniversal, "Noclip", "Atravessar paredes", false, function(v) universal.noclip = v end, { premium = true })
                 UIBuilder.addToggle(pageUniversal, "Fullbright", "Remover escuridao", false, function(v) universal:setFullbright(v) end)
@@ -1643,6 +1662,109 @@ return function(ctx)
                 UIBuilder.addActionCard(pageUniversal, "FPS Boost", "Reduz particulas e sombras", "Otimizar >", function() universal:applyFpsBoost() end)
                 UIBuilder.addActionCard(pageUniversal, "Rejoin Servidor", "Reconecta na instancia atual", "Rejoin >", function() universal:rejoin() end)
                 UIBuilder.addActionCard(pageUniversal, "Server Hop", "Entra em outro servidor publico", "Hop >", function() universal:serverHop() end, { premium = true })
+            end
+
+            -- ABA WAYPOINTS (Teleportes salvos automaticamente por PlaceId!)
+            do
+                local wpNameIn = Instance.new("TextBox")
+                wpNameIn.Size = UDim2.new(1, 0, 0, 32)
+                wpNameIn.BackgroundColor3 = THEME.Input
+                wpNameIn.BackgroundTransparency = 0.16
+                wpNameIn.PlaceholderText = "Nome do Waypoint (ex: Boss, Farm, Base)..."
+                wpNameIn.Text = ""
+                wpNameIn.Font = Enum.Font.Gotham
+                wpNameIn.TextSize = 11
+                wpNameIn.TextColor3 = THEME.Text
+                wpNameIn.PlaceholderColor3 = THEME.SubText
+                wpNameIn.ZIndex = 7
+                wpNameIn.Parent = pageWaypoints
+                Util.corner(wpNameIn, 6)
+                Util.stroke(wpNameIn, THEME.Border, 1)
+                Util.pad(wpNameIn, 0, 10, 0, 10)
+
+                local wpWrap = Instance.new("Frame")
+                wpWrap.Size = UDim2.new(1, 0, 0, 0)
+                wpWrap.AutomaticSize = Enum.AutomaticSize.Y
+                wpWrap.BackgroundTransparency = 1
+                wpWrap.ZIndex = 7
+                wpWrap.Parent = pageWaypoints
+                local wpLay = Instance.new("UIListLayout")
+                wpLay.Padding = UDim.new(0, 6)
+                wpLay.Parent = wpWrap
+
+                local function renderWaypoints()
+                    for _, c in ipairs(wpWrap:GetChildren()) do
+                        if c:IsA("Frame") then c:Destroy() end
+                    end
+                    local prof = profiles:getGameProfile(game.PlaceId)
+                    for idx, wp in ipairs(prof.waypoints) do
+                        local card = Instance.new("Frame")
+                        card.Size = UDim2.new(1, 0, 0, 42)
+                        card.BackgroundColor3 = THEME.Card
+                        card.BackgroundTransparency = 0.38
+                        card.ZIndex = 7
+                        card.Parent = wpWrap
+                        Util.corner(card, 6)
+                        Util.stroke(card, THEME.Border, 1)
+
+                        local lbl = Instance.new("TextLabel")
+                        lbl.Size = UDim2.new(1, -135, 1, 0)
+                        lbl.Position = UDim2.new(0, 12, 0, 0)
+                        lbl.BackgroundTransparency = 1
+                        lbl.Text = string.format("%s  (%.0f, %.0f, %.0f)", wp.name, wp.x, wp.y, wp.z)
+                        lbl.Font = Enum.Font.GothamSemibold
+                        lbl.TextSize = 11
+                        lbl.TextColor3 = THEME.Text
+                        lbl.TextXAlignment = Enum.TextXAlignment.Left
+                        lbl.TextTruncate = Enum.TextTruncate.AtEnd
+                        lbl.ZIndex = 7
+                        lbl.Parent = card
+
+                        local tpB = Instance.new("TextButton")
+                        tpB.Size = UDim2.new(0, 68, 0, 26)
+                        tpB.Position = UDim2.new(1, -108, 0.5, -13)
+                        tpB.BackgroundColor3 = THEME.Accent
+                        tpB.Text = "TP >"
+                        tpB.Font = Enum.Font.GothamBold
+                        tpB.TextSize = 11
+                        tpB.TextColor3 = Color3.fromRGB(14, 16, 20)
+                        tpB.ZIndex = 8
+                        tpB.Parent = card
+                        Util.corner(tpB, 5)
+                        tpB.MouseButton1Click:Connect(function()
+                            universal:teleportTo(Vector3.new(wp.x, wp.y, wp.z))
+                        end)
+
+                        local delB = Instance.new("TextButton")
+                        delB.Size = UDim2.new(0, 28, 0, 26)
+                        delB.Position = UDim2.new(1, -34, 0.5, -13)
+                        delB.BackgroundColor3 = THEME.Input
+                        delB.Text = "×"
+                        delB.Font = Enum.Font.GothamBold
+                        delB.TextSize = 14
+                        delB.TextColor3 = THEME.Danger
+                        delB.ZIndex = 8
+                        delB.Parent = card
+                        Util.corner(delB, 5)
+                        delB.MouseButton1Click:Connect(function()
+                            profiles:removeWaypoint(game.PlaceId, idx)
+                            renderWaypoints()
+                        end)
+                    end
+                end
+
+                UIBuilder.addActionCard(pageWaypoints, "Salvar Posicao Atual", "Salva suas coordenadas atuais para este jogo (" .. Detected.tabName .. ")", "+ Salvar", function()
+                    local lp = Util.Services.Players.LocalPlayer
+                    local hrp = lp and lp.Character and lp.Character:FindFirstChild("HumanoidRootPart")
+                    if hrp then
+                        local w = profiles:addWaypoint(game.PlaceId, wpNameIn.Text, hrp.Position)
+                        wpNameIn.Text = ""
+                        renderWaypoints()
+                        notify("Waypoints", "Salvo: " .. w.name, "ok")
+                    end
+                end)
+
+                renderWaypoints()
             end
 
             -- ABA PORTAL DE JOGOS
@@ -1808,14 +1930,36 @@ return function(ctx)
                 end)
             end
 
-            -- ABA WALLPAPERS & TEMAS
+            -- ABA WALLPAPERS, TEMAS & ATALHOS (KEYBINDS)
+            local capturingBind = nil
             do
+                UIBuilder.addToggle(pageSettings, "HUD Flutuante (FPS / Ping / Status)", "Barra discreta no topo mesmo com o menu oculto", profiles.data.watermark ~= false, function(v)
+                    profiles.data.watermark = v
+                    profiles:save()
+                    if watermark then watermark.setVisible(v) end
+                end)
                 UIBuilder.addToggle(pageSettings, "Modo Piano Universal", "Mostra/oculta as abas de Piano fora de jogos de piano", pianoVisible, function(v) setPianoVisible(v) end)
                 UIBuilder.addToggle(pageSettings, "Neve Animada", "Ativa ou desativa flocos de neve no menu", snowEnabled, function(v) snowEnabled = v end)
-                UIBuilder.addSlider(pageSettings, "Escurecimento do Wallpaper (Vidro)", 15, 80, 36, 2, "%", function(v)
+                UIBuilder.addSlider(pageSettings, "Visibilidade do Wallpaper (Vidro)", 25, 85, 58, 2, "%", function(v)
                     glassDim = v / 100
                     refreshWallpaper()
                 end)
+
+                -- Gerenciador de Keybinds Personalizados
+                local bindDefs = {
+                    { id = "ToggleMenu", label = "Atalho: Ocultar / Exibir Menu" },
+                    { id = "AutoClick", label = "Atalho: Auto Clicker" },
+                    { id = "Fly", label = "Atalho: Fly [VIP]" },
+                    { id = "Noclip", label = "Atalho: Noclip [VIP]" },
+                    { id = "PlayerEsp", label = "Atalho: Player ESP [VIP]" }
+                }
+                for _, bd in ipairs(bindDefs) do
+                    local _, curName = profiles:getKeybind(bd.id)
+                    UIBuilder.addActionCard(pageSettings, bd.label, "Clique e pressione a nova tecla desejada", "[" .. curName .. "]", function()
+                        capturingBind = bd.id
+                        notify("Keybind", "Pressione qualquer tecla para " .. bd.id .. "...", "warn")
+                    end)
+                end
 
                 for _, wp in ipairs(Themes.Wallpapers) do
                     UIBuilder.addActionCard(pageSettings, "Wallpaper: " .. wp.name, wp.desc, "Aplicar >", function()
@@ -2023,6 +2167,7 @@ return function(ctx)
             local function fullCleanup()
                 hubAlive = false
                 if keyConn then keyConn:Disconnect() keyConn = nil end
+                if watermark then watermark.destroy() end
                 engine:stop()
                 music:destroy()
                 universal:destroy()
@@ -2037,8 +2182,42 @@ return function(ctx)
             end)
 
             keyConn = Util.Services.UserInputService.InputBegan:Connect(function(inp, gp)
-                if not gp and inp.KeyCode == Enum.KeyCode.RightShift then
+                if gp or inp.UserInputType ~= Enum.UserInputType.Keyboard then return end
+                if capturingBind then
+                    local target = capturingBind
+                    capturingBind = nil
+                    profiles:setKeybind(target, inp.KeyCode)
+                    notify("Keybind Salvo", target .. " -> " .. inp.KeyCode.Name, "ok")
+                    return
+                end
+
+                local kc = inp.KeyCode
+                if kc == profiles:getKeybind("ToggleMenu") then
                     main.Visible = not main.Visible
+                elseif kc == profiles:getKeybind("AutoClick") then
+                    universal:setAutoClick(not universal.autoClick)
+                    notify("Auto Clicker", universal.autoClick and "Ativado" or "Desativado", universal.autoClick and "ok" or "warn")
+                elseif kc == profiles:getKeybind("Fly") then
+                    if hasPremium() then
+                        universal:setFly(not universal.fly)
+                        notify("Fly", universal.fly and "Ativado" or "Desativado", universal.fly and "ok" or "warn")
+                    else
+                        notify("Premium", "Fly e exclusivo VIP / Dono.", "warn")
+                    end
+                elseif kc == profiles:getKeybind("Noclip") then
+                    if hasPremium() then
+                        universal.noclip = not universal.noclip
+                        notify("Noclip", universal.noclip and "Ativado" or "Desativado", universal.noclip and "ok" or "warn")
+                    else
+                        notify("Premium", "Noclip e exclusivo VIP / Dono.", "warn")
+                    end
+                elseif kc == profiles:getKeybind("PlayerEsp") then
+                    if hasPremium() then
+                        universal:setPlayerEsp(not universal.playerEsp)
+                        notify("Player ESP", universal.playerEsp and "Ativado" or "Desativado", universal.playerEsp and "ok" or "warn")
+                    else
+                        notify("Premium", "Player ESP e exclusivo VIP / Dono.", "warn")
+                    end
                 end
             end)
 

@@ -223,13 +223,6 @@ return function(Util, notify)
             if hum then hum:ChangeState(Enum.HumanoidStateType.Jumping) end
         end))
 
-        table.insert(self.connections, uis.InputBegan:Connect(function(inp, gp)
-            if not gp and inp.KeyCode == Enum.KeyCode.F6 then
-                self:setAutoClick(not self.autoClick)
-                self.notify("Auto Clicker [F6]", self.autoClick and "Ativado (" .. tostring(self.autoClickCps) .. " CPS)" or "Desativado", self.autoClick and "ok" or "warn")
-            end
-        end))
-
         table.insert(self.connections, lp.Idled:Connect(function()
             if self.antiAfk and Util.Services.VirtualUser then
                 pcall(function()
