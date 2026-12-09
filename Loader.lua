@@ -1,5 +1,5 @@
 --[[
-    TempoHub v2.0 // Modular Loader
+    TempoHub v3.0 // Velych Glass Launcher & Multi-Game Suite
     Repositorio: https://github.com/Kenzo02165/TempoHub
 ]]
 
@@ -29,17 +29,47 @@ end
 
 local Util = import("Core/Util.lua")
 local Themes = import("UI/Themes.lua")
-local AuthFactory = import("Core/Auth.lua")
-local Auth = AuthFactory(Util, BASE_URL)
+local Auth = import("Core/Auth.lua")(Util, BASE_URL)
 local GameDetector = import("Core/GameDetector.lua")(Util)
 local Detected = GameDetector.detect()
 local PianoMod = import("Core/PianoEngine.lua")(Util)
 local SongLibrary = import("Songs/Library.lua")
 local PlaylistMgr = import("Core/PlaylistMgr.lua")(Util, SongLibrary)
+local MusicMod = import("Core/MusicPlayer.lua")(Util)
 local UniversalMod = import("Games/Universal.lua")(Util, function() end)
+
+-- Carrega configuracao remota (Manutencao, Wallpapers extras e Musicas extras)
+local function fetchRemoteConfig()
+    local ok, raw = pcall(function()
+        return game:HttpGet(BASE_URL .. "config.json?t=" .. tostring(os.time()))
+    end)
+    if ok and type(raw) == "string" and raw ~= "" then
+        local okJ, cfg = pcall(function()
+            return Util.Services.HttpService:JSONDecode(raw)
+        end)
+        if okJ and type(cfg) == "table" then
+            return cfg
+        end
+    end
+    return { maintenance = false, extraWallpapers = {}, extraMusic = {} }
+end
+
+local RemoteConfig = fetchRemoteConfig()
+if type(RemoteConfig.extraWallpapers) == "table" then
+    for _, wp in ipairs(RemoteConfig.extraWallpapers) do
+        if type(wp) == "table" and wp.name and (wp.url or wp.path) then
+            table.insert(Themes.Wallpapers, 1, {
+                name = tostring(wp.name),
+                path = tostring(wp.url or wp.path),
+                desc = tostring(wp.desc or "Wallpaper remoto")
+            })
+        end
+    end
+end
 
 local HubUI = import("UI/HubUI.lua")({
     Util = Util,
+    BaseUrl = BASE_URL,
     Themes = Themes,
     Auth = Auth,
     GameDetector = GameDetector,
@@ -47,7 +77,10 @@ local HubUI = import("UI/HubUI.lua")({
     PianoMod = PianoMod,
     SongLibrary = SongLibrary,
     PlaylistMgr = PlaylistMgr,
+    MusicMod = MusicMod,
     UniversalMod = UniversalMod,
+    RemoteConfig = RemoteConfig,
+    FetchConfig = fetchRemoteConfig,
     ImportFn = import
 })
 

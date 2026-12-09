@@ -3,69 +3,66 @@ local Themes = {}
 Themes.Presets = {
     ["Natal (Christmas)"] = {
         Name = "Natal (Christmas)",
-        Bg = Color3.fromRGB(16, 14, 17),
-        Sidebar = Color3.fromRGB(13, 17, 15),
-        Card = Color3.fromRGB(27, 21, 24),
-        CardHover = Color3.fromRGB(39, 28, 32),
-        Input = Color3.fromRGB(21, 17, 20),
-        Border = Color3.fromRGB(88, 42, 48),
-        Text = Color3.fromRGB(248, 244, 240),
-        SubText = Color3.fromRGB(178, 166, 162),
+        Bg = Color3.fromRGB(13, 12, 16),
+        Sidebar = Color3.fromRGB(10, 11, 14),
+        Card = Color3.fromRGB(20, 18, 23),
+        CardHover = Color3.fromRGB(30, 24, 30),
+        Input = Color3.fromRGB(15, 14, 18),
+        Border = Color3.fromRGB(96, 46, 54),
+        Text = Color3.fromRGB(246, 244, 242),
+        SubText = Color3.fromRGB(168, 160, 162),
         Accent = Color3.fromRGB(235, 76, 86),
-        Accent2 = Color3.fromRGB(68, 186, 122),
+        Accent2 = Color3.fromRGB(72, 192, 128),
         Success = Color3.fromRGB(74, 202, 132),
         Warn = Color3.fromRGB(246, 202, 92),
         Danger = Color3.fromRGB(245, 92, 92),
         Snow = true,
-        DefaultWallpaper = "Natal Bokeh",
-        Banner = "Edicao Especial de Natal • Neve Ativa"
+        DefaultWallpaper = "Christmas Snow"
     },
-    ["Velych Tactical"] = {
-        Name = "Velych Tactical",
-        Bg = Color3.fromRGB(15, 16, 21),
-        Sidebar = Color3.fromRGB(11, 12, 16),
-        Card = Color3.fromRGB(24, 26, 34),
-        CardHover = Color3.fromRGB(33, 36, 46),
-        Input = Color3.fromRGB(19, 20, 27),
-        Border = Color3.fromRGB(48, 52, 68),
+    ["Velych Dark"] = {
+        Name = "Velych Dark",
+        Bg = Color3.fromRGB(12, 13, 18),
+        Sidebar = Color3.fromRGB(9, 10, 14),
+        Card = Color3.fromRGB(19, 21, 28),
+        CardHover = Color3.fromRGB(27, 30, 40),
+        Input = Color3.fromRGB(14, 15, 21),
+        Border = Color3.fromRGB(58, 64, 84),
         Text = Color3.fromRGB(242, 244, 250),
-        SubText = Color3.fromRGB(150, 156, 172),
-        Accent = Color3.fromRGB(88, 168, 255),
-        Accent2 = Color3.fromRGB(122, 102, 255),
+        SubText = Color3.fromRGB(148, 154, 172),
+        Accent = Color3.fromRGB(92, 172, 255),
+        Accent2 = Color3.fromRGB(128, 106, 255),
         Success = Color3.fromRGB(78, 205, 138),
         Warn = Color3.fromRGB(240, 185, 85),
         Danger = Color3.fromRGB(235, 85, 98),
         Snow = false,
-        DefaultWallpaper = "Launcher Tatico",
-        Banner = "Velych Launcher • Multi-Jogos"
+        DefaultWallpaper = "TempoHub Banner"
     },
-    ["Midnight Violet"] = {
-        Name = "Midnight Violet",
-        Bg = Color3.fromRGB(16, 14, 24),
-        Sidebar = Color3.fromRGB(12, 10, 19),
-        Card = Color3.fromRGB(26, 23, 38),
-        CardHover = Color3.fromRGB(35, 31, 50),
-        Input = Color3.fromRGB(20, 18, 30),
-        Border = Color3.fromRGB(58, 50, 82),
-        Text = Color3.fromRGB(242, 240, 250),
-        SubText = Color3.fromRGB(156, 150, 178),
-        Accent = Color3.fromRGB(142, 112, 255),
-        Accent2 = Color3.fromRGB(96, 175, 255),
+    ["Crimson Flame"] = {
+        Name = "Crimson Flame",
+        Bg = Color3.fromRGB(16, 11, 12),
+        Sidebar = Color3.fromRGB(12, 8, 9),
+        Card = Color3.fromRGB(26, 18, 19),
+        CardHover = Color3.fromRGB(36, 24, 26),
+        Input = Color3.fromRGB(18, 13, 14),
+        Border = Color3.fromRGB(110, 48, 42),
+        Text = Color3.fromRGB(248, 242, 240),
+        SubText = Color3.fromRGB(178, 158, 152),
+        Accent = Color3.fromRGB(245, 108, 66),
+        Accent2 = Color3.fromRGB(245, 184, 72),
         Success = Color3.fromRGB(78, 205, 138),
-        Warn = Color3.fromRGB(240, 185, 85),
-        Danger = Color3.fromRGB(235, 85, 98),
+        Warn = Color3.fromRGB(246, 194, 82),
+        Danger = Color3.fromRGB(245, 82, 82),
         Snow = false,
-        DefaultWallpaper = "Jogo Atual (Live)",
-        Banner = nil
+        DefaultWallpaper = "Tanjiro Flame"
     },
     ["Obsidian Gold"] = {
         Name = "Obsidian Gold",
-        Bg = Color3.fromRGB(15, 15, 17),
-        Sidebar = Color3.fromRGB(11, 11, 13),
-        Card = Color3.fromRGB(25, 25, 28),
-        CardHover = Color3.fromRGB(35, 34, 38),
-        Input = Color3.fromRGB(19, 19, 22),
-        Border = Color3.fromRGB(68, 60, 44),
+        Bg = Color3.fromRGB(13, 13, 15),
+        Sidebar = Color3.fromRGB(10, 10, 12),
+        Card = Color3.fromRGB(21, 21, 24),
+        CardHover = Color3.fromRGB(31, 30, 34),
+        Input = Color3.fromRGB(16, 16, 18),
+        Border = Color3.fromRGB(82, 70, 48),
         Text = Color3.fromRGB(246, 244, 238),
         SubText = Color3.fromRGB(168, 162, 148),
         Accent = Color3.fromRGB(242, 194, 88),
@@ -74,35 +71,18 @@ Themes.Presets = {
         Warn = Color3.fromRGB(242, 194, 88),
         Danger = Color3.fromRGB(235, 85, 98),
         Snow = false,
-        DefaultWallpaper = "Launcher Tatico",
-        Banner = nil
-    },
-    ["Emerald Cyber"] = {
-        Name = "Emerald Cyber",
-        Bg = Color3.fromRGB(13, 18, 17),
-        Sidebar = Color3.fromRGB(10, 14, 13),
-        Card = Color3.fromRGB(20, 29, 27),
-        CardHover = Color3.fromRGB(27, 39, 36),
-        Input = Color3.fromRGB(16, 23, 21),
-        Border = Color3.fromRGB(40, 68, 62),
-        Text = Color3.fromRGB(238, 248, 245),
-        SubText = Color3.fromRGB(142, 168, 160),
-        Accent = Color3.fromRGB(68, 214, 152),
-        Accent2 = Color3.fromRGB(80, 185, 220),
-        Success = Color3.fromRGB(68, 214, 152),
-        Warn = Color3.fromRGB(240, 185, 85),
-        Danger = Color3.fromRGB(235, 85, 98),
-        Snow = false,
-        DefaultWallpaper = "Jogo Atual (Live)",
-        Banner = nil
+        DefaultWallpaper = "TempoHub Banner"
     }
 }
 
+-- Wallpapers enviados pelo usuario (salvos em Assets/ no repositorio)
 Themes.Wallpapers = {
-    "Natal Bokeh",
-    "Launcher Tatico",
-    "Jogo Atual (Live)",
-    "Minimalista"
+    { name = "Christmas Snow", path = "Assets/wp_christmas_snow.jpg", desc = "Noite de Natal com neve" },
+    { name = "TempoHub Banner", path = "Assets/wp_tempohub.jpg", desc = "Banner oficial TempoHub" },
+    { name = "Tanjiro Flame", path = "Assets/wp_tanjiro.jpg", desc = "Chamas / Demon Slayer" },
+    { name = "Natal Anime", path = "Assets/wp_anime_natal.jpg", desc = "Arte especial de Natal" },
+    { name = "Jogo Atual (Live)", path = nil, desc = "Thumbnail oficial do jogo atual" },
+    { name = "Minimalista", path = "NONE", desc = "Vidro escuro sem imagem" }
 }
 
 function Themes.getDefault()
@@ -110,7 +90,7 @@ function Themes.getDefault()
     if m == 12 then
         return Themes.Presets["Natal (Christmas)"]
     end
-    return Themes.Presets["Velych Tactical"]
+    return Themes.Presets["Velych Dark"]
 end
 
 return Themes

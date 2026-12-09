@@ -24,10 +24,10 @@ Util.Services = {
     MarketplaceService = getService("MarketplaceService"),
     TeleportService = getService("TeleportService"),
     VirtualUser = getService("VirtualUser"),
-    RbxAnalyticsService = getService("RbxAnalyticsService")
+    RbxAnalyticsService = getService("RbxAnalyticsService"),
+    SoundService = getService("SoundService")
 }
 
--- Icones brancos minimalistas (Lucide/Flaticon style) verificados para Roblox
 Util.Icons = {
     Crown = "rbxassetid://7733765398",
     Gamepad = "rbxassetid://7733799901",
@@ -97,6 +97,31 @@ function Util.getGuiParent()
     return Util.Services.Players.LocalPlayer:WaitForChild("PlayerGui")
 end
 
+-- Baixa imagem do repositorio GitHub ou URL direta e carrega via getcustomasset (cache local)
+function Util.loadRemoteAsset(relPathOrUrl, baseUrl, fallbackAsset)
+    if not (getcustomasset and writefile) then
+        return fallbackAsset or ""
+    end
+    local isFullUrl = type(relPathOrUrl) == "string" and (relPathOrUrl:sub(1, 8) == "https://" or relPathOrUrl:sub(1, 7) == "http://")
+    local targetUrl = isFullUrl and relPathOrUrl or (baseUrl .. tostring(relPathOrUrl))
+    local safeName = "TempoHub_" .. Util.hash(targetUrl):sub(1, 12) .. ".jpg"
+    local okLoad, assetUri = pcall(function()
+        if not (isfile and isfile(safeName)) then
+            local bytes = game:HttpGet(targetUrl)
+            if type(bytes) == "string" and #bytes > 100 then
+                writefile(safeName, bytes)
+            else
+                return nil
+            end
+        end
+        return getcustomasset(safeName)
+    end)
+    if okLoad and type(assetUri) == "string" and assetUri ~= "" then
+        return assetUri
+    end
+    return fallbackAsset or ""
+end
+
 function Util.corner(obj, r)
     local c = Instance.new("UICorner")
     c.CornerRadius = UDim.new(0, r or 6)
@@ -106,7 +131,7 @@ end
 
 function Util.stroke(obj, color, thickness, transparency)
     local s = Instance.new("UIStroke")
-    s.Color = color or Color3.fromRGB(52, 52, 62)
+    s.Color = color or Color3.fromRGB(64, 68, 84)
     s.Thickness = thickness or 1
     s.Transparency = transparency or 0
     s.ApplyStrokeMode = Enum.ApplyStrokeMode.Border
@@ -129,9 +154,7 @@ function Util.formatRemaining(expiresAt)
         return "Vitalicia"
     end
     local diff = expiresAt - os.time()
-    if diff <= 0 then
-        return "Expirada"
-    end
+    if diff <= 0 then return "Expirada" end
     local days = math.floor(diff / 86400)
     local hours = math.floor((diff % 86400) / 3600)
     local mins = math.floor((diff % 3600) / 60)
