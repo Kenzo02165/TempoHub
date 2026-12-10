@@ -68,14 +68,23 @@ return function(Util)
             lockFov = false,
             noFog = false,
 
-            -- Radar de Itens / Coletaveis
+            -- Radar & Puxador de Itens Soltos + Freecam
             itemRadar = false,
             itemFilter = "",
-            itemMaxDist = 1500
+            itemMaxDist = 1500,
+            itemIncludeHidden = true,
+            itemAutoCollect = false,
+            itemRareAlert = false,
+            freecam = false,
+            freecamSpeed = 1.6
         }
 
         self._espMap = {}       -- [Player] = { box, boxOut, name, hpBg, hpBar, tracer, bones = {}, chams }
-        self._itemTags = {}     -- [Instance] = { gui, hl }
+        self._itemTags = {}     -- [Instance] = { id, assetId, gui, lbl, hl }
+        self._itemSeq = 0
+        self._onRareItem = nil
+        self._freecamCF = nil
+        self._freecamConn = nil
         self._hatLines = {}     -- Linhas/segmentos do Chapeu Chines 3D
         self._ringLines = {}    -- Linhas do Anel Neon 3D no pe
         self._hatPart = nil     -- Fallback 3D Part caso executor nao tenha Drawing
@@ -333,20 +342,152 @@ return function(Util)
         end
     end
 
+    local function getItemAssetId(obj)
+        local ok, id = pcall(function()
+            if obj:IsA("Tool") and obj.TextureId ~= "" then return obj.TextureId:match("%d+") end
+            if obj:IsA("MeshPart") and obj.MeshId ~= "" then return obj.MeshId:match("%d+") end
+            local m = obj:FindFirstChildWhichIsA("SpecialMesh", true)
+            if m and m.MeshId ~= "" then return m.MeshId:match("%d+") end
+            local attr = obj:GetAttribute("ItemId") or obj:GetAttribute("ID") or obj:GetAttribute("Id")
+            if attr then return tostring(attr) end
+        end)
+        return (ok and id and tostring(id)) or nil
+    end
+
     function Visuals:getNearbyItems()
         local out = {}
         local lp = Util.Services.Players and Util.Services.Players.LocalPlayer
         local myPos = (lp and lp.Character and lp.Character:FindFirstChild("HumanoidRootPart")) and lp.Character.HumanoidRootPart.Position or Vector3.new()
-        for inst in pairs(self._itemTags) do
+        for inst, pack in pairs(self._itemTags) do
             if inst and inst.Parent then
                 local pos = inst:IsA("BasePart") and inst.Position or (inst:IsA("Model") and inst:GetPivot().Position)
                 if pos then
-                    table.insert(out, { name = inst.Name, pos = pos, dist = math.floor((pos - myPos).Magnitude) })
+                    table.insert(out, {
+                        id = pack.id or 0,
+                        assetId = pack.assetId,
+                        inst = inst,
+                        name = inst.Name,
+                        pos = pos,
+                        dist = math.floor((pos - myPos).Magnitude)
+                    })
                 end
             end
         end
         table.sort(out, function(a, b) return a.dist < b.dist end)
         return out
+    end
+
+    -- Puxa/coleta um item real solto no mapa (via firetouchinterest, fireproximityprompt ou EquipTool)
+    function Visuals:pullItemInstance(inst)
+        if not (inst and inst.Parent) then return false, "Item nao existe mais no mapa." end
+        local lp = Util.Services.Players and Util.Services.Players.LocalPlayer
+        local char = lp and lp.Character
+        local hrp = char and char:FindFirstChild("HumanoidRootPart")
+        local hum = char and char:FindFirstChildOfClass("Humanoid")
+        if not hrp then return false, "Personagem nao encontrado." end
+
+        local acted = false
+        -- 1. Se for Tool solta no chao, tenta equipar direto no inventario
+        if inst:IsA("Tool") and hum then
+            pcall(function() hum:EquipTool(inst) acted = true end)
+        end
+        -- 2. Dispara ProximityPrompt se existir
+        if fireproximityprompt then
+            for _, d in ipairs(inst:GetDescendants()) do
+                if d:IsA("ProximityPrompt") then
+                    pcall(fireproximityprompt, d)
+                    acted = true
+                end
+            end
+        end
+        -- 3. Dispara TouchInterest ou aproxima parte nao ancorada
+        local targetPart = inst:IsA("BasePart") and inst or inst:FindFirstChild("Handle") or (inst:IsA("Model") and inst.PrimaryPart) or inst:FindFirstChildWhichIsA("BasePart")
+        if targetPart then
+            if firetouchinterest then
+                pcall(function()
+                    firetouchinterest(hrp, targetPart, 0)
+                    task.wait(0.05)
+                    firetouchinterest(hrp, targetPart, 1)
+                    acted = true
+                end)
+            end
+            if not targetPart.Anchored then
+                pcall(function() targetPart.CFrame = hrp.CFrame acted = true end)
+            end
+        end
+        return acted, acted and ("Puxado/coletado: " .. inst.Name) or "Item ancorado pelo servidor (use TP)."
+    end
+
+    function Visuals:pullItemByQuery(query)
+        query = tostring(query or ""):gsub("^%s+", ""):gsub("%s+$", "")
+        if query == "" then return false, "Informe o #ID, AssetId ou Nome do item." end
+        local numId = tonumber(query:gsub("^#", ""))
+        local qLow = query:lower()
+
+        for _, item in ipairs(self:getNearbyItems()) do
+            if (numId and item.id == numId)
+                or (item.assetId and tostring(item.assetId) == query)
+                or item.name:lower():find(qLow, 1, true) then
+                return self:pullItemInstance(item.inst)
+            end
+        end
+        -- Busca direta no workspace mesmo se o radar estiver desligado (inclusive ocultos)
+        for _, obj in ipairs(workspace:GetDescendants()) do
+            if (obj:IsA("Tool") or obj:IsA("Model") or obj:IsA("BasePart")) and not obj:FindFirstChildOfClass("Humanoid") then
+                local aid = getItemAssetId(obj)
+                if (aid and aid == query) or obj.Name:lower():find(qLow, 1, true) then
+                    return self:pullItemInstance(obj)
+                end
+            end
+        end
+        return false, "Nenhum item encontrado no mapa com '" .. query .. "'."
+    end
+
+    function Visuals:pullAllNearby()
+        local count = 0
+        for _, item in ipairs(self:getNearbyItems()) do
+            if item.dist <= self.cfg.itemMaxDist then
+                local ok = self:pullItemInstance(item.inst)
+                if ok then count = count + 1 end
+            end
+        end
+        return count
+    end
+
+    -- Camera Livre (Freecam: WASD + Q/E + Shift)
+    function Visuals:setFreecam(enabled)
+        self.cfg.freecam = enabled
+        local cam = workspace.CurrentCamera
+        local lp = Util.Services.Players and Util.Services.Players.LocalPlayer
+        local hrp = lp and lp.Character and lp.Character:FindFirstChild("HumanoidRootPart")
+        if self._freecamConn then self._freecamConn:Disconnect() self._freecamConn = nil end
+
+        if not enabled then
+            if cam then cam.CameraType = Enum.CameraType.Custom end
+            if hrp then hrp.Anchored = false end
+            return
+        end
+        if not cam then return end
+        self._freecamCF = cam.CFrame
+        cam.CameraType = Enum.CameraType.Scriptable
+        if hrp then hrp.Anchored = true end
+
+        local uis = Util.Services.UserInputService
+        self._freecamConn = Util.Services.RunService.RenderStepped:Connect(function(dt)
+            if not self.cfg.freecam then return end
+            local spd = (self.cfg.freecamSpeed or 1.6) * (uis:IsKeyDown(Enum.KeyCode.LeftShift) and 110 or 45) * dt
+            local move = Vector3.new()
+            if uis:IsKeyDown(Enum.KeyCode.W) then move = move + self._freecamCF.LookVector end
+            if uis:IsKeyDown(Enum.KeyCode.S) then move = move - self._freecamCF.LookVector end
+            if uis:IsKeyDown(Enum.KeyCode.D) then move = move + self._freecamCF.RightVector end
+            if uis:IsKeyDown(Enum.KeyCode.A) then move = move - self._freecamCF.RightVector end
+            if uis:IsKeyDown(Enum.KeyCode.E) or uis:IsKeyDown(Enum.KeyCode.Space) then move = move + Vector3.new(0, 1, 0) end
+            if uis:IsKeyDown(Enum.KeyCode.Q) or uis:IsKeyDown(Enum.KeyCode.LeftControl) then move = move - Vector3.new(0, 1, 0) end
+            local delta = uis:GetMouseDelta()
+            local rot = CFrame.Angles(0, -delta.X * 0.004, 0) * CFrame.Angles(-delta.Y * 0.004, 0, 0)
+            self._freecamCF = (self._freecamCF + move * spd) * (uis:IsMouseButtonPressed(Enum.UserInputType.MouseButton2) and rot or CFrame.new())
+            cam.CFrame = self._freecamCF
+        end)
     end
 
     function Visuals:setItemRadar(enabled)
@@ -392,9 +533,11 @@ return function(Util)
                                     count = count + 1
                                     local pack = self._itemTags[obj]
                                     if not pack then
+                                        self._itemSeq = self._itemSeq + 1
+                                        local aid = getItemAssetId(obj)
                                         local bb = Instance.new("BillboardGui")
                                         bb.Name = "TempoHub_ItemTag"
-                                        bb.Size = UDim2.new(0, 150, 0, 24)
+                                        bb.Size = UDim2.new(0, 185, 0, 24)
                                         bb.StudsOffset = Vector3.new(0, 2.2, 0)
                                         bb.AlwaysOnTop = true
                                         bb.Adornee = adornee
@@ -417,11 +560,18 @@ return function(Util)
                                         hl.Adornee = obj
                                         hl.Parent = obj
 
-                                        pack = { gui = bb, lbl = lbl, hl = hl }
+                                        pack = { id = self._itemSeq, assetId = aid, gui = bb, lbl = lbl, hl = hl }
                                         self._itemTags[obj] = pack
+                                        if self.cfg.itemRareAlert and self._onRareItem then
+                                            pcall(self._onRareItem, obj.Name, pack.id, math.floor(dist))
+                                        end
                                     end
                                     if pack.lbl then
-                                        pack.lbl.Text = string.format("★ %s [%dm]", obj.Name, math.floor(dist))
+                                        local idTag = pack.assetId and ("#" .. tostring(pack.id) .. " | ID:" .. pack.assetId) or ("#" .. tostring(pack.id))
+                                        pack.lbl.Text = string.format("[%s] %s (%dm)", idTag, obj.Name, math.floor(dist))
+                                    end
+                                    if self.cfg.itemAutoCollect then
+                                        self:pullItemInstance(obj)
                                     end
                                 end
                             end
@@ -616,6 +766,7 @@ return function(Util)
         self._conns = {}
         for plr in pairs(self._espMap) do self:_removePlayer(plr) end
         self:clearItems()
+        self:setFreecam(false)
         for _, l in ipairs(self._hatLines) do removeDraw(l) end
         for _, l in ipairs(self._ringLines) do removeDraw(l) end
         self._hatLines = {}

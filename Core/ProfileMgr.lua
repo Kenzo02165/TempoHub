@@ -23,6 +23,7 @@ return function(Util)
             bgEffect = "Neve",
             radioSync = false,
             autoReinject = true,
+            autoCloudBackup = false,
             games = {}
         }
         for k, v in pairs(DEFAULT_KEYBINDS) do
@@ -63,6 +64,9 @@ return function(Util)
                     end
                     if dec.autoReinject ~= nil then
                         self.data.autoReinject = (dec.autoReinject == true)
+                    end
+                    if dec.autoCloudBackup ~= nil then
+                        self.data.autoCloudBackup = (dec.autoCloudBackup == true)
                     end
                     if type(dec.games) == "table" then
                         self.data.games = dec.games

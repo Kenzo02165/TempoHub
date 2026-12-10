@@ -1164,11 +1164,28 @@ return function(ctx)
                     UI.addToggle(subs["ESP"], "Modo Rainbow RGB", "Alterna suavemente todas as cores do ESP", false, function(v) visuals.cfg.rainbow = v end)
                     UI.addSlider(subs["ESP"], "Distancia Maxima", 100, 2500, 1200, 50, "m", function(v) visuals.cfg.maxDist = v end)
 
-                    -- Sub: Radar de Itens
-                    UI.addToggle(subs["Itens"], "Ativar Radar de Itens / Coletaveis", "Destaca moedas, frutas, baus, chaves, celulares e drops no mapa", false, function(v) visuals:setItemRadar(v) end)
-                    local itemFiltIn = UI.addInput(subs["Itens"], "Filtrar item especifico (ex: fruit, coin, key, chest) — vazio = todos...")
+                    -- Sub: Radar & Puxador de Itens Soltos (com #ID e AssetId, inclusive ocultos!)
+                    visuals._onRareItem = function(name, id, dist)
+                        playSfx("toast")
+                        notify("Item Detectado! [#" .. tostring(id) .. "]", name .. " encontrado a " .. tostring(dist) .. "m!", "warn")
+                    end
+                    UI.addToggle(subs["Itens"], "Ativar Radar de Itens (Mostra #ID e AssetId)", "Destaca moedas, frutas, baus, chaves, celulares e drops (ate ocultos)", false, function(v) visuals:setItemRadar(v) end)
+                    UI.addToggle(subs["Itens"], "Auto-Coletar Itens Soltos", "Puxa/coleta automaticamente os drops que batem com seu filtro", false, function(v) visuals.cfg.itemAutoCollect = v end)
+                    UI.addToggle(subs["Itens"], "Alerta Push de Item Novo", "Toca som e envia notificacao Push quando um item aparecer", false, function(v) visuals.cfg.itemRareAlert = v end)
+                    local itemFiltIn = UI.addInput(subs["Itens"], "Filtrar item (ex: fruit, coin, key, chest) — vazio = todos...")
                     itemFiltIn:GetPropertyChangedSignal("Text"):Connect(function() visuals.cfg.itemFilter = itemFiltIn.Text end)
-                    UI.addSlider(subs["Itens"], "Alcance do Radar de Itens", 100, 3000, 1500, 100, "m", function(v) visuals.cfg.itemMaxDist = v end)
+                    UI.addSlider(subs["Itens"], "Alcance do Radar / Puxador", 100, 3000, 1500, 100, "m", function(v) visuals.cfg.itemMaxDist = v end)
+
+                    UI.addSection(subs["Itens"], "Puxar Item por #ID, AssetId ou Nome")
+                    local pullQueryIn = UI.addInput(subs["Itens"], "Digite #ID (ex: #3), AssetId ou Nome do item no mapa...")
+                    UI.addActionCard(subs["Itens"], "Puxar Item para Mim / Inventario", "Localiza o item no mapa (mesmo oculto) e puxa/coleta para voce", "Puxar >", function()
+                        local okP, msgP = visuals:pullItemByQuery(pullQueryIn.Text)
+                        notify("Puxador de Itens", tostring(msgP), okP and "ok" or "warn")
+                    end)
+                    UI.addActionCard(subs["Itens"], "Puxar Todos os Itens Proximos", "Coleta todos os drops detectados dentro do alcance", "Puxar Tudo", function()
+                        local n = visuals:pullAllNearby()
+                        notify("Puxador de Itens", tostring(n) .. " itens puxados/coletados!", n > 0 and "ok" or "warn")
+                    end)
 
                     local itemListWrap = Instance.new("Frame")
                     itemListWrap.Size = UDim2.new(1, 0, 0, 0)
@@ -1180,14 +1197,18 @@ return function(ctx)
                     ilLay.Padding = UDim.new(0, 6)
                     ilLay.Parent = itemListWrap
 
-                    UI.addActionCard(subs["Itens"], "Listar Itens Encontrados Agora", "Mostra os itens detectados com botao de Teleporte direto", "Buscar >", function()
+                    UI.addActionCard(subs["Itens"], "Listar Itens no Mapa (com #ID e AssetId)", "Clique no item para puxar ou copie o ID dele", "Listar >", function()
                         for _, c in ipairs(itemListWrap:GetChildren()) do if c:IsA("TextButton") then c:Destroy() end end
                         local items = visuals:getNearbyItems()
-                        if #items == 0 then notify("Radar de Itens", "Nenhum item encontrado por perto (ative o radar acima).", "warn") return end
+                        if #items == 0 then notify("Radar de Itens", "Nenhum item encontrado (ative o radar acima).", "warn") return end
                         for i = 1, math.min(12, #items) do
                             local it = items[i]
-                            UI.addActionCard(itemListWrap, "★ " .. it.name, "Distancia: " .. tostring(it.dist) .. " metros", "TP >", function()
-                                universal:teleportTo(it.pos + Vector3.new(0, 3, 0))
+                            local idInfo = it.assetId and ("#" .. tostring(it.id) .. " • ID:" .. it.assetId) or ("#" .. tostring(it.id))
+                            UI.addActionCard(itemListWrap, "[" .. idInfo .. "] " .. it.name, "Distancia: " .. tostring(it.dist) .. "m — Clique para puxar", "Puxar >", function()
+                                pullQueryIn.Text = "#" .. tostring(it.id)
+                                local okP, msgP = visuals:pullItemInstance(it.inst)
+                                if not okP then universal:teleportTo(it.pos + Vector3.new(0, 3, 0)) end
+                                notify("Item " .. idInfo, tostring(msgP), okP and "ok" or "warn")
                             end)
                         end
                     end)
@@ -1213,6 +1234,11 @@ return function(ctx)
                     end
 
                     -- Sub: Camera & Mundo
+                    UI.addToggle(subs["Camera"], "Camera Livre (Freecam)", "Voe com a camera (WASD + Q/E + Botao Direito p/ girar)", false, function(v)
+                        visuals:setFreecam(v)
+                        notify("Freecam", v and "Ativado! Use WASD + Q/E + Botao Direito." or "Camera restaurada.", "ok")
+                    end)
+                    UI.addSlider(subs["Camera"], "Velocidade do Freecam", 0.5, 5.0, 1.6, 0.2, "x", function(v) visuals.cfg.freecamSpeed = v end)
                     UI.addToggle(subs["Camera"], "Travar FOV da Camera", "Mantem o campo de visao escolhido", false, function(v) visuals.cfg.lockFov = v end)
                     UI.addSlider(subs["Camera"], "Campo de Visao (FOV)", 70, 120, 70, 2, "°", function(v)
                         visuals.cfg.fov = v
@@ -1247,8 +1273,10 @@ return function(ctx)
                 end, { premium = true })
                 UI.addToggle(subs["Movimento"], "Pulo Infinito", "Pular no ar", false, function(v) universal.infJump = v end)
                 UI.addToggle(subs["Movimento"], "Noclip", "Atravessar paredes", false, function(v) universal.noclip = v end, { premium = true })
+                UI.addToggle(subs["Movimento"], "Interacao Instantanea (Sem segurar E)", "Abre baus, portas e alavancas instantaneamente", false, function(v) universal:setInstantInteract(v) end)
                 UI.addToggle(subs["Movimento"], "Anti-AFK", "Evita kick por inatividade", true, function(v) universal.antiAfk = v end)
                 UI.addActionCard(subs["Movimento"], "FPS Boost", "Reduz particulas e sombras pesadas", "Otimizar >", function() universal:applyFpsBoost() end)
+                UI.addActionCard(subs["Movimento"], "Modo Ultra-FPS (Anti-Lag Extremo)", "Remove texturas e reflexos para maximo desempenho", "Ultra-FPS >", function() universal:applyUltraFps() end)
 
                 -- Sub: Waypoints
                 local wpNameIn = UI.addInput(subs["Waypoints"], "Nome do Waypoint (ex: Boss, Farm, Base)...")
@@ -1827,6 +1855,9 @@ return function(ctx)
 
                 -- Sub: Nuvem & Backup
                 if CloudMod then
+                    UI.addToggle(cfgSubs["Nuvem"], "Auto-Backup na Nuvem ao Fechar", "Salva suas configs automaticamente quando voce fecha o menu", profiles.data.autoCloudBackup == true, function(v)
+                        profiles.data.autoCloudBackup = v profiles:save()
+                    end)
                     UI.addActionCard(cfgSubs["Nuvem"], "Backup na Nuvem: Salvar", "Salva suas configs na sua conta (Cloudflare D1)", "Salvar >", function()
                         task.spawn(function()
                             local okC, errC = CloudMod.saveCloudConfig(account, { profile = profiles.data, theme = auth.savedTheme, wallpaper = currentWallpaper })
@@ -1982,6 +2013,11 @@ return function(ctx)
             local keyConn
             local function fullCleanup()
                 hubAlive = false
+                if CloudMod and profiles.data.autoCloudBackup == true then
+                    pcall(function()
+                        CloudMod.saveCloudConfig(account, { profile = profiles.data, theme = auth.savedTheme, wallpaper = currentWallpaper })
+                    end)
+                end
                 if keyConn then keyConn:Disconnect() keyConn = nil end
                 if watermark then watermark.destroy() end
                 if miniPlayer then miniPlayer.destroy() end

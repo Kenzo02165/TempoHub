@@ -350,6 +350,47 @@ return function(Util, notify)
         end
     end
 
+    function Universal:setInstantInteract(enabled)
+        self.instantInteract = enabled
+        if self._promptConn then self._promptConn:Disconnect() self._promptConn = nil end
+        if not enabled then return end
+        local function patch(obj)
+            if obj:IsA("ProximityPrompt") then
+                pcall(function() obj.HoldDuration = 0 end)
+            end
+        end
+        for _, d in ipairs(workspace:GetDescendants()) do patch(d) end
+        self._promptConn = workspace.DescendantAdded:Connect(function(d)
+            if self.instantInteract then patch(d) end
+        end)
+        self.notify("Interacao Instantanea", "Segurar E zerado em baus, portas e NPCs!", "ok")
+    end
+
+    function Universal:applyUltraFps()
+        self:applyFpsBoost()
+        pcall(function()
+            local L = Util.Services.Lighting
+            if L then
+                L.GlobalShadows = false
+                L.FogEnd = 1000000
+                for _, e in ipairs(L:GetChildren()) do
+                    if e:IsA("PostEffect") or e:IsA("Atmosphere") or e:IsA("Clouds") then
+                        e.Enabled = false
+                    end
+                end
+            end
+            for _, d in ipairs(workspace:GetDescendants()) do
+                if d:IsA("BasePart") then
+                    d.Material = Enum.Material.SmoothPlastic
+                    d.Reflectance = 0
+                elseif d:IsA("Decal") or d:IsA("Texture") then
+                    d.Transparency = 1
+                end
+            end
+        end)
+        self.notify("Ultra-FPS", "Modo Anti-Lag Extremo aplicado!", "ok")
+    end
+
     function Universal:stopSpectate()
         local cam = workspace.CurrentCamera
         local lp = Util.Services.Players and Util.Services.Players.LocalPlayer
@@ -370,6 +411,7 @@ return function(Util, notify)
         self.autoKeyE = false
         self:setFly(false)
         self:setFullbright(false)
+        self:setInstantInteract(false)
         self:clearEsp()
         for _, c in ipairs(self.connections) do
             pcall(function() c:Disconnect() end)
