@@ -424,7 +424,12 @@ return function(ctx)
                 statusLbl.Text = "Validando licenca..."
                 submitB.Text = "Autenticando..."
                 task.spawn(function()
-                    local ok, res = (mode == "login") and auth:login(userIn.Text, passIn.Text, Detected) or auth:register(userIn.Text, passIn.Text, keyIn.Text, Detected)
+                    local ok, res
+                    if mode == "login" then
+                        ok, res = auth:login(userIn.Text, passIn.Text, Detected)
+                    else
+                        ok, res = auth:register(userIn.Text, passIn.Text, keyIn.Text, Detected)
+                    end
                     if ok then
                         alive = false
                         passIn.Text = ""
@@ -454,6 +459,7 @@ return function(ctx)
         -- ETAPA 2: LAUNCHER / PRE-INJECAO 95% -> BOTAO INJETAR (100%)
         -- =================================================================
         showLauncherStage = function(account)
+            account = account or { username = "Usuario", tier = "Standard", isOwner = false, isPremium = false }
             local alive = true
             local selectedScriptTab = Detected.isPiano and "Piano" or Detected.tabName
             local openPianoOnInject = Detected.isPiano
