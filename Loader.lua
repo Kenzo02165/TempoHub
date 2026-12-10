@@ -10,7 +10,7 @@ do
     end
 end
 
-local HUB_VERSION = "4.0"
+local HUB_VERSION = "4.1"
 local BASE_URL = "https://raw.githubusercontent.com/Kenzo02165/TempoHub/main/"
 local WORKER_CONFIG_URL = "https://tempohub-log.pvkis-pdc.workers.dev/config"
 

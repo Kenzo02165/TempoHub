@@ -353,7 +353,7 @@
         <a href="#simulador">Simulador</a>
         <a href="#partituras">Partituras</a>
         <a href="#jogos">Jogos</a>
-        <a href="#ranking">Ranking</a>
+        <a href="tema.html">Criar Tema</a>
         <a href="instalar.html">Instalar</a>
         <a href="admin.html">Admin</a>
       </div>
@@ -403,7 +403,7 @@
       </div>
       <div class="stat-card">
         <div class="stat-label">Jogos Suportados</div>
-        <div class="stat-val">19+ Módulos</div>
+        <div class="stat-val">23+ Módulos</div>
       </div>
     </div>
 
@@ -685,6 +685,29 @@
     </section>
 
     <!-- FAQ -->
+    <section id="sugerir">
+      <div class="changelog-box">
+        <div class="sec-head" style="margin-bottom:12px;">
+          <div>
+            <h2>💡 Sugerir Jogo ou Reportar Bug</h2>
+            <p>Sua mensagem cai direto no Discord da equipe TempoHub.</p>
+          </div>
+        </div>
+        <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-bottom:10px;">
+          <input id="sugAuthor" class="search-in" placeholder="Seu nick (opcional)" />
+          <select id="sugKind" class="search-in">
+            <option value="Sugestao de Jogo">Sugestão de Jogo</option>
+            <option value="Sugestao de Funcao">Sugestão de Função</option>
+            <option value="Report de Bug">Reportar Bug</option>
+          </select>
+        </div>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;">
+          <input id="sugMsg" class="search-in" placeholder="Escreva sua sugestão ou descreva o bug..." />
+          <button class="btn" id="sugBtn">Enviar ao Discord</button>
+        </div>
+      </div>
+    </section>
+
     <section id="faq">
       <div class="sec-head">
         <div>
@@ -1010,7 +1033,11 @@
       { name: '99 Nights in the Forest', cat: 'Terror', id: 79546208627805, desc: 'Visão Noturna (Fullbright), Anti-AFK e FPS Boost Floresta.' },
       { name: 'Dead Rails', cat: 'Sobrevivência', id: 116495829188952, desc: 'Fullbright Deserto/Noite, Anti-AFK Trem e FPS Boost.' },
       { name: 'Anime Vanguards', cat: 'Tower Defense', id: 16146832113, desc: 'Anti-AFK Waves, FPS Boost de Skills e Fullbright.' },
-      { name: 'Rivals', cat: 'Arena', id: 17625359962, desc: 'FPS Boost Competitivo, Fullbright Arena e Server Hop.' }
+      { name: 'Rivals', cat: 'Arena', id: 17625359962, desc: 'FPS Boost Competitivo, Fullbright Arena e Server Hop.' },
+      { name: 'Dress to Impress', cat: 'Roleplay', id: 15101393044, desc: 'Velocidade Passarela, Fullbright Estúdio, Anti-AFK e FPS Boost.' },
+      { name: 'The Strongest Battlegrounds', cat: 'Ação', id: 10449761463, desc: 'FPS Boost Competitivo, Fullbright Arena e Server Hop Vazio.' },
+      { name: 'Jujutsu Shenanigans', cat: 'Ação', id: 9391468976, desc: 'FPS Boost de Domínio, Fullbright Mapa e Server Hop.' },
+      { name: 'Flee the Facility', cat: 'Terror', id: 893973440, desc: 'ESP de Computadores/Portas, Fullbright e FPS Boost.' }
     ];
     let curCat = 'Todos';
     const cats = ['Todos', ...new Set(GAMES.map(g => g.cat))];
@@ -1226,6 +1253,7 @@
       { label: '🔥 Ativar Tema Crimson + Brasas', tag: 'Tema', fn: () => document.querySelector('[data-theme="crimson"]').click() },
       { label: '❄️ Ativar Tema Natal + Neve', tag: 'Tema', fn: () => document.querySelector('[data-theme="natal"]').click() },
       { label: '✨ Ativar Tema Obsidian Gold', tag: 'Tema', fn: () => document.querySelector('[data-theme="gold"]').click() },
+      { label: '🎨 Abrir Criador Visual de Tema', tag: 'Página', fn: () => location.href = 'tema.html' },
       { label: '🛡️ Abrir Painel do Dono (Admin)', tag: 'Página', fn: () => location.href = 'admin.html' },
       { label: '📘 Abrir Guia Como Instalar', tag: 'Página', fn: () => location.href = 'instalar.html' },
       { label: '💬 Entrar no Discord Oficial', tag: 'Link', fn: () => window.open('https://discord.gg/tfbJDjdHMt', '_blank') }
@@ -1248,6 +1276,31 @@
     window.addEventListener('keydown', e => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); openCmd(); }
       if (e.key === 'Escape') cmdOverlay.classList.remove('open');
+    });
+
+    // Sugestoes / Reportar Bug -> Worker -> Discord
+    document.getElementById('sugBtn').addEventListener('click', async () => {
+      const msg = document.getElementById('sugMsg').value.trim();
+      if (msg.length < 5) { showToast('Escreva pelo menos 5 caracteres!'); return; }
+      const btn = document.getElementById('sugBtn');
+      btn.textContent = 'Enviando...';
+      try {
+        const r = await fetch('https://tempohub-log.pvkis-pdc.workers.dev/suggest', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            author: document.getElementById('sugAuthor').value.trim() || 'Visitante',
+            kind: document.getElementById('sugKind').value,
+            message: msg
+          })
+        });
+        const d = await r.json();
+        showToast(d.ok ? 'Enviado para o Discord do TempoHub!' : (d.error || 'Erro ao enviar.'));
+        if (d.ok) document.getElementById('sugMsg').value = '';
+      } catch {
+        showToast('Falha de conexão com o servidor.');
+      }
+      btn.textContent = 'Enviar ao Discord';
     });
   </script>
 </body>

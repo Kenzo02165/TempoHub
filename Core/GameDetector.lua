@@ -135,6 +135,34 @@ return function(Util)
             placeId = 17625359962,
             category = "Arena",
             features = "FPS Boost Competitivo, Fullbright Arena e Server Hop"
+        },
+        {
+            id = "DRESS_TO_IMPRESS",
+            name = "Dress to Impress",
+            placeId = 15101393044,
+            category = "Roleplay",
+            features = "Velocidade Passarela, Fullbright Estudio, Anti-AFK e FPS Boost"
+        },
+        {
+            id = "STRONGEST_BG",
+            name = "The Strongest Battlegrounds",
+            placeId = 10449761463,
+            category = "Acao",
+            features = "FPS Boost Competitivo, Fullbright Arena e Server Hop Vazio"
+        },
+        {
+            id = "JUJUTSU_SHEN",
+            name = "Jujutsu Shenanigans",
+            placeId = 9391468976,
+            category = "Acao",
+            features = "FPS Boost de Dominio, Fullbright Mapa e Server Hop"
+        },
+        {
+            id = "FLEE_FACILITY",
+            name = "Flee the Facility",
+            placeId = 893973440,
+            category = "Terror",
+            features = "ESP de Computadores/Portas, Fullbright e FPS Boost"
         }
     }
 
@@ -282,6 +310,38 @@ return function(Util)
             badge = "Rivals • Arena",
             placeIds = { [17625359962] = true },
             gameIds = { [6035872082] = true }
+        },
+        {
+            id = "DRESS_TO_IMPRESS",
+            modulePath = "Games/DressToImpress.lua",
+            tabName = "Dress to Impress",
+            badge = "DTI • Passarela",
+            placeIds = { [15101393044] = true },
+            gameIds = { [5203828273] = true }
+        },
+        {
+            id = "STRONGEST_BG",
+            modulePath = "Games/StrongestBG.lua",
+            tabName = "Strongest BG",
+            badge = "TSB • Arena",
+            placeIds = { [10449761463] = true },
+            gameIds = { [3808081382] = true }
+        },
+        {
+            id = "JUJUTSU_SHEN",
+            modulePath = "Games/JujutsuShenanigans.lua",
+            tabName = "Jujutsu Shen.",
+            badge = "JJS • Combate",
+            placeIds = { [9391468976] = true },
+            gameIds = { [3508322461] = true }
+        },
+        {
+            id = "FLEE_FACILITY",
+            modulePath = "Games/FleeFacility.lua",
+            tabName = "Flee Facility",
+            badge = "FTF • Sobrevivencia",
+            placeIds = { [893973440] = true },
+            gameIds = { [372226183] = true }
         },
         {
             id = "PIANO_GAME",

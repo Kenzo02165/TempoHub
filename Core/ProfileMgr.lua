@@ -22,6 +22,7 @@ return function(Util)
             uiSfx = true,
             bgEffect = "Neve",
             radioSync = false,
+            autoReinject = true,
             games = {}
         }
         for k, v in pairs(DEFAULT_KEYBINDS) do
@@ -59,6 +60,9 @@ return function(Util)
                     end
                     if dec.radioSync ~= nil then
                         self.data.radioSync = (dec.radioSync == true)
+                    end
+                    if dec.autoReinject ~= nil then
+                        self.data.autoReinject = (dec.autoReinject == true)
                     end
                     if type(dec.games) == "table" then
                         self.data.games = dec.games

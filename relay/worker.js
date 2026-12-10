@@ -644,6 +644,21 @@ export default {
         return json({ bucketMs: 900_000, points: r.results || [] });
       }
 
+      if (request.method === "POST" && path === "/suggest") {
+        if (limited("sug:" + ip, 3, 3600_000)) return json({ ok: false, error: "Limite de sugestoes atingido. Tente mais tarde." }, 429);
+        const d = await request.json().catch(() => ({}));
+        const kind = clip(d.kind || "Sugestao", 24);
+        const author = clip(d.author || "Anonimo", 40);
+        const msg = clip(d.message, 400).trim();
+        if (msg.length < 5) return json({ ok: false, error: "Escreva pelo menos 5 caracteres." }, 400);
+        ctx.waitUntil(sendLog(env, "💡 " + kind + " (Site Oficial)", false, [
+          { name: "Enviado por", value: author },
+          { name: "Tipo", value: kind },
+          { name: "Mensagem", value: msg, inline: false },
+        ]));
+        return json({ ok: true, message: "Enviado para a equipe do TempoHub!" });
+      }
+
       // ---------- autenticacao
       if (request.method === "POST" && path === "/auth/login") return handleAuth(request, env, ctx, "login");
       if (request.method === "POST" && path === "/auth/register") return handleAuth(request, env, ctx, "register");
@@ -778,6 +793,20 @@ export default {
         if (!u) return json({ ok: false }, 401);
         if (d.kind === "song" && !limited("song:" + u.user, 3)) await bumpStat(env, u.user, "songs", 1);
         return json({ ok: true });
+      }
+
+      // ---------- Controle do Dono dentro do Roblox (usa o token HMAC do Dono)
+      if (request.method === "POST" && (path === "/owner/overview" || path === "/owner/action")) {
+        const d = await request.json().catch(() => ({}));
+        const u = await requireUser(env, d.auth);
+        if (!u || !u.isOwner) return json({ ok: false, error: "Acesso exclusivo do Dono." }, 403);
+        if (path === "/owner/overview") {
+          const cfg = await getConfig(env);
+          return json({ ok: true, maintenance: !!cfg.maintenance, announcement: cfg.announcement, radio: cfg.radio, online: await onlineList(env, 30) });
+        }
+        const msg = await applyAction(env, String(d.action || ""), d.opts || {});
+        if (msg === null) return json({ ok: false, error: "Acao desconhecida." }, 400);
+        return json({ ok: true, message: msg });
       }
 
       // ---------- Painel Admin Web (Authorization: Bearer ADMIN_PASSWORD)

@@ -672,6 +672,7 @@ return function(ctx)
             universal.jumpPower = gameProf.jumpPower or 50
             universal.flySpeed = gameProf.flySpeed or 60
             universal.autoClickCps = gameProf.autoClickCps or 18
+            universal.autoReinject = (profiles.data.autoReinject ~= false)
             local bgEffect = profiles.data.bgEffect or THEME.DefaultEffect or "Neve"
 
             if stats then
@@ -1063,7 +1064,8 @@ return function(ctx)
                 return b
             end
 
-            -- Criacao das 7 Abas Limpas + Piano + Admin
+            -- Criacao das Abas Limpas + Favoritos + Piano + Admin
+            local pageFav = createPage("Favoritos", "Acesso Rapido", "Ligue suas funcoes mais usadas em 1 clique")
             local pageGame = createPage(Detected.tabName, Detected.tabName, "Modulo dedicado para " .. Detected.gameName)
             local pageVisuals = createPage("Visuais", "Visuais & Radar", "ESP de alta precisao, Radar de Itens, Cosmeticos 3D e Camera")
             local pageUniversal = createPage("Universal", "Suite Universal", "Movimento, Waypoints salvos, Gravador de Macros e Servidor")
@@ -1075,6 +1077,7 @@ return function(ctx)
             local pageAdmin = account.isOwner and createPage("Admin", "Painel do Dono", "Controles administrativos exclusivos") or nil
 
             addSideCategory("JOGO")
+            addNav("Favoritos", Util.Icons.Crown, THEME.Warn)
             addNav(Detected.tabName, Util.Icons.Gamepad, THEME.Success)
             addNav("Visuais", Util.Icons.Crown, THEME.Accent)
             addNav("Universal", Util.Icons.Shield, nil)
@@ -1107,6 +1110,24 @@ return function(ctx)
                     end
                 end
             end)
+
+            -- 0. ABA FAVORITOS (ACESSO RAPIDO 1-CLIQUE)
+            do
+                if visuals then
+                    UI.addToggle(pageFav, "ESP Master (Box + Nome + Esqueleto)", "Ativa rapidamente o conjunto completo de ESP", false, function(v)
+                        visuals.cfg.enabled = v
+                        if v then visuals.cfg.box = true visuals.cfg.name = true visuals.cfg.skeleton = true end
+                    end)
+                    UI.addToggle(pageFav, "Chapeu Chines 3D (China Hat)", "Cone luminoso RGB girando acima da cabeca", false, function(v) visuals.cfg.chinaHat = v end)
+                    UI.addToggle(pageFav, "Radar de Itens / Coletaveis", "Destaca moedas, frutas, baus, chaves e drops", false, function(v) visuals:setItemRadar(v) end)
+                end
+                UI.addToggle(pageFav, "Auto Clicker Universal", "Cliques automaticos rapidos (" .. tostring(universal.autoClickCps) .. " CPS)", false, function(v) universal:setAutoClick(v) end)
+                UI.addToggle(pageFav, "Fly Livre [VIP]", "Voo pela camera (WASD + Space/Ctrl)", false, function(v) universal:setFly(v) end, { premium = true })
+                UI.addToggle(pageFav, "Auto-Reinject ao Trocar de Servidor", "Reabre o TempoHub sozinho no Portal / Server Hop", profiles.data.autoReinject ~= false, function(v)
+                    profiles.data.autoReinject = v universal.autoReinject = v profiles:save()
+                end)
+                UI.addActionCard(pageFav, "FPS Boost Instantaneo", "Reduz lag e particulas pesadas em 1 clique", "Otimizar >", function() universal:applyFpsBoost() end)
+            end
 
             -- 1. ABA JOGO DETECTADO
             do
@@ -1475,6 +1496,52 @@ return function(ctx)
                     elseif #SongLibrary.Songs > 0 then playSong(SongLibrary.Songs[1]) end
                 end)
                 UI.addActionCard(pSubs["Studio"], "Parar Piano (Stop)", "Interrompe a execucao imediatamente", "Stop", function() engine:stop() end)
+
+                -- Modo Treino no Piano (acende a proxima tecla e espera voce apertar!)
+                local trainActive = false
+                local trainConn = nil
+                UI.addToggle(pSubs["Studio"], "Modo Treino (Teclado Guia)", "Acende a proxima tecla no teclado visual e espera voce apertar", false, function(v)
+                    trainActive = v
+                    if trainConn then trainConn:Disconnect() trainConn = nil end
+                    if not v then return end
+                    local song = engine.currentSong or SongLibrary.Songs[1]
+                    if not song then notify("Modo Treino", "Escolha uma musica primeiro.", "warn") return end
+                    engine:stop()
+                    local evs = PianoMod.SheetParser.compileSong(song)
+                    if not evs or #evs == 0 then return end
+                    local idx = 1
+                    local targetKc = nil
+                    local function showNext()
+                        if idx > #evs then
+                            notify("Modo Treino", "Parabens! Voce concluiu " .. song.title .. "!", "ok")
+                            trainActive = false
+                            if trainConn then trainConn:Disconnect() trainConn = nil end
+                            return
+                        end
+                        local n = evs[idx].notes and evs[idx].notes[1]
+                        local ki = n and PianoMod.NoteMapper.midiToKeyInfo(n.midi + engine.transpose)
+                        if ki then
+                            targetKc = ki.keyCode
+                            local s = (ki.midi - 48) % 24
+                            for _, k in pairs(whiteKeys) do k.BackgroundColor3 = Color3.fromRGB(238, 241, 248) end
+                            for _, k in pairs(blackKeys) do k.BackgroundColor3 = Color3.fromRGB(20, 22, 30) end
+                            if whiteKeys[s] then whiteKeys[s].BackgroundColor3 = THEME.Success end
+                            if blackKeys[s] then blackKeys[s].BackgroundColor3 = THEME.Success end
+                        else
+                            idx = idx + 1
+                            showNext()
+                        end
+                    end
+                    showNext()
+                    notify("Modo Treino", "Treinando: " .. song.title .. " — aperte a tecla verde!", "ok")
+                    trainConn = Util.Services.UserInputService.InputBegan:Connect(function(inp, gp)
+                        if not trainActive or gp or inp.UserInputType ~= Enum.UserInputType.Keyboard then return end
+                        if targetKc and inp.KeyCode == targetKc then
+                            idx = idx + 1
+                            showNext()
+                        end
+                    end)
+                end)
                 UI.addSlider(pSubs["Studio"], "Velocidade", 0.4, 2.5, 1.0, 0.1, "x", function(v) engine.speed = v end)
                 UI.addSlider(pSubs["Studio"], "Transposicao", -12, 12, 0, 1, " st", function(v) engine.transpose = v end)
                 UI.addSlider(pSubs["Studio"], "Sustain", 30, 130, 92, 5, "%", function(v) engine.sustainScale = v / 100 end)
@@ -1780,29 +1847,118 @@ return function(ctx)
                     cfgBox.Text = code if setclipboard then pcall(setclipboard, code) end
                     notify("Config", "Codigo copiado!", "ok")
                 end)
-                UI.addActionCard(cfgSubs["Nuvem"], "Importar Codigo Local", "Aplica o codigo colado acima", "Importar >", function()
+                UI.addActionCard(cfgSubs["Nuvem"], "Importar Codigo Local", "Aplica o codigo colado acima (suporta temas criados no Site!)", "Importar >", function()
                     local okI, meta = profiles:importCode(cfgBox.Text)
                     if okI then
-                        if type(meta) == "table" and meta.wallpaper then currentWallpaper = meta.wallpaper refreshWallpaper() end
+                        if type(meta) == "table" then
+                            if meta.wallpaper then currentWallpaper = meta.wallpaper refreshWallpaper() end
+                            if type(meta.customTheme) == "table" then
+                                local ct = meta.customTheme
+                                local function toC3(arr) return (type(arr) == "table" and #arr == 3) and Color3.fromRGB(arr[1], arr[2], arr[3]) or nil end
+                                if toC3(ct.Bg) then THEME.Bg = toC3(ct.Bg) end
+                                if toC3(ct.Sidebar) then THEME.Sidebar = toC3(ct.Sidebar) end
+                                if toC3(ct.Card) then THEME.Card = toC3(ct.Card) end
+                                if toC3(ct.Border) then THEME.Border = toC3(ct.Border) end
+                                if toC3(ct.Accent) then THEME.Accent = toC3(ct.Accent) end
+                                if ct.glassDim then glassDim = tonumber(ct.glassDim) or glassDim end
+                                for _, fn in ipairs(themeHooks) do pcall(fn) end
+                            end
+                        end
                         notify("Config", "Restaurada com sucesso!", "ok")
                     else notify("Erro", tostring(meta), "err") end
                 end)
             end
 
-            -- 9. ABA ADMIN (EXCLUSIVA DO DONO)
+            -- 9. ABA ADMIN COMPLETA IN-GAME (EXCLUSIVA DO DONO — CONECTADA AO WORKER)
             if pageAdmin and account.isOwner then
-                UI.addToggle(pageAdmin, "Simular Modo Free (Preview)", "Testa bloqueios [VIP]", false, function(v) previewFreeMode = v end)
-                UI.addActionCard(pageAdmin, "Enviar Log de Teste ao Discord", "Testa a conexao segura com o Worker", "Testar >", function()
-                    task.spawn(function()
-                        local ok = auth:sendTelemetry("Teste Admin v4.0", account, Detected, "Disparado do painel Admin.")
-                        notify("Relay", ok and "Log enviado!" or "Verifique o Worker.", ok and "ok" or "err")
+                do
+                    local aSubs = UI.createSubTabs(pageAdmin, { "Controle", "Online", "Moderacao" })
+
+                    UI.addToggle(aSubs["Controle"], "Simular Modo Free (Preview)", "Testa bloqueios [VIP]", false, function(v) previewFreeMode = v end)
+                    local annIn = UI.addInput(aSubs["Controle"], "Texto do novo anuncio ao vivo...")
+                    UI.addActionCard(aSubs["Controle"], "Enviar Anuncio Global", "Exibe Toast ao vivo para todos os usuarios", "Enviar >", function()
+                        if not CloudMod or annIn.Text:gsub("%s+", "") == "" then return end
+                        task.spawn(function()
+                            local ok, dec, err = CloudMod.ownerAction(account, "anuncio", { texto = annIn.Text })
+                            annIn.Text = ""
+                            notify("Admin", ok and tostring(dec.message) or tostring(err), ok and "ok" or "err")
+                        end)
                     end)
-                end)
-                local jidIn = UI.addInput(pageAdmin, "Cole um JobId para entrar no servidor...")
-                UI.addActionCard(pageAdmin, "Entrar no Servidor (JobId)", "Teleporta para a instancia informada", "Entrar >", function()
-                    local j = jidIn.Text:gsub("%s+", "")
-                    if j ~= "" and Util.Services.TeleportService then pcall(function() Util.Services.TeleportService:TeleportToPlaceInstance(game.PlaceId, j, Util.Services.Players.LocalPlayer) end) end
-                end)
+                    local radT = UI.addInput(aSubs["Controle"], "Nome da musica na Radio...")
+                    local radS = UI.addInput(aSubs["Controle"], "Roblox Audio ID ou link .mp3...")
+                    UI.addActionCard(aSubs["Controle"], "Atualizar Radio TempoHub", "Toca a faixa para todos em Modo Radio", "Tocar >", function()
+                        if not CloudMod or radS.Text:gsub("%s+", "") == "" then return end
+                        task.spawn(function()
+                            local ok, dec, err = CloudMod.ownerAction(account, "radio", { titulo = radT.Text ~= "" and radT.Text or "Radio", fonte = radS.Text })
+                            notify("Radio", ok and tostring(dec.message) or tostring(err), ok and "ok" or "err")
+                        end)
+                    end)
+                    UI.addActionCard(aSubs["Controle"], "Pausar Hub (Manutencao ON)", "Trava acesso de usuarios comuns", "Pausar", function()
+                        task.spawn(function()
+                            local ok, dec, err = CloudMod.ownerAction(account, "manutencao", { ativo = true })
+                            notify("Admin", ok and tostring(dec.message) or tostring(err), ok and "warn" or "err")
+                        end)
+                    end)
+                    UI.addActionCard(aSubs["Controle"], "Liberar Hub (Manutencao OFF)", "Reativa o TempoHub para todos", "Liberar", function()
+                        task.spawn(function()
+                            local ok, dec, err = CloudMod.ownerAction(account, "manutencao", { ativo = false })
+                            notify("Admin", ok and tostring(dec.message) or tostring(err), ok and "ok" or "err")
+                        end)
+                    end)
+
+                    -- Sub: Online Agora
+                    local onWrap = Instance.new("Frame")
+                    onWrap.Size = UDim2.new(1, 0, 0, 0)
+                    onWrap.AutomaticSize = Enum.AutomaticSize.Y
+                    onWrap.BackgroundTransparency = 1
+                    onWrap.ZIndex = 7
+                    onWrap.Parent = aSubs["Online"]
+                    local onLay = Instance.new("UIListLayout")
+                    onLay.Padding = UDim.new(0, 6)
+                    onLay.Parent = onWrap
+
+                    UI.addActionCard(aSubs["Online"], "Atualizar Lista de Usuarios Online", "Busca quem esta com o TempoHub aberto agora", "Atualizar >", function()
+                        if not CloudMod then return end
+                        task.spawn(function()
+                            local ok, dec, err = CloudMod.ownerOverview(account)
+                            for _, c in ipairs(onWrap:GetChildren()) do if c:IsA("TextButton") then c:Destroy() end end
+                            if not ok or not dec then notify("Admin", tostring(err or "Erro"), "err") return end
+                            local list = dec.online or {}
+                            if #list == 0 then notify("Online", "0 usuarios ativos nos ultimos 5 min.", "ok") return end
+                            for _, s in ipairs(list) do
+                                UI.addActionCard(onWrap, tostring(s.hub_user) .. " (" .. tostring(s.roblox) .. ")", tostring(s.game) .. " • " .. tostring(s.executor), "v" .. tostring(s.version or "?"), function() end)
+                            end
+                        end)
+                    end)
+
+                    -- Sub: Moderacao & JobId
+                    local modTarget = UI.addInput(aSubs["Moderacao"], "Usuario KeyAuth ou HWID para banir/mutar...")
+                    UI.addActionCard(aSubs["Moderacao"], "Banir Usuario / HWID", "Adiciona a Blacklist global imediatamente", "Banir", function()
+                        if not CloudMod or modTarget.Text:gsub("%s+", "") == "" then return end
+                        task.spawn(function()
+                            local ok, dec, err = CloudMod.ownerAction(account, "banir", { alvo = modTarget.Text })
+                            notify("Moderacao", ok and tostring(dec.message) or tostring(err), ok and "warn" or "err")
+                        end)
+                    end)
+                    UI.addActionCard(aSubs["Moderacao"], "Desbanir Usuario / HWID", "Remove da Blacklist", "Desbanir", function()
+                        if not CloudMod or modTarget.Text:gsub("%s+", "") == "" then return end
+                        task.spawn(function()
+                            local ok, dec, err = CloudMod.ownerAction(account, "desbanir", { alvo = modTarget.Text })
+                            notify("Moderacao", ok and tostring(dec.message) or tostring(err), ok and "ok" or "err")
+                        end)
+                    end)
+                    UI.addActionCard(aSubs["Moderacao"], "Limpar Chat Privado", "Apaga todas as mensagens do Chat TempoHub", "Limpar", function()
+                        task.spawn(function()
+                            local ok, dec, err = CloudMod.ownerAction(account, "limparchat", {})
+                            notify("Chat", ok and tostring(dec.message) or tostring(err), ok and "ok" or "err")
+                        end)
+                    end)
+                    local jidIn = UI.addInput(aSubs["Moderacao"], "Cole um JobId para entrar no servidor...")
+                    UI.addActionCard(aSubs["Moderacao"], "Entrar no Servidor (JobId)", "Teleporta para a instancia informada", "Entrar >", function()
+                        local j = jidIn.Text:gsub("%s+", "")
+                        if j ~= "" and Util.Services.TeleportService then pcall(function() Util.Services.TeleportService:TeleportToPlaceInstance(game.PlaceId, j, Util.Services.Players.LocalPlayer) end) end
+                    end)
+                end
             end
 
             -- Controles da Janela com Animacoes Fluidas

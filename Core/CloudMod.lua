@@ -89,5 +89,14 @@ return function(Util)
         return decode(raw)
     end
 
+    -- Controle do Dono dentro do Roblox (usa o token assinado da sessao)
+    function CloudMod.ownerOverview(account)
+        return postJson("/owner/overview", account, {})
+    end
+
+    function CloudMod.ownerAction(account, action, opts)
+        return postJson("/owner/action", account, { action = action, opts = opts or {} })
+    end
+
     return CloudMod
 end

@@ -284,9 +284,18 @@ return function(Util, notify)
         end
     end
 
+    function Universal:queueAutoReinject()
+        if not self.autoReinject then return end
+        local qFn = queue_on_teleport or (syn and syn.queue_on_teleport) or (fluxus and fluxus.queue_on_teleport)
+        if qFn then
+            pcall(qFn, 'loadstring(game:HttpGet("https://raw.githubusercontent.com/Kenzo02165/TempoHub/main/Loader.lua"))()')
+        end
+    end
+
     function Universal:joinPlace(placeId, name)
         local lp = Util.Services.Players and Util.Services.Players.LocalPlayer
         if not Util.Services.TeleportService or not lp then return end
+        self:queueAutoReinject()
         self.notify("Portal", "Conectando em " .. tostring(name or placeId) .. "...", "ok")
         task.spawn(function()
             local ok, err = pcall(function()
@@ -301,6 +310,7 @@ return function(Util, notify)
     function Universal:rejoin()
         local lp = Util.Services.Players and Util.Services.Players.LocalPlayer
         if Util.Services.TeleportService and lp then
+            self:queueAutoReinject()
             pcall(function()
                 Util.Services.TeleportService:TeleportToPlaceInstance(game.PlaceId, game.JobId, lp)
             end)
@@ -309,6 +319,7 @@ return function(Util, notify)
 
     function Universal:serverHop(mode)
         local order = (mode == "full") and "Desc" or "Asc"
+        self:queueAutoReinject()
         self.notify("Server Hop", (mode == "full") and "Buscando servidor cheio..." or "Buscando servidor vazio...", "ok")
         task.spawn(function()
             pcall(function()
