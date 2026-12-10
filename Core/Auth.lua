@@ -478,5 +478,50 @@ return function(Util, BASE_URL)
         return true, "OK"
     end
 
+    function Auth:sendHeartbeat(account, detected, versionStr)
+        local reqFn = getHttpRequester()
+        if not reqFn then return false end
+        local lp = Util.Services.Players and Util.Services.Players.LocalPlayer
+        local ok = pcall(reqFn, {
+            Url = RELAY_URL .. "/heartbeat",
+            Method = "POST",
+            Headers = { ["Content-Type"] = "application/json" },
+            Body = Util.Services.HttpService:JSONEncode({
+                token = RELAY_TOKEN,
+                hubUser = (account and account.username) or "?",
+                roblox = lp and lp.Name or "?",
+                game = (detected and detected.gameName) or "Roblox",
+                executor = Util.getExecutorName(),
+                hwid = Util.getHwid(),
+                version = tostring(versionStr or "3.2")
+            })
+        })
+        return ok
+    end
+
+    function Auth:checkRemoteBan(remoteConfig, account)
+        if account and account.isOwner then return false, nil end
+        if type(remoteConfig) ~= "table" or type(remoteConfig.banned) ~= "table" then
+            return false, nil
+        end
+        local lp = Util.Services.Players and Util.Services.Players.LocalPlayer
+        local checks = {
+            Util.getHwid():lower(),
+            lp and lp.Name:lower() or "",
+            (account and account.username and account.username:lower()) or ""
+        }
+        for _, entry in ipairs(remoteConfig.banned) do
+            if type(entry) == "table" and entry.target then
+                local t = tostring(entry.target):lower()
+                for _, c in ipairs(checks) do
+                    if c ~= "" and c == t then
+                        return true, tostring(entry.reason or "Acesso bloqueado pelo administrador.")
+                    end
+                end
+            end
+        end
+        return false, nil
+    end
+
     return Auth
 end

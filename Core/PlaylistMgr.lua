@@ -13,6 +13,7 @@ return function(Util, SongLibrary)
             { name = "Madrugada Melancolica", songs = { "Melancólicas::River Flows in You", "Melancólicas::Nuvole Bianche", "Melancólicas::Married Life (Up)", "Melancólicas::Minecraft - Sweden" } }
         }
         self.customSongs = {}
+        self.history = {}
         self.queue = {}
         self.activePlaylistIndex = nil
         self.activePlaylistCursor = 0
@@ -25,7 +26,8 @@ return function(Util, SongLibrary)
         pcall(function()
             writefile(SAVE_FILE, Util.Services.HttpService:JSONEncode({
                 playlists = self.playlists,
-                customSongs = self.customSongs
+                customSongs = self.customSongs,
+                history = self.history
             }))
         end)
     end
@@ -39,6 +41,9 @@ return function(Util, SongLibrary)
                     if type(data.playlists) == "table" and #data.playlists > 0 then
                         self.playlists = data.playlists
                     end
+                    if type(data.history) == "table" then
+                        self.history = data.history
+                    end
                     if type(data.customSongs) == "table" then
                         self.customSongs = data.customSongs
                         for _, cs in ipairs(self.customSongs) do
@@ -48,6 +53,24 @@ return function(Util, SongLibrary)
                 end
             end
         end)
+    end
+
+    function PlaylistMgr:recordHistory(songId)
+        if not songId then return end
+        for i = #self.history, 1, -1 do
+            if self.history[i] == songId then table.remove(self.history, i) end
+        end
+        table.insert(self.history, 1, songId)
+        while #self.history > 15 do table.remove(self.history) end
+        self:save()
+    end
+
+    function PlaylistMgr:toggleFavorite(songId)
+        return self:toggleSongInPlaylist(1, songId)
+    end
+
+    function PlaylistMgr:isFavorite(songId)
+        return self:isSongInPlaylist(1, songId)
     end
 
     function PlaylistMgr:findSongById(id)

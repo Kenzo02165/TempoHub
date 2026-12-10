@@ -1,4 +1,5 @@
 return function(ctx)
+    local HubVersion = ctx.Version or "3.2"
     local Util = ctx.Util
     local BaseUrl = ctx.BaseUrl
     local Themes = ctx.Themes
@@ -12,6 +13,8 @@ return function(ctx)
     local MusicMod = ctx.MusicMod
     local UniversalMod = ctx.UniversalMod
     local WatermarkMod = ctx.WatermarkMod
+    local ToastMod = ctx.ToastMod
+    local MiniPlayerMod = ctx.MiniPlayerMod
     local RemoteConfig = ctx.RemoteConfig or {}
     local FetchConfig = ctx.FetchConfig
     local ImportFn = ctx.ImportFn
@@ -167,76 +170,11 @@ return function(ctx)
         local snowEnabled = (THEME.Snow == true)
 
         -- Toasts
-        local toastHolder = Instance.new("Frame")
-        toastHolder.Size = UDim2.new(0, 290, 0, 240)
-        toastHolder.Position = UDim2.new(1, -304, 1, -254)
-        toastHolder.BackgroundTransparency = 1
-        toastHolder.ZIndex = 70
-        toastHolder.Parent = screenGui
-        local toastLay = Instance.new("UIListLayout")
-        toastLay.VerticalAlignment = Enum.VerticalAlignment.Bottom
-        toastLay.Padding = UDim.new(0, 6)
-        toastLay.Parent = toastHolder
-
+        local toastMgr = ToastMod and ToastMod.create(screenGui, THEME) or nil
         local function notify(title, msg, kind)
-            local col = THEME.Accent
-            if kind == "ok" then col = THEME.Success
-            elseif kind == "warn" then col = THEME.Warn
-            elseif kind == "err" then col = THEME.Danger end
-
-            local card = Instance.new("Frame")
-            card.Size = UDim2.new(1, 0, 0, 48)
-            card.BackgroundColor3 = THEME.Bg
-            card.BackgroundTransparency = 0.08
-            card.ClipsDescendants = true
-            card.ZIndex = 71
-            card.Parent = toastHolder
-            Util.corner(card, 6)
-            Util.stroke(card, THEME.Border, 1.2)
-
-            local strip = Instance.new("Frame")
-            strip.Size = UDim2.new(0, 3, 1, -12)
-            strip.Position = UDim2.new(0, 7, 0, 6)
-            strip.BackgroundColor3 = col
-            strip.BorderSizePixel = 0
-            strip.ZIndex = 72
-            strip.Parent = card
-            Util.corner(strip, 2)
-
-            local tL = Instance.new("TextLabel")
-            tL.Size = UDim2.new(1, -24, 0, 16)
-            tL.Position = UDim2.new(0, 18, 0, 6)
-            tL.BackgroundTransparency = 1
-            tL.Text = title
-            tL.Font = Enum.Font.GothamBold
-            tL.TextSize = 11
-            tL.TextColor3 = THEME.Text
-            tL.TextXAlignment = Enum.TextXAlignment.Left
-            tL.ZIndex = 72
-            tL.Parent = card
-
-            local mL = Instance.new("TextLabel")
-            mL.Size = UDim2.new(1, -24, 0, 16)
-            mL.Position = UDim2.new(0, 18, 0, 24)
-            mL.BackgroundTransparency = 1
-            mL.Text = msg
-            mL.Font = Enum.Font.Gotham
-            mL.TextSize = 10
-            mL.TextColor3 = THEME.SubText
-            mL.TextXAlignment = Enum.TextXAlignment.Left
-            mL.TextTruncate = Enum.TextTruncate.AtEnd
-            mL.ZIndex = 72
-            mL.Parent = card
-
-            card.Position = UDim2.new(0, 310, 0, 0)
-            Util.tween(card, 0.22, { Position = UDim2.new(0, 0, 0, 0) })
-            task.delay(3.0, function()
-                if card and card.Parent then
-                    local tw = Util.tween(card, 0.2, { BackgroundTransparency = 1, Size = UDim2.new(1, 0, 0, 0) })
-                    if tw then tw.Completed:Wait() end
-                    if card and card.Parent then card:Destroy() end
-                end
-            end)
+            if toastMgr then
+                toastMgr.show(title, msg, kind, 3.6)
+            end
         end
 
         local showLauncherStage -- Stage 2
@@ -472,6 +410,23 @@ return function(ctx)
                             statusLbl.TextColor3 = THEME.Warn
                             statusLbl.Text = tostring(RemoteConfig.maintenanceMessage or "Hub em manutencao para atualizacao.")
                             return
+                        end
+                        local isBanned, banReason = auth:checkRemoteBan(RemoteConfig, res)
+                        if isBanned then
+                            busy = false
+                            submitB.Text = (mode == "login") and "Avancar para o Launcher" or "Registrar e Abrir Launcher"
+                            statusLbl.TextColor3 = THEME.Danger
+                            statusLbl.Text = "Bloqueado: " .. tostring(banReason)
+                            return
+                        end
+                        if type(RemoteConfig.minVersion) == "string" and RemoteConfig.minVersion ~= "" and not res.isOwner then
+                            if tonumber(HubVersion) and tonumber(RemoteConfig.minVersion) and tonumber(HubVersion) < tonumber(RemoteConfig.minVersion) then
+                                busy = false
+                                submitB.Text = (mode == "login") and "Avancar para o Launcher" or "Registrar e Abrir Launcher"
+                                statusLbl.TextColor3 = THEME.Warn
+                                statusLbl.Text = tostring(RemoteConfig.updateMessage or ("Atualize para v" .. RemoteConfig.minVersion))
+                                return
+                            end
                         end
                         alive = false
                         passIn.Text = ""
@@ -867,8 +822,13 @@ return function(ctx)
             local pianoVisible = forcePiano or Detected.isPiano
             local previewFreeMode = false
 
-            local watermark = WatermarkMod.create(screenGui, THEME, account, universal, function() return hubAlive end)
+            local watermark = WatermarkMod.create(screenGui, THEME, account, universal, function() return hubAlive end, function() return profiles.data.streamerMode == true end)
             watermark.setVisible(profiles.data.watermark ~= false)
+
+            local miniPlayer = MiniPlayerMod and MiniPlayerMod.create(screenGui, THEME, music) or nil
+            if miniPlayer then
+                miniPlayer.setVisible(profiles.data.miniPlayer ~= false)
+            end
 
             local function hasPremium()
                 if previewFreeMode then return false end
@@ -918,17 +878,37 @@ return function(ctx)
             topLine.Parent = topbar
 
             local titleLbl = Instance.new("TextLabel")
-            titleLbl.Size = UDim2.new(1, -150, 1, 0)
+            titleLbl.Size = UDim2.new(1, -320, 1, 0)
             titleLbl.Position = UDim2.new(0, 14, 0, 0)
             titleLbl.BackgroundTransparency = 1
             titleLbl.RichText = true
-            titleLbl.Text = string.format("VELYCH // TEMPOHUB  <font color='#9BA2B4'>•  %s</font>", Detected.gameName)
+            titleLbl.Text = string.format("VELYCH // TEMPOHUB v%s  <font color='#9BA2B4'>•  %s</font>", HubVersion, Detected.gameName)
             titleLbl.Font = Enum.Font.GothamBold
             titleLbl.TextSize = 12
             titleLbl.TextColor3 = THEME.Text
             titleLbl.TextXAlignment = Enum.TextXAlignment.Left
+            titleLbl.TextTruncate = Enum.TextTruncate.AtEnd
             titleLbl.ZIndex = 7
             titleLbl.Parent = topbar
+
+            -- Busca Rapida no Topbar
+            local quickSearch = Instance.new("TextBox")
+            quickSearch.Size = UDim2.new(0, 170, 0, 24)
+            quickSearch.Position = UDim2.new(1, -284, 0.5, -12)
+            quickSearch.BackgroundColor3 = THEME.Input
+            quickSearch.BackgroundTransparency = 0.2
+            quickSearch.PlaceholderText = "Buscar aba..."
+            quickSearch.Text = ""
+            quickSearch.Font = Enum.Font.Gotham
+            quickSearch.TextSize = 10
+            quickSearch.TextColor3 = THEME.Text
+            quickSearch.PlaceholderColor3 = THEME.SubText
+            quickSearch.ClearTextOnFocus = false
+            quickSearch.ZIndex = 8
+            quickSearch.Parent = topbar
+            Util.corner(quickSearch, 6)
+            Util.stroke(quickSearch, THEME.Border, 1)
+            Util.pad(quickSearch, 0, 8, 0, 8)
 
             local function makeWinBtn(txt, rightOff, isClose)
                 local b = Instance.new("TextButton")
@@ -1610,6 +1590,32 @@ return function(ctx)
                 addNav("Admin", Util.Icons.Crown, THEME.Warn, false)
             end
 
+            -- Filtro da Busca Rapida no Topbar
+            quickSearch:GetPropertyChangedSignal("Text"):Connect(function()
+                local q = quickSearch.Text:lower():gsub("^%s+", ""):gsub("%s+$", "")
+                for tabName, nav in pairs(navButtons) do
+                    local isP = (pianoTabs[tabName] ~= nil)
+                    if q == "" then
+                        nav.frame.Visible = (not isP) or pianoVisible
+                    else
+                        nav.frame.Visible = (tabName:lower():find(q, 1, true) ~= nil) and ((not isP) or pianoVisible)
+                    end
+                end
+            end)
+            quickSearch.FocusLost:Connect(function(enterPressed)
+                if enterPressed then
+                    local q = quickSearch.Text:lower():gsub("^%s+", ""):gsub("%s+$", "")
+                    if q ~= "" then
+                        for tabName, nav in pairs(navButtons) do
+                            if nav.frame.Visible and tabName:lower():find(q, 1, true) then
+                                switchTab(tabName)
+                                break
+                            end
+                        end
+                    end
+                end
+            end)
+
             -- ABA JOGO DETECTADO
             do
                 if Detected.modulePath then
@@ -1783,7 +1789,7 @@ return function(ctx)
                 end
             end
 
-            -- ABA MUSICA (PLAYER DE AUDIO EM SEGUNDO PLANO ENQUANTO USA O SCRIPT)
+            -- ABA MUSICA (CATALOGO ROBLOX POR CATEGORIA + BUSCA ONLINE AUDIUS MP3 + SPOTIFY/SOUNDCLOUD)
             do
                 local playingLbl = Instance.new("TextLabel")
                 playingLbl.Size = UDim2.new(1, 0, 0, 22)
@@ -1798,10 +1804,11 @@ return function(ctx)
 
                 music.onChanged = function(track, isPlay)
                     if track then
-                        playingLbl.Text = (isPlay and "▶ Tocando: " or "⏸ Pausada: ") .. track.title .. " [" .. track.kind .. "]"
+                        playingLbl.Text = (isPlay and "▶ Tocando: " or "⏸ Pausada: ") .. track.title .. " [" .. (track.kind or "Audio") .. "]"
                     else
                         playingLbl.Text = "Parado"
                     end
+                    if miniPlayer then miniPlayer.update(track, isPlay) end
                 end
 
                 local ctrlRow = Instance.new("Frame")
@@ -1838,37 +1845,77 @@ return function(ctx)
                 UIBuilder.addSlider(pageMusic, "Volume da Musica", 0, 100, 55, 5, "%", function(v) music:setVolume(v / 100) end)
                 UIBuilder.addToggle(pageMusic, "Repetir Faixa (Loop)", "Desligado = avanca para a proxima musica automaticamente", true, function(v) music:setLoop(v) end)
 
-                local mTitle = Instance.new("TextBox")
-                mTitle.Size = UDim2.new(1, 0, 0, 32)
-                mTitle.BackgroundColor3 = THEME.Input
-                mTitle.BackgroundTransparency = 0.16
-                mTitle.PlaceholderText = "Nome da musica..."
-                mTitle.Text = ""
-                mTitle.Font = Enum.Font.Gotham
-                mTitle.TextSize = 11
-                mTitle.TextColor3 = THEME.Text
-                mTitle.PlaceholderColor3 = THEME.SubText
-                mTitle.ZIndex = 7
-                mTitle.Parent = pageMusic
-                Util.corner(mTitle, 6)
-                Util.stroke(mTitle, THEME.Border, 1)
-                Util.pad(mTitle, 0, 10, 0, 10)
+                -- Busca Online Real (Audius API aberta, toca MP3 completo!)
+                local audiusIn = Instance.new("TextBox")
+                audiusIn.Size = UDim2.new(1, 0, 0, 32)
+                audiusIn.BackgroundColor3 = THEME.Input
+                audiusIn.BackgroundTransparency = 0.16
+                audiusIn.PlaceholderText = "Buscar musica online (Audius MP3 completo - ex: phonk, lofi, anime)..."
+                audiusIn.Text = ""
+                audiusIn.Font = Enum.Font.Gotham
+                audiusIn.TextSize = 11
+                audiusIn.TextColor3 = THEME.Text
+                audiusIn.PlaceholderColor3 = THEME.SubText
+                audiusIn.ZIndex = 7
+                audiusIn.Parent = pageMusic
+                Util.corner(audiusIn, 6)
+                Util.stroke(audiusIn, THEME.Border, 1)
+                Util.pad(audiusIn, 0, 10, 0, 10)
 
-                local mSrc = Instance.new("TextBox")
-                mSrc.Size = UDim2.new(1, 0, 0, 32)
-                mSrc.BackgroundColor3 = THEME.Input
-                mSrc.BackgroundTransparency = 0.16
-                mSrc.PlaceholderText = "Roblox Audio ID (ex: 1848354536) ou link direto .mp3/.ogg..."
-                mSrc.Text = ""
-                mSrc.Font = Enum.Font.Gotham
-                mSrc.TextSize = 11
-                mSrc.TextColor3 = THEME.Text
-                mSrc.PlaceholderColor3 = THEME.SubText
-                mSrc.ZIndex = 7
-                mSrc.Parent = pageMusic
-                Util.corner(mSrc, 6)
-                Util.stroke(mSrc, THEME.Border, 1)
-                Util.pad(mSrc, 0, 10, 0, 10)
+                local onlineWrap = Instance.new("Frame")
+                onlineWrap.Size = UDim2.new(1, 0, 0, 0)
+                onlineWrap.AutomaticSize = Enum.AutomaticSize.Y
+                onlineWrap.BackgroundTransparency = 1
+                onlineWrap.ZIndex = 7
+                onlineWrap.Parent = pageMusic
+                local oLay = Instance.new("UIListLayout")
+                oLay.Padding = UDim.new(0, 5)
+                oLay.Parent = onlineWrap
+
+                local function runOnlineSearch(queryStr)
+                    for _, c in ipairs(onlineWrap:GetChildren()) do
+                        if c:IsA("TextButton") then c:Destroy() end
+                    end
+                    notify("Busca Online", "Procurando '" .. queryStr .. "' no Audius...", "ok")
+                    task.spawn(function()
+                        local results, err = music:searchAudius(queryStr)
+                        if err or #results == 0 then
+                            notify("Busca Online", tostring(err or "Nenhuma faixa encontrada."), "warn")
+                            return
+                        end
+                        for _, tr in ipairs(results) do
+                            UIBuilder.addActionCard(onlineWrap, tr.title, tr.artist .. " • Audius MP3", "Tocar >", function()
+                                notify("Baixando MP3", "Carregando " .. tr.title .. "...", "ok")
+                                task.spawn(function()
+                                    local okP, pErr = music:playTrackObject(tr)
+                                    if not okP then notify("Musica", tostring(pErr), "err") end
+                                end)
+                            end)
+                        end
+                    end)
+                end
+
+                UIBuilder.addActionCard(pageMusic, "Pesquisar Musica Online (MP3 Completo)", "Busca no catalogo aberto Audius sem precisar de ID do Roblox", "Buscar >", function()
+                    if audiusIn.Text:gsub("%s+", "") ~= "" then
+                        runOnlineSearch(audiusIn.Text)
+                    end
+                end)
+
+                -- Filtro de Categorias do Catalogo Pronto (Sem precisar de ID!)
+                local selectedCat = "Todas"
+                local catBar = Instance.new("ScrollingFrame")
+                catBar.Size = UDim2.new(1, 0, 0, 30)
+                catBar.BackgroundTransparency = 1
+                catBar.BorderSizePixel = 0
+                catBar.ScrollBarThickness = 2
+                catBar.AutomaticCanvasSize = Enum.AutomaticSize.X
+                catBar.CanvasSize = UDim2.new(0, 0, 0, 0)
+                catBar.ZIndex = 7
+                catBar.Parent = pageMusic
+                local catLay = Instance.new("UIListLayout")
+                catLay.FillDirection = Enum.FillDirection.Horizontal
+                catLay.Padding = UDim.new(0, 6)
+                catLay.Parent = catBar
 
                 local tracksWrap = Instance.new("Frame")
                 tracksWrap.Size = UDim2.new(1, 0, 0, 0)
@@ -1885,23 +1932,81 @@ return function(ctx)
                         if c:IsA("TextButton") then c:Destroy() end
                     end
                     for idx, tr in ipairs(music.tracks) do
-                        UIBuilder.addActionCard(tracksWrap, tr.title, "Fonte: " .. tr.kind .. " • " .. tostring(tr.source), "Tocar >", function()
-                            local ok, err = music:playIndex(idx)
-                            if not ok then notify("Musica", tostring(err), "err") end
-                        end)
+                        local cat = tr.category or "Online / Custom"
+                        if selectedCat == "Todas" or cat == selectedCat then
+                            UIBuilder.addActionCard(tracksWrap, tr.title, (tr.artist or tr.kind) .. " • " .. cat, "Tocar >", function()
+                                local ok, err = music:playIndex(idx)
+                                if not ok then notify("Musica", tostring(err), "err") end
+                            end)
+                        end
                     end
                 end
 
-                UIBuilder.addActionCard(pageMusic, "Adicionar e Tocar Faixa", "Suporta Roblox Audio ID e links diretos .mp3/.ogg (Spotify usa DRM)", "+ Add >", function()
+                for _, catName in ipairs(MusicMod.Categories or { "Todas" }) do
+                    local cb = Instance.new("TextButton")
+                    cb.Size = UDim2.new(0, 96, 0, 26)
+                    cb.BackgroundColor3 = THEME.Card
+                    cb.BackgroundTransparency = 0.25
+                    cb.Text = catName
+                    cb.Font = Enum.Font.GothamSemibold
+                    cb.TextSize = 10
+                    cb.TextColor3 = THEME.Text
+                    cb.ZIndex = 8
+                    cb.Parent = catBar
+                    Util.corner(cb, 6)
+                    Util.stroke(cb, THEME.Border, 1)
+                    cb.MouseButton1Click:Connect(function()
+                        selectedCat = catName
+                        renderTracks()
+                    end)
+                end
+
+                local mTitle = Instance.new("TextBox")
+                mTitle.Size = UDim2.new(1, 0, 0, 32)
+                mTitle.BackgroundColor3 = THEME.Input
+                mTitle.BackgroundTransparency = 0.16
+                mTitle.PlaceholderText = "Nome da faixa personalizada (opcional)..."
+                mTitle.Text = ""
+                mTitle.Font = Enum.Font.Gotham
+                mTitle.TextSize = 11
+                mTitle.TextColor3 = THEME.Text
+                mTitle.PlaceholderColor3 = THEME.SubText
+                mTitle.ZIndex = 7
+                mTitle.Parent = pageMusic
+                Util.corner(mTitle, 6)
+                Util.stroke(mTitle, THEME.Border, 1)
+                Util.pad(mTitle, 0, 10, 0, 10)
+
+                local mSrc = Instance.new("TextBox")
+                mSrc.Size = UDim2.new(1, 0, 0, 32)
+                mSrc.BackgroundColor3 = THEME.Input
+                mSrc.BackgroundTransparency = 0.16
+                mSrc.PlaceholderText = "Roblox Audio ID, link .mp3/.ogg, ou cole link Spotify/SoundCloud..."
+                mSrc.Text = ""
+                mSrc.Font = Enum.Font.Gotham
+                mSrc.TextSize = 11
+                mSrc.TextColor3 = THEME.Text
+                mSrc.PlaceholderColor3 = THEME.SubText
+                mSrc.ZIndex = 7
+                mSrc.Parent = pageMusic
+                Util.corner(mSrc, 6)
+                Util.stroke(mSrc, THEME.Border, 1)
+                Util.pad(mSrc, 0, 10, 0, 10)
+
+                UIBuilder.addActionCard(pageMusic, "Adicionar Faixa (ID / MP3 / Link Spotify)", "Links Spotify/SoundCloud preenchem automaticamente a Busca Online acima!", "+ Add >", function()
                     task.spawn(function()
-                        local ok, res, idx = music:addTrack(mTitle.Text, mSrc.Text)
+                        local ok, res, extra = music:addTrack(mTitle.Text, mSrc.Text)
                         if ok then
                             mTitle.Text = ""
                             mSrc.Text = ""
                             renderTracks()
-                            music:playIndex(idx)
+                            music:playIndex(extra)
                             notify("Musica", "Adicionada: " .. res.title, "ok")
                         else
+                            if type(extra) == "string" and extra ~= "" then
+                                audiusIn.Text = extra
+                                runOnlineSearch(extra)
+                            end
                             notify("Musica", tostring(res), "warn")
                         end
                     end)
@@ -1912,25 +2017,29 @@ return function(ctx)
 
             -- ABA EM BREVE
             do
-                UIBuilder.addActionCard(pageSoon, "Fisch • Suite Completa", "Auto-Cast, Shake, Radar de Peixes Raros e Teleportes", "EM BREVE", function() notify("Em Breve", "Chegando na proxima atualizacao!", "ok") end)
-                UIBuilder.addActionCard(pageSoon, "99 Nights in the Forest", "ESP de Entidades, Recursos e Sobrevivencia", "EM BREVE", function() notify("Em Breve", "Em desenvolvimento!", "ok") end)
-                UIBuilder.addActionCard(pageSoon, "Cloud Config Sync", "Salvar perfis e configuracoes por jogo automaticamente", "EM BREVE", function() notify("Em Breve", "Em desenvolvimento!", "ok") end)
-                UIBuilder.addActionCard(pageSoon, "Keybind Customizer", "Personalize atalhos de Fly, Noclip e Auto Click", "EM BREVE", function() notify("Em Breve", "Em desenvolvimento!", "ok") end)
+                UIBuilder.addActionCard(pageSoon, "99 Nights in the Forest", "Modulo dedicado de sobrevivencia, mapa e iluminacao", "EM BREVE", function() notify("Em Breve", "Em desenvolvimento!", "ok") end)
+                UIBuilder.addActionCard(pageSoon, "Anime Vanguards / Defenders", "Waypoints de lobby, Anti-AFK e otimizacao de ondas", "EM BREVE", function() notify("Em Breve", "Em desenvolvimento!", "ok") end)
+                UIBuilder.addActionCard(pageSoon, "Macro Recorder Studio", "Grave e reproduza sequencias personalizadas de teclas", "EM BREVE", function() notify("Em Breve", "Em desenvolvimento!", "ok") end)
             end
 
             -- ABA PERFIL
             do
                 local lp = Util.Services.Players.LocalPlayer
+                local isStr = (profiles.data.streamerMode == true)
                 local rawK = tostring(account.key or "KEYAUTH")
-                local masked = (#rawK >= 10) and (rawK:sub(1, 6) .. "****" .. rawK:sub(-4)) or rawK
-                UIBuilder.addActionCard(pageProfile, account.username .. "  [" .. account.tier .. "]", "Roblox: " .. lp.Name .. " (ID " .. tostring(lp.UserId) .. ")", "ONLINE", function() end)
+                local masked = isStr and "••••••••••••" or ((#rawK >= 10) and (rawK:sub(1, 6) .. "****" .. rawK:sub(-4)) or rawK)
+                local dispUser = isStr and "STREAMER" or account.username
+                local dispRoblox = isStr and "Oculto (Modo Streamer)" or (lp.Name .. " (ID " .. tostring(lp.UserId) .. ")")
+                local dispHwid = isStr and "OCULTO" or (Util.getHwid():sub(1, 16) .. "...")
+
+                UIBuilder.addActionCard(pageProfile, dispUser .. "  [" .. account.tier .. "]", "Roblox: " .. dispRoblox, "ONLINE", function() end)
                 UIBuilder.addActionCard(pageProfile, "Validade da Licenca", Util.formatRemaining(account.expiresAt), "KEYAUTH", function() end)
-                UIBuilder.addActionCard(pageProfile, "Key Vinculada: " .. masked, "HWID: " .. Util.getHwid():sub(1, 16) .. "...", "GUARD", function()
-                    if setclipboard then pcall(setclipboard, Util.getHwid()) notify("HWID", "Copiado!", "ok") end
+                UIBuilder.addActionCard(pageProfile, "Key Vinculada: " .. masked, "HWID: " .. dispHwid, "GUARD", function()
+                    if not isStr and setclipboard then pcall(setclipboard, Util.getHwid()) notify("HWID", "Copiado!", "ok") end
                 end)
             end
 
-            -- ABA WALLPAPERS, TEMAS & ATALHOS (KEYBINDS)
+            -- ABA WALLPAPERS, TEMAS, PRIVACIDADE & ATALHOS (KEYBINDS)
             local capturingBind = nil
             do
                 UIBuilder.addToggle(pageSettings, "HUD Flutuante (FPS / Ping / Status)", "Barra discreta no topo mesmo com o menu oculto", profiles.data.watermark ~= false, function(v)
@@ -1938,11 +2047,58 @@ return function(ctx)
                     profiles:save()
                     if watermark then watermark.setVisible(v) end
                 end)
+                UIBuilder.addToggle(pageSettings, "Mini-Player Flutuante", "Barra compacta de musica no canto da tela", profiles.data.miniPlayer ~= false, function(v)
+                    profiles.data.miniPlayer = v
+                    profiles:save()
+                    if miniPlayer then miniPlayer.setVisible(v) end
+                end)
+                UIBuilder.addToggle(pageSettings, "Modo Streamer (Privacidade)", "Oculta seu Nick, Key e HWID na Watermark e no Perfil", profiles.data.streamerMode == true, function(v)
+                    profiles.data.streamerMode = v
+                    profiles:save()
+                    notify("Privacidade", v and "Modo Streamer ATIVADO!" or "Modo Streamer desativado.", "ok")
+                end)
                 UIBuilder.addToggle(pageSettings, "Modo Piano Universal", "Mostra/oculta as abas de Piano fora de jogos de piano", pianoVisible, function(v) setPianoVisible(v) end)
                 UIBuilder.addToggle(pageSettings, "Neve Animada", "Ativa ou desativa flocos de neve no menu", snowEnabled, function(v) snowEnabled = v end)
                 UIBuilder.addSlider(pageSettings, "Visibilidade do Wallpaper (Vidro)", 25, 85, 58, 2, "%", function(v)
                     glassDim = v / 100
                     refreshWallpaper()
+                end)
+
+                -- Exportar / Importar Configuracoes (VELYCH1-...)
+                local cfgBox = Instance.new("TextBox")
+                cfgBox.Size = UDim2.new(1, 0, 0, 32)
+                cfgBox.BackgroundColor3 = THEME.Input
+                cfgBox.BackgroundTransparency = 0.16
+                cfgBox.PlaceholderText = "Cole um codigo VELYCH1-... para importar configuracoes..."
+                cfgBox.Text = ""
+                cfgBox.Font = Enum.Font.Code
+                cfgBox.TextSize = 10
+                cfgBox.TextColor3 = THEME.Text
+                cfgBox.PlaceholderColor3 = THEME.SubText
+                cfgBox.ZIndex = 7
+                cfgBox.Parent = pageSettings
+                Util.corner(cfgBox, 6)
+                Util.stroke(cfgBox, THEME.Border, 1)
+                Util.pad(cfgBox, 0, 10, 0, 10)
+
+                UIBuilder.addActionCard(pageSettings, "Exportar Configuracoes (Copiar Codigo)", "Gera codigo com seus Keybinds, Waypoints e Perfis de jogos", "Copiar >", function()
+                    local code = profiles:exportCode({ theme = auth.savedTheme, wallpaper = currentWallpaper })
+                    cfgBox.Text = code
+                    if setclipboard then pcall(setclipboard, code) end
+                    notify("Config Exportada", "Codigo copiado para a area de transferencia!", "ok")
+                end)
+
+                UIBuilder.addActionCard(pageSettings, "Importar Configuracoes", "Aplica o codigo VELYCH1-... colado acima", "Importar >", function()
+                    local okI, metaOrErr = profiles:importCode(cfgBox.Text)
+                    if okI then
+                        if type(metaOrErr) == "table" and metaOrErr.wallpaper then
+                            currentWallpaper = metaOrErr.wallpaper
+                            refreshWallpaper()
+                        end
+                        notify("Config Importada", "Perfis, Keybinds e Waypoints restaurados!", "ok")
+                    else
+                        notify("Erro ao Importar", tostring(metaOrErr), "err")
+                    end
                 end)
 
                 -- Gerenciador de Keybinds Personalizados
@@ -1983,15 +2139,77 @@ return function(ctx)
                         auth.savedTheme = tName
                         auth:save()
                         for _, fn in ipairs(themeHooks) do pcall(fn) end
+                        if watermark then watermark.refreshTheme(THEME) end
+                        if miniPlayer then miniPlayer.refreshTheme(THEME) end
+                        if toastMgr then toastMgr.refreshTheme(THEME) end
                         notify("Tema", tName .. " aplicado!", "ok")
                     end)
                 end
             end
 
-            -- ABA PIANO STUDIO + CLASSES
+            -- ABA PIANO STUDIO + TECLADO VISUAL AO VIVO + CLASSES
             do
+                -- Teclado Visual Ao Vivo (2 Oitavas: C4-B5)
+                local kbWrap = Instance.new("Frame")
+                kbWrap.Size = UDim2.new(1, 0, 0, 74)
+                kbWrap.BackgroundColor3 = THEME.Card
+                kbWrap.BackgroundTransparency = 0.28
+                kbWrap.ClipsDescendants = true
+                kbWrap.ZIndex = 7
+                kbWrap.Parent = pageMain
+                Util.corner(kbWrap, 8)
+                Util.stroke(kbWrap, THEME.Border, 1)
+
+                local whiteKeys, blackKeys = {}, {}
+                local whiteNotes = { 0, 2, 4, 5, 7, 9, 11 }
+                local blackOffsets = { [1] = 0.68, [3] = 1.68, [6] = 3.68, [8] = 4.68, [10] = 5.68 }
+                local totalW = 14
+                for oct = 0, 1 do
+                    for wi, semi in ipairs(whiteNotes) do
+                        local idx = oct * 7 + (wi - 1)
+                        local k = Instance.new("Frame")
+                        k.Size = UDim2.new(1 / totalW, -2, 1, -8)
+                        k.Position = UDim2.new(idx / totalW, 1, 0, 4)
+                        k.BackgroundColor3 = Color3.fromRGB(235, 238, 244)
+                        k.BorderSizePixel = 0
+                        k.ZIndex = 8
+                        k.Parent = kbWrap
+                        Util.corner(k, 3)
+                        whiteKeys[(oct * 12) + semi] = k
+                    end
+                    for semi, off in pairs(blackOffsets) do
+                        local k = Instance.new("Frame")
+                        k.Size = UDim2.new((1 / totalW) * 0.64, 0, 0.58, 0)
+                        k.Position = UDim2.new(((oct * 7) + off) / totalW, 0, 0, 4)
+                        k.BackgroundColor3 = Color3.fromRGB(22, 24, 30)
+                        k.BorderSizePixel = 0
+                        k.ZIndex = 9
+                        k.Parent = kbWrap
+                        Util.corner(k, 3)
+                        blackKeys[(oct * 12) + semi] = k
+                    end
+                end
+
+                engine.onNoteHit = function(keyInfo)
+                    if not keyInfo or not keyInfo.midi then return end
+                    local slot = (keyInfo.midi - 48) % 24
+                    local wk = whiteKeys[slot]
+                    local bk = blackKeys[slot]
+                    if wk then wk.BackgroundColor3 = THEME.Accent end
+                    if bk then bk.BackgroundColor3 = THEME.Accent end
+                end
+                engine.onNoteRelease = function(keyInfo)
+                    if not keyInfo or not keyInfo.midi then return end
+                    local slot = (keyInfo.midi - 48) % 24
+                    local wk = whiteKeys[slot]
+                    local bk = blackKeys[slot]
+                    if wk then wk.BackgroundColor3 = Color3.fromRGB(235, 238, 244) end
+                    if bk then bk.BackgroundColor3 = Color3.fromRGB(22, 24, 30) end
+                end
+
                 local function playSong(song, fromList)
                     if not fromList then playlists.activePlaylistIndex = nil end
+                    playlists:recordHistory(song.id)
                     engine:play(song)
                     nowTitle.Text = song.title
                     nowSub.Text = song.artist .. " • " .. tostring(song.bpm) .. " BPM"
@@ -2168,6 +2386,8 @@ return function(ctx)
                 hubAlive = false
                 if keyConn then keyConn:Disconnect() keyConn = nil end
                 if watermark then watermark.destroy() end
+                if miniPlayer then miniPlayer.destroy() end
+                if toastMgr then toastMgr.destroy() end
                 engine:stop()
                 music:destroy()
                 universal:destroy()
@@ -2224,10 +2444,13 @@ return function(ctx)
             local env = (getgenv and getgenv()) or _G
             env.TempoHubCleanup = fullCleanup
 
+            local lastAnnouncement = tostring(RemoteConfig.announcement or "")
             task.spawn(function()
+                auth:sendHeartbeat(account, Detected, HubVersion)
                 while hubAlive do
-                    task.wait(120)
+                    task.wait(90)
                     if not hubAlive then break end
+                    auth:sendHeartbeat(account, Detected, HubVersion)
                     local valid, reason = auth:verifyActiveSession()
                     if not valid then
                         notify("Licenca", tostring(reason), "err")
@@ -2235,20 +2458,35 @@ return function(ctx)
                         fullCleanup()
                         break
                     end
-                    if FetchConfig and not account.isOwner then
+                    if FetchConfig then
                         local liveCfg = FetchConfig()
-                        if liveCfg and liveCfg.maintenance == true then
-                            notify("Manutencao", tostring(liveCfg.maintenanceMessage or "Hub pausado para atualizacao."), "warn")
-                            task.wait(2.0)
-                            fullCleanup()
-                            break
+                        if liveCfg then
+                            if liveCfg.announcement and tostring(liveCfg.announcement) ~= lastAnnouncement and tostring(liveCfg.announcement) ~= "" then
+                                lastAnnouncement = tostring(liveCfg.announcement)
+                                notify("Anuncio TempoHub", lastAnnouncement, "ok")
+                            end
+                            if not account.isOwner then
+                                if liveCfg.maintenance == true then
+                                    notify("Manutencao", tostring(liveCfg.maintenanceMessage or "Hub pausado para atualizacao."), "warn")
+                                    task.wait(2.0)
+                                    fullCleanup()
+                                    break
+                                end
+                                local isBanned, banReason = auth:checkRemoteBan(liveCfg, account)
+                                if isBanned then
+                                    notify("Acesso Bloqueado", tostring(banReason), "err")
+                                    task.wait(2.0)
+                                    fullCleanup()
+                                    break
+                                end
+                            end
                         end
                     end
                 end
             end)
 
             switchTab(initialTab or Detected.tabName)
-            notify("TempoHub v3", "Injetado em " .. Detected.gameName, "ok")
+            notify("TempoHub v" .. HubVersion, "Injetado em " .. Detected.gameName, "ok")
         end
 
         showAuthStage()

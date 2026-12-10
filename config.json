@@ -1,7 +1,10 @@
 {
   "maintenance": false,
   "maintenanceMessage": "TempoHub pausado para atualizacao. Voltamos em breve!",
-  "announcement": "TempoHub v3.0 • Edicao Especial de Natal",
+  "announcement": "TempoHub v3.2 • Edicao Especial de Natal",
+  "minVersion": "3.0",
+  "updateMessage": "Nova versao disponivel! Recarregue o Loader.",
+  "banned": [],
   "extraWallpapers": [],
   "extraMusic": []
 }

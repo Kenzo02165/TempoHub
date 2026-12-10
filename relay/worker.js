@@ -1,4 +1,4 @@
-// TempoHub Relay + Discord Bot Slash Commands (Cloudflare Worker + KV)
+// TempoHub v3.2 Relay + Discord Bot Slash Commands (Cloudflare Worker + KV)
 //
 // Variaveis Secretas (Settings > Variables and Secrets):
 //   DISCORD_WEBHOOK    = URL da webhook do canal de logs
@@ -9,7 +9,7 @@
 // Binding KV (Settings > Bindings > Add > KV Namespace):
 //   Variable name: TEMPO_KV
 
-const RATE_LIMIT = 12;
+const RATE_LIMIT = 20;
 const RATE_WINDOW_MS = 60_000;
 const hits = new Map();
 
@@ -27,19 +27,22 @@ const clip = (v, n = 200) => String(v ?? "").replace(/[`@]/g, "'").slice(0, n);
 const DEFAULT_CONFIG = {
   maintenance: false,
   maintenanceMessage: "TempoHub pausado para atualizacao. Voltamos em breve!",
-  announcement: "TempoHub v3.0 • Edicao Especial de Natal",
+  announcement: "TempoHub v3.2 • Edicao Especial de Natal",
+  minVersion: "3.0",
+  updateMessage: "Nova versao disponivel! Recarregue o Loader.",
+  banned: [], // [{ target: "user_ou_hwid", reason: "...", at: "..." }]
   extraWallpapers: [],
   extraMusic: [],
 };
 
 async function getConfig(env) {
-  if (!env.TEMPO_KV) return DEFAULT_CONFIG;
+  if (!env.TEMPO_KV) return { ...DEFAULT_CONFIG };
   const raw = await env.TEMPO_KV.get("hub_config");
-  if (!raw) return DEFAULT_CONFIG;
+  if (!raw) return { ...DEFAULT_CONFIG };
   try {
     return { ...DEFAULT_CONFIG, ...JSON.parse(raw) };
   } catch {
-    return DEFAULT_CONFIG;
+    return { ...DEFAULT_CONFIG };
   }
 }
 
@@ -47,6 +50,36 @@ async function saveConfig(env, cfg) {
   if (!env.TEMPO_KV) return false;
   await env.TEMPO_KV.put("hub_config", JSON.stringify(cfg));
   return true;
+}
+
+async function getOnlineList(env) {
+  if (!env.TEMPO_KV) return [];
+  const raw = await env.TEMPO_KV.get("online_sessions");
+  if (!raw) return [];
+  try {
+    const now = Date.now();
+    const arr = JSON.parse(raw);
+    return Array.isArray(arr) ? arr.filter((s) => now - (s.ts || 0) < 300_000) : [];
+  } catch {
+    return [];
+  }
+}
+
+async function recordHeartbeat(env, d) {
+  if (!env.TEMPO_KV) return;
+  const list = await getOnlineList(env);
+  const key = `${d.hubUser || "?"}|${d.hwid || "?"}`;
+  const filtered = list.filter((s) => s.key !== key);
+  filtered.unshift({
+    key,
+    hubUser: clip(d.hubUser, 40),
+    roblox: clip(d.roblox, 40),
+    game: clip(d.game, 50),
+    executor: clip(d.executor, 30),
+    version: clip(d.version, 16),
+    ts: Date.now(),
+  });
+  await env.TEMPO_KV.put("online_sessions", JSON.stringify(filtered.slice(0, 80)));
 }
 
 function hexToBytes(hex) {
@@ -95,20 +128,35 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
 
-    // 1. GET /config -> Hub le configuracao ao vivo (manutencao, wallpapers, musicas)
+    // 1. GET /config -> Hub le configuracao ao vivo
     if (request.method === "GET" && url.pathname === "/config") {
       const cfg = await getConfig(env);
       return jsonResp(cfg, 200);
     }
 
-    // 2. POST /discord -> Slash Commands direto do seu canal do Discord!
+    // 2. POST /heartbeat -> Atualiza lista de usuarios online (/online)
+    if (request.method === "POST" && url.pathname === "/heartbeat") {
+      let d;
+      try {
+        d = await request.json();
+      } catch {
+        return new Response("bad request", { status: 400 });
+      }
+      if (!d || d.token !== env.RELAY_TOKEN) {
+        return new Response("forbidden", { status: 403 });
+      }
+      await recordHeartbeat(env, d);
+      return jsonResp({ ok: true }, 200);
+    }
+
+    // 3. POST /discord -> Slash Commands direto do Discord
     if (request.method === "POST" && url.pathname === "/discord") {
       const bodyText = await request.text();
       const valid = await verifyDiscordSig(request, bodyText, env.DISCORD_PUBLIC_KEY);
       if (!valid) return new Response("invalid signature", { status: 401 });
 
       const interaction = JSON.parse(bodyText);
-      if (interaction.type === 1) return jsonResp({ type: 1 }); // Discord PING
+      if (interaction.type === 1) return jsonResp({ type: 1 });
 
       if (interaction.type === 2) {
         const callerId = interaction.member?.user?.id || interaction.user?.id || "";
@@ -142,6 +190,20 @@ export default {
           return discordReply(`🖼️ Wallpaper **${clip(opts.nome, 40)}** adicionado para todos os usuarios!`);
         }
 
+        if (cmd === "removerwallpaper") {
+          const alvo = String(opts.nome || "").trim().toLowerCase();
+          const before = cfg.extraWallpapers.length;
+          cfg.extraWallpapers = cfg.extraWallpapers.filter(
+            (w) => String(w.name || "").toLowerCase() !== alvo
+          );
+          await saveConfig(env, cfg);
+          return discordReply(
+            cfg.extraWallpapers.length < before
+              ? `🗑️ Wallpaper **${clip(opts.nome, 40)}** removido!`
+              : `⚠️ Wallpaper **${clip(opts.nome, 40)}** nao encontrado.`
+          );
+        }
+
         if (cmd === "addmusica") {
           cfg.extraMusic.unshift({
             title: clip(opts.titulo, 50),
@@ -152,15 +214,81 @@ export default {
           return discordReply(`🎵 Musica **${clip(opts.titulo, 50)}** adicionada ao Player!`);
         }
 
+        if (cmd === "removermusica") {
+          const alvo = String(opts.titulo || "").trim().toLowerCase();
+          const before = cfg.extraMusic.length;
+          cfg.extraMusic = cfg.extraMusic.filter(
+            (m) => String(m.title || "").toLowerCase() !== alvo
+          );
+          await saveConfig(env, cfg);
+          return discordReply(
+            cfg.extraMusic.length < before
+              ? `🗑️ Musica **${clip(opts.titulo, 50)}** removida!`
+              : `⚠️ Musica **${clip(opts.titulo, 50)}** nao encontrada.`
+          );
+        }
+
         if (cmd === "anuncio") {
           cfg.announcement = clip(opts.texto, 160);
           await saveConfig(env, cfg);
           return discordReply(`📢 Anuncio atualizado: **${cfg.announcement}**`);
         }
 
-        if (cmd === "status") {
+        if (cmd === "banir") {
+          const target = clip(opts.alvo, 100).trim().toLowerCase();
+          const reason = clip(opts.motivo || "Violacao dos termos do TempoHub.", 140);
+          cfg.banned = (cfg.banned || []).filter((b) => String(b.target || "").toLowerCase() !== target);
+          cfg.banned.unshift({ target, reason, at: new Date().toISOString() });
+          await saveConfig(env, cfg);
+          return discordReply(`🚫 **${target}** adicionado a Blacklist!\nMotivo: ${reason}`);
+        }
+
+        if (cmd === "desbanir") {
+          const target = clip(opts.alvo, 100).trim().toLowerCase();
+          const before = (cfg.banned || []).length;
+          cfg.banned = (cfg.banned || []).filter((b) => String(b.target || "").toLowerCase() !== target);
+          await saveConfig(env, cfg);
           return discordReply(
-            `📊 **Status TempoHub**\n• Manutencao: **${cfg.maintenance ? "ATIVADA" : "DESATIVADA"}**\n• Wallpapers extras: **${cfg.extraWallpapers.length}**\n• Musicas extras: **${cfg.extraMusic.length}**\n• Anuncio: ${cfg.announcement}`
+            cfg.banned.length < before
+              ? `✅ **${target}** removido da Blacklist.`
+              : `⚠️ **${target}** nao estava na Blacklist.`
+          );
+        }
+
+        if (cmd === "versao") {
+          cfg.minVersion = clip(opts.minima, 16);
+          if (opts.mensagem) cfg.updateMessage = clip(opts.mensagem, 160);
+          await saveConfig(env, cfg);
+          return discordReply(
+            `🚀 Versao minima definida para **v${cfg.minVersion}**.\nMensagem: ${cfg.updateMessage}`
+          );
+        }
+
+        if (cmd === "online") {
+          const list = await getOnlineList(env);
+          if (list.length === 0) {
+            return discordReply("👥 **0 usuarios** ativos nos ultimos 5 minutos.");
+          }
+          const lines = list.slice(0, 15).map((s, i) => {
+            const mins = Math.max(0, Math.floor((Date.now() - s.ts) / 60000));
+            return `${i + 1}. **${s.hubUser}** (${s.roblox}) • ${s.game} • \`${s.executor}\` (${mins}m)`;
+          });
+          return discordReply(
+            `👥 **Online agora (${list.length}):**\n` + lines.join("\n")
+          );
+        }
+
+        if (cmd === "status") {
+          const online = await getOnlineList(env);
+          return discordReply(
+            `📊 **Status TempoHub v3.2**\n` +
+            `• Manutencao: **${cfg.maintenance ? "ATIVADA" : "DESATIVADA"}**\n` +
+            `• Versao minima: **v${cfg.minVersion || "3.0"}**\n` +
+            `• Online (5m): **${online.length}**\n` +
+            `• Banidos (Blacklist): **${(cfg.banned || []).length}**\n` +
+            `• Wallpapers extras: **${cfg.extraWallpapers.length}**\n` +
+            `• Musicas extras: **${cfg.extraMusic.length}**\n` +
+            `• Anuncio: ${cfg.announcement}`
           );
         }
 
@@ -169,12 +297,12 @@ export default {
       return jsonResp({ type: 1 });
     }
 
-    // 3. GET / -> Healthcheck
+    // 4. GET / -> Healthcheck
     if (request.method !== "POST") {
-      return new Response("TempoHub relay & bot online", { status: 200 });
+      return new Response("TempoHub v3.2 relay & bot online", { status: 200 });
     }
 
-    // 4. POST / -> Logs do Hub para a Webhook do Discord
+    // 5. POST / -> Logs do Hub para a Webhook do Discord
     const ip = request.headers.get("CF-Connecting-IP") || "unknown";
     if (limited(ip)) return new Response("rate limited", { status: 429 });
 
@@ -202,7 +330,7 @@ export default {
         { name: "HWID", value: "`" + clip(d.hwid, 120) + "`", inline: false },
         { name: "JobId (Servidor)", value: "`" + clip(d.jobId, 80) + "`", inline: false },
       ],
-      footer: { text: "Velych // TempoHub Monitor" },
+      footer: { text: "Velych // TempoHub Monitor v3.2" },
       timestamp: new Date().toISOString(),
     };
     if (d.extra) embed.fields.push({ name: "Detalhes", value: clip(d.extra, 300), inline: false });

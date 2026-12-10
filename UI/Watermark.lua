@@ -1,7 +1,7 @@
 return function(Util)
     local Watermark = {}
 
-    function Watermark.create(screenGui, THEME, account, universal, isAliveFn)
+    function Watermark.create(screenGui, THEME, account, universal, isAliveFn, isStreamerFn)
         local pill = Instance.new("Frame")
         pill.Size = UDim2.new(0, 390, 0, 28)
         pill.Position = UDim2.new(0.5, -195, 0, 10)
@@ -86,7 +86,8 @@ return function(Util)
                 if universal.playerEsp then table.insert(flags, "ESP") end
                 local activeStr = (#flags > 0) and ("  •  " .. table.concat(flags, " / ")) or ""
 
-                lbl.Text = string.format("VELYCH [%s]  •  %d FPS  •  %d ms%s", account.username, fps, ping, activeStr)
+                local displayUser = (isStreamerFn and isStreamerFn()) and "STREAMER" or account.username
+                lbl.Text = string.format("VELYCH [%s]  •  %d FPS  •  %d ms%s", displayUser, fps, ping, activeStr)
                 task.wait(0.5)
             end
             if rsConn then rsConn:Disconnect() end

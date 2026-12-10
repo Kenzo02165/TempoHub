@@ -1,5 +1,5 @@
 --[[
-    TempoHub v3.1 // Velych Glass Launcher & Multi-Game Suite
+    TempoHub v3.2 // Velych Glass Launcher & Multi-Game Suite
     Repositorio: https://github.com/Kenzo02165/TempoHub
 ]]
 
@@ -10,6 +10,7 @@ do
     end
 end
 
+local HUB_VERSION = "3.2"
 local BASE_URL = "https://raw.githubusercontent.com/Kenzo02165/TempoHub/main/"
 local WORKER_CONFIG_URL = "https://tempohub-log.pvkis-pdc.workers.dev/config"
 
@@ -40,6 +41,8 @@ local PlaylistMgr = import("Core/PlaylistMgr.lua")(Util, SongLibrary)
 local MusicMod = import("Core/MusicPlayer.lua")(Util)
 local UniversalMod = import("Games/Universal.lua")(Util, function() end)
 local WatermarkMod = import("UI/Watermark.lua")(Util)
+local ToastMod = import("UI/Toast.lua")(Util)
+local MiniPlayerMod = import("UI/MiniPlayer.lua")(Util)
 
 -- Carrega configuracao ao vivo: 1) Cloudflare Worker (/config) -> 2) GitHub config.json
 local function fetchRemoteConfig()
@@ -56,7 +59,7 @@ local function fetchRemoteConfig()
             end
         end
     end
-    return { maintenance = false, extraWallpapers = {}, extraMusic = {} }
+    return { maintenance = false, extraWallpapers = {}, extraMusic = {}, banned = {} }
 end
 
 local RemoteConfig = fetchRemoteConfig()
@@ -73,6 +76,7 @@ if type(RemoteConfig.extraWallpapers) == "table" then
 end
 
 local HubUI = import("UI/HubUI.lua")({
+    Version = HUB_VERSION,
     Util = Util,
     BaseUrl = BASE_URL,
     Themes = Themes,
@@ -86,6 +90,8 @@ local HubUI = import("UI/HubUI.lua")({
     MusicMod = MusicMod,
     UniversalMod = UniversalMod,
     WatermarkMod = WatermarkMod,
+    ToastMod = ToastMod,
+    MiniPlayerMod = MiniPlayerMod,
     RemoteConfig = RemoteConfig,
     FetchConfig = fetchRemoteConfig,
     ImportFn = import

@@ -17,6 +17,8 @@ return function(Util)
         self.data = {
             keybinds = {},
             watermark = true,
+            streamerMode = false,
+            miniPlayer = true,
             games = {}
         }
         for k, v in pairs(DEFAULT_KEYBINDS) do
@@ -39,6 +41,12 @@ return function(Util)
                     end
                     if dec.watermark ~= nil then
                         self.data.watermark = (dec.watermark == true)
+                    end
+                    if dec.streamerMode ~= nil then
+                        self.data.streamerMode = (dec.streamerMode == true)
+                    end
+                    if dec.miniPlayer ~= nil then
+                        self.data.miniPlayer = (dec.miniPlayer == true)
                     end
                     if type(dec.games) == "table" then
                         self.data.games = dec.games
@@ -108,6 +116,56 @@ return function(Util)
         if not keyCode then return end
         self.data.keybinds[action] = keyCode.Name
         self:save()
+    end
+
+    function ProfileMgr:exportCode(extraMeta)
+        local payload = {
+            v = 1,
+            keybinds = self.data.keybinds,
+            watermark = self.data.watermark,
+            streamerMode = self.data.streamerMode,
+            miniPlayer = self.data.miniPlayer,
+            games = self.data.games,
+            meta = extraMeta or {}
+        }
+        local json = Util.Services.HttpService:JSONEncode(payload)
+        local hex = {}
+        for i = 1, #json do
+            hex[i] = string.format("%02X", string.byte(json, i))
+        end
+        return "VELYCH1-" .. table.concat(hex)
+    end
+
+    function ProfileMgr:importCode(code)
+        code = tostring(code or ""):gsub("%s+", "")
+        if code:sub(1, 8) ~= "VELYCH1-" then
+            return false, "Codigo invalido (precisa comecar com VELYCH1-)."
+        end
+        local hex = code:sub(9)
+        if #hex == 0 or (#hex % 2 ~= 0) then
+            return false, "Codigo corrompido."
+        end
+        local bytes = {}
+        for i = 1, #hex, 2 do
+            local n = tonumber(hex:sub(i, i + 1), 16)
+            if not n then return false, "Codigo corrompido." end
+            bytes[#bytes + 1] = string.char(n)
+        end
+        local ok, dec = pcall(function()
+            return Util.Services.HttpService:JSONDecode(table.concat(bytes))
+        end)
+        if not ok or type(dec) ~= "table" then
+            return false, "Falha ao ler configuracao."
+        end
+        if type(dec.keybinds) == "table" then
+            for k, v in pairs(dec.keybinds) do self.data.keybinds[k] = tostring(v) end
+        end
+        if dec.watermark ~= nil then self.data.watermark = (dec.watermark == true) end
+        if dec.streamerMode ~= nil then self.data.streamerMode = (dec.streamerMode == true) end
+        if dec.miniPlayer ~= nil then self.data.miniPlayer = (dec.miniPlayer == true) end
+        if type(dec.games) == "table" then self.data.games = dec.games end
+        self:save()
+        return true, dec.meta or {}
     end
 
     return ProfileMgr

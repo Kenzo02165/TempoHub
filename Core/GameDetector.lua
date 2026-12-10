@@ -72,6 +72,34 @@ return function(Util)
             placeId = 1962086868,
             category = "Parkour",
             features = "Pulo Infinito, Teleporte Topo da Torre e Fullbright"
+        },
+        {
+            id = "FISCH",
+            name = "Fisch",
+            placeId = 16732694052,
+            category = "Aventura",
+            features = "Teleportes de Ilhas (Moosewood/Roslit/Snowcap), Fullbright e FPS Boost"
+        },
+        {
+            id = "PET_SIM_99",
+            name = "Pet Simulator 99",
+            placeId = 8737899170,
+            category = "Simulador",
+            features = "Anti-AFK, Otimizacao de FPS para Pets e Fullbright"
+        },
+        {
+            id = "EVADE",
+            name = "Evade",
+            placeId = 9872472334,
+            category = "Sobrevivencia",
+            features = "Fullbright para mapas escuros, FPS Boost e Server Hop"
+        },
+        {
+            id = "BEDWARS",
+            name = "BedWars",
+            placeId = 6872265039,
+            category = "Arena",
+            features = "Modo Baixa Latencia (FPS Boost), Fullbright e Anti-AFK"
         }
     }
 
@@ -147,6 +175,38 @@ return function(Util)
             badge = "Tower of Hell • Parkour",
             placeIds = { [1962086868] = true, [3582763398] = true },
             gameIds = { [703124385] = true }
+        },
+        {
+            id = "FISCH",
+            modulePath = "Games/Fisch.lua",
+            tabName = "Fisch",
+            badge = "Fisch • Ilhas & Pesca",
+            placeIds = { [16732694052] = true },
+            gameIds = { [5750914919] = true }
+        },
+        {
+            id = "PET_SIM_99",
+            modulePath = "Games/PetSim99.lua",
+            tabName = "Pet Sim 99",
+            badge = "Pet Simulator 99 • QoL",
+            placeIds = { [8737899170] = true },
+            gameIds = { [3317771874] = true }
+        },
+        {
+            id = "EVADE",
+            modulePath = "Games/Evade.lua",
+            tabName = "Evade",
+            badge = "Evade • Sobrevivencia",
+            placeIds = { [9872472334] = true },
+            gameIds = { [3647333358] = true }
+        },
+        {
+            id = "BEDWARS",
+            modulePath = "Games/BedWars.lua",
+            tabName = "BedWars",
+            badge = "BedWars • Arena",
+            placeIds = { [6872265039] = true, [8560631822] = true },
+            gameIds = { [2619619496] = true }
         },
         {
             id = "PIANO_GAME",
