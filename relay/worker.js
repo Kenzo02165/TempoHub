@@ -522,6 +522,96 @@ function discordReply(content, ephemeral = false) {
   return json({ type: 4, data: { content: String(content).slice(0, 1900), flags: ephemeral ? 64 : 0, allowed_mentions: { parse: [] } } });
 }
 
+const V2_FLAG = 32768; // IS_COMPONENTS_V2 (1 << 15)
+
+async function buildPanelV2(env, notice = "") {
+  const cfg = await getConfig(env);
+  const online = await onlineCount(env);
+  const poll = await pollWithCounts(env, cfg.poll);
+  const statusLine = cfg.maintenance ? "🔒 **PAUSADO (Manutencao)**" : "🟢 **ONLINE (Operacional)**";
+  const pollLine = poll ? `${poll.question} (**${poll.votes1}** x **${poll.votes2}**)` : "Nenhuma ativa";
+
+  const bodyLines = [
+    `## 🛡️ Painel de Controle • TempoHub v3.5`,
+    `• Status: ${statusLine}  |  👥 Online (5m): **${online}**`,
+    `• Versao minima: **v${cfg.minVersion}**  |  📻 Radio: **${cfg.radio?.title || "Desligada"}**`,
+    `• 📊 Enquete: ${pollLine}`,
+    `• 🚫 Banidos: **${(cfg.banned || []).length}**  |  🔇 Silenciados: **${(cfg.muted || []).length}**  |  🖼️ WPs: **${(cfg.extraWallpapers || []).length}**  |  🎵 Musicas: **${(cfg.extraMusic || []).length}**`,
+    `• 📢 Anuncio: *${cfg.announcement}*`,
+  ];
+  if (notice) bodyLines.push(`\n> **Ultimo comando:** ${notice}`);
+
+  return {
+    flags: V2_FLAG,
+    components: [
+      {
+        type: 17, // Container (Components v2)
+        accent_color: cfg.maintenance ? 0xf6ca5c : 0xeb4c56,
+        components: [
+          { type: 10, content: bodyLines.join("\n") }, // TextDisplay
+          { type: 14, divider: true, spacing: 1 },      // Separator
+          {
+            type: 1, // ActionRow 1: Sistema
+            components: [
+              { type: 2, style: cfg.maintenance ? 3 : 4, custom_id: "btn_toggle_maint", label: cfg.maintenance ? "Liberar Hub" : "Pausar Hub" },
+              { type: 2, style: 1, custom_id: "btn_modal_anuncio", label: "Anuncio" },
+              { type: 2, style: 1, custom_id: "btn_modal_radio", label: "Radio" },
+              { type: 2, style: 1, custom_id: "btn_modal_enquete", label: "Enquete" },
+              { type: 2, style: 2, custom_id: "btn_refresh", label: "Atualizar" },
+            ],
+          },
+          {
+            type: 1, // ActionRow 2: Conteudo & Online
+            components: [
+              { type: 2, style: 2, custom_id: "btn_modal_wallpaper", label: "+Wallpaper" },
+              { type: 2, style: 2, custom_id: "btn_modal_musica", label: "+Musica" },
+              { type: 2, style: 2, custom_id: "btn_modal_changelog", label: "Changelog" },
+              { type: 2, style: 2, custom_id: "btn_modal_versao", label: "Versao" },
+              { type: 2, style: 3, custom_id: "btn_online", label: "Ver Online" },
+            ],
+          },
+          {
+            type: 1, // ActionRow 3: Moderacao
+            components: [
+              { type: 2, style: 4, custom_id: "btn_modal_ban", label: "Banir" },
+              { type: 2, style: 2, custom_id: "btn_modal_unban", label: "Desbanir" },
+              { type: 2, style: 4, custom_id: "btn_modal_mute", label: "Mutar Chat" },
+              { type: 2, style: 2, custom_id: "btn_modal_unmute", label: "Desmutar" },
+              { type: 2, style: 2, custom_id: "btn_clear_chat", label: "Limpar Chat" },
+            ],
+          },
+        ],
+      },
+    ],
+  };
+}
+
+function modalField(id, label, placeholder, required = true, style = 1) {
+  return {
+    type: 1,
+    components: [{ type: 4, custom_id: id, label, style, placeholder, required }],
+  };
+}
+
+function buildModal(id) {
+  const defs = {
+    btn_modal_anuncio: { title: "Atualizar Anuncio", cid: "mod_anuncio", fields: [modalField("texto", "Texto do anuncio", "Ex: TempoHub v3.5 atualizado!")] },
+    btn_modal_radio: { title: "Radio TempoHub", cid: "mod_radio", fields: [modalField("titulo", "Nome da musica", "Ex: Lo-Fi Natal"), modalField("fonte", "Roblox Audio ID ou link .mp3", "Ex: 1848354536")] },
+    btn_modal_enquete: { title: "Enquete ao Vivo (digite 'off' p/ fechar)", cid: "mod_enquete", fields: [modalField("pergunta", "Pergunta (ou 'off' para fechar)", "Qual proximo jogo adicionar?"), modalField("op1", "Opcao 1", "Sim", false), modalField("op2", "Opcao 2", "Nao", false)] },
+    btn_modal_wallpaper: { title: "Adicionar Wallpaper", cid: "mod_wallpaper", fields: [modalField("nome", "Nome do wallpaper", "Ex: Anime Neon"), modalField("url", "Link direto (.jpg/.png) ou rbxassetid://", "https://...")] },
+    btn_modal_musica: { title: "Adicionar Musica", cid: "mod_musica", fields: [modalField("titulo", "Nome da musica", "Ex: Phonk Drift"), modalField("fonte", "Roblox Audio ID ou link .mp3", "Ex: 1846458016")] },
+    btn_modal_changelog: { title: "Publicar Changelog", cid: "mod_changelog", fields: [modalField("nota", "Nota da atualizacao", "v3.5 • Novo painel com botoes!", true, 2)] },
+    btn_modal_versao: { title: "Versao Minima Obrigatoria", cid: "mod_versao", fields: [modalField("minima", "Versao minima", "Ex: 3.5"), modalField("mensagem", "Mensagem de aviso", "Atualize executando o Loader!", false)] },
+    btn_modal_ban: { title: "Banir Usuario / HWID", cid: "mod_ban", fields: [modalField("alvo", "Usuario KeyAuth ou HWID", "nick_ou_hwid"), modalField("motivo", "Motivo", "Violacao das regras", false)] },
+    btn_modal_unban: { title: "Desbanir Usuario / HWID", cid: "mod_unban", fields: [modalField("alvo", "Usuario KeyAuth ou HWID", "nick_ou_hwid")] },
+    btn_modal_mute: { title: "Silenciar no Chat", cid: "mod_mute", fields: [modalField("alvo", "Usuario KeyAuth ou HWID", "nick_ou_hwid"), modalField("motivo", "Motivo", "Spam no chat", false)] },
+    btn_modal_unmute: { title: "Desmutar no Chat", cid: "mod_unmute", fields: [modalField("alvo", "Usuario KeyAuth ou HWID", "nick_ou_hwid")] },
+  };
+  const m = defs[id];
+  if (!m) return null;
+  return json({ type: 9, data: { custom_id: m.cid, title: m.title, components: m.fields } });
+}
+
 // ---------------------------------------------------------------- roteador
 export default {
   async fetch(request, env, ctx) {
@@ -718,20 +808,80 @@ export default {
         return json({ ok: false, error: "Rota admin invalida." }, 404);
       }
 
-      // ---------- Discord slash commands
+      // ---------- Discord interactions (Components v2 /painel + Botoes + Modals)
       if (request.method === "POST" && path === "/discord") {
         const bodyText = await request.text();
         if (!(await verifyDiscord(request, bodyText, env.DISCORD_PUBLIC_KEY))) return new Response("invalid signature", { status: 401 });
         const it = JSON.parse(bodyText);
         if (it.type === 1) return json({ type: 1 });
+
+        const caller = it.member?.user?.id || it.user?.id || "";
+        if (!env.OWNER_DISCORD_ID || caller !== env.OWNER_DISCORD_ID) {
+          return discordReply("Apenas o Dono pode usar o Painel do TempoHub.", true);
+        }
+
+        // Slash command (/painel ou comandos diretos)
         if (it.type === 2) {
-          const caller = it.member?.user?.id || it.user?.id || "";
-          if (!env.OWNER_DISCORD_ID || caller !== env.OWNER_DISCORD_ID) return discordReply("Apenas o Dono pode usar os comandos do TempoHub.", true);
+          const name = it.data?.name;
+          if (name === "painel" || name === "panel") {
+            return json({ type: 4, data: await buildPanelV2(env) });
+          }
           const opts = {};
           for (const o of it.data?.options || []) opts[o.name] = o.value;
-          const msg = await applyAction(env, it.data?.name, opts);
+          const msg = await applyAction(env, name, opts);
           return discordReply(msg ?? "Comando desconhecido.", msg === null);
         }
+
+        // Cliques nos botoes do /painel
+        if (it.type === 3) {
+          const cid = it.data?.custom_id || "";
+          if (cid.startsWith("btn_modal_")) {
+            return buildModal(cid) || discordReply("Botao desconhecido.", true);
+          }
+          if (cid === "btn_online") {
+            return discordReply(await applyAction(env, "online", {}), true);
+          }
+          if (cid === "btn_toggle_maint") {
+            const cfg = await getConfig(env);
+            const msg = await applyAction(env, "manutencao", { ativo: !cfg.maintenance });
+            return json({ type: 7, data: await buildPanelV2(env, msg) });
+          }
+          if (cid === "btn_clear_chat") {
+            const msg = await applyAction(env, "limparchat", {});
+            return json({ type: 7, data: await buildPanelV2(env, msg) });
+          }
+          if (cid === "btn_refresh") {
+            return json({ type: 7, data: await buildPanelV2(env, "Painel atualizado!") });
+          }
+          return discordReply("Acao desconhecida.", true);
+        }
+
+        // Envio dos formularios (Modals)
+        if (it.type === 5) {
+          const cid = it.data?.custom_id || "";
+          const fields = {};
+          for (const row of it.data?.components || []) {
+            for (const c of row.components || []) fields[c.custom_id] = c.value;
+          }
+          const map = {
+            mod_anuncio: "anuncio",
+            mod_radio: "radio",
+            mod_enquete: "enquete",
+            mod_wallpaper: "addwallpaper",
+            mod_musica: "addmusica",
+            mod_changelog: "changelog",
+            mod_versao: "versao",
+            mod_ban: "banir",
+            mod_unban: "desbanir",
+            mod_mute: "mutar",
+            mod_unmute: "desmutar",
+          };
+          const act = map[cid];
+          if (!act) return discordReply("Formulario desconhecido.", true);
+          const msg = await applyAction(env, act, fields);
+          return json({ type: 7, data: await buildPanelV2(env, msg) });
+        }
+
         return json({ type: 1 });
       }
 
