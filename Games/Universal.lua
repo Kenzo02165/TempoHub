@@ -392,6 +392,97 @@ return function(Util, notify)
         self.notify("Ultra-FPS", "Modo Anti-Lag Extremo aplicado!", "ok")
     end
 
+    function Universal:setClickTp(enabled)
+        self.clickTp = enabled
+        if self._clickTpConn then self._clickTpConn:Disconnect() self._clickTpConn = nil end
+        if not enabled then return end
+        local uis = Util.Services.UserInputService
+        local lp = Util.Services.Players and Util.Services.Players.LocalPlayer
+        self._clickTpConn = uis.InputBegan:Connect(function(inp, gp)
+            if gp or not self.clickTp then return end
+            if inp.UserInputType == Enum.UserInputType.MouseButton1 and (uis:IsKeyDown(Enum.KeyCode.LeftControl) or uis:IsKeyDown(Enum.KeyCode.RightControl)) then
+                local mouse = lp and lp:GetMouse()
+                if mouse and mouse.Hit then
+                    self:teleportTo(mouse.Hit.Position + Vector3.new(0, 3.5, 0))
+                end
+            end
+        end)
+        self.notify("Click-TP", "Segure CTRL + Clique para teleportar!", "ok")
+    end
+
+    function Universal:setAirWalk(enabled)
+        self.airWalk = enabled
+        if self._airConn then self._airConn:Disconnect() self._airConn = nil end
+        if self._airPart then pcall(function() self._airPart:Destroy() end) self._airPart = nil end
+        if not enabled then return end
+
+        local p = Instance.new("Part")
+        p.Name = "TempoHub_AirWalk"
+        p.Size = Vector3.new(10, 1, 10)
+        p.Anchored = true
+        p.CanCollide = true
+        p.Transparency = 0.82
+        p.Material = Enum.Material.ForceField
+        p.Color = Color3.fromRGB(98, 168, 255)
+        p.Parent = workspace
+        self._airPart = p
+
+        local uis = Util.Services.UserInputService
+        local lp = Util.Services.Players and Util.Services.Players.LocalPlayer
+        local hrp = lp and lp.Character and lp.Character:FindFirstChild("HumanoidRootPart")
+        local yLevel = hrp and (hrp.Position.Y - 3.4) or 10
+
+        self._airConn = Util.Services.RunService.Heartbeat:Connect(function(dt)
+            if not self.airWalk or not (self._airPart and self._airPart.Parent) then return end
+            local h = lp and lp.Character and lp.Character:FindFirstChild("HumanoidRootPart")
+            if not h then return end
+            if uis:IsKeyDown(Enum.KeyCode.Space) then yLevel = yLevel + 28 * dt end
+            if uis:IsKeyDown(Enum.KeyCode.LeftControl) then yLevel = yLevel - 28 * dt end
+            if h.Position.Y - 3.4 > yLevel + 2 then yLevel = h.Position.Y - 3.4 end
+            self._airPart.CFrame = CFrame.new(h.Position.X, yLevel, h.Position.Z)
+        end)
+        self.notify("Air Walk", "Plataforma no ar ativa (Space sobe / Ctrl desce)!", "ok")
+    end
+
+    function Universal:setGravity(val)
+        if not self._origGravity then self._origGravity = workspace.Gravity end
+        workspace.Gravity = math.clamp(tonumber(val) or 196.2, 15, 300)
+    end
+
+    function Universal:doDash()
+        local lp = Util.Services.Players and Util.Services.Players.LocalPlayer
+        local hrp = lp and lp.Character and lp.Character:FindFirstChild("HumanoidRootPart")
+        local cam = workspace.CurrentCamera
+        if not (hrp and cam) then return end
+        local dir = Vector3.new(cam.CFrame.LookVector.X, 0.15, cam.CFrame.LookVector.Z).Unit
+        pcall(function()
+            hrp.AssemblyLinearVelocity = dir * 95
+        end)
+    end
+
+    function Universal:copyAvatar(targetPlr)
+        local lp = Util.Services.Players and Util.Services.Players.LocalPlayer
+        local hum = lp and lp.Character and lp.Character:FindFirstChildOfClass("Humanoid")
+        if not (hum and targetPlr) then return false, "Personagem indisponivel." end
+        local ok, err = pcall(function()
+            local desc = Util.Services.Players:GetHumanoidDescriptionFromUserId(targetPlr.UserId)
+            if desc then hum:ApplyDescriptionClientServer(desc) end
+        end)
+        if not ok then
+            ok, err = pcall(function()
+                local desc = Util.Services.Players:GetHumanoidDescriptionFromUserId(targetPlr.UserId)
+                if desc then hum:ApplyDescription(desc) end
+            end)
+        end
+        return ok, ok and ("Avatar de " .. targetPlr.DisplayName .. " aplicado (visual local)!") or "Jogo bloqueou alteracao de avatar."
+    end
+
+    function Universal:restoreAvatar()
+        local lp = Util.Services.Players and Util.Services.Players.LocalPlayer
+        if lp then return self:copyAvatar(lp) end
+        return false, "Erro ao restaurar."
+    end
+
     function Universal:setFpsCap(cap)
         local fn = setfpscap or (syn and syn.set_fps_cap)
         if fn then
@@ -452,6 +543,9 @@ return function(Util, notify)
         self:setFullbright(false)
         self:setInstantInteract(false)
         self:setAfkEcoMode(false)
+        self:setClickTp(false)
+        self:setAirWalk(false)
+        if self._origGravity then workspace.Gravity = self._origGravity end
         self:clearEsp()
         for _, c in ipairs(self.connections) do
             pcall(function() c:Disconnect() end)

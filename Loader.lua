@@ -1,5 +1,5 @@
 --[[
-    TempoHub v2.3 // Velych Glass Launcher & Multi-Game Suite
+    TempoHub v2.4 // Velych Glass Launcher & Multi-Game Suite
     Repositorio: https://github.com/Kenzo02165/TempoHub
 ]]
 
@@ -10,7 +10,7 @@ do
     end
 end
 
-local HUB_VERSION = "2.3"
+local HUB_VERSION = "2.4"
 local BASE_URL = "https://raw.githubusercontent.com/Kenzo02165/TempoHub/main/"
 local WORKER_CONFIG_URL = "https://tempohub-log.pvkis-pdc.workers.dev/config"
 

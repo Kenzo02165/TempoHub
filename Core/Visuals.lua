@@ -87,6 +87,8 @@ return function(Util)
         self._freecamConn = nil
         self._bodyBackup = nil
         self._auraInst = nil
+        self._shaderInsts = {}
+        self._shaderLightBackup = nil
         self._hatLines = {}     -- Linhas/segmentos do Chapeu Chines 3D
         self._ringLines = {}    -- Linhas do Anel Neon 3D no pe
         self._hatPart = nil     -- Fallback 3D Part caso executor nao tenha Drawing
@@ -454,6 +456,66 @@ return function(Util)
             end
         end
         return count
+    end
+
+    -- Shaders & Ceu Cinematografico (Bloom + ColorCorrection + SunRays)
+    function Visuals:applyShaderPreset(preset)
+        local L = Util.Services.Lighting
+        if not L then return end
+        for _, inst in ipairs(self._shaderInsts) do pcall(function() inst:Destroy() end) end
+        self._shaderInsts = {}
+
+        if not self._shaderLightBackup then
+            self._shaderLightBackup = {
+                ClockTime = L.ClockTime, Brightness = L.Brightness,
+                Ambient = L.Ambient, OutdoorAmbient = L.OutdoorAmbient,
+                FogColor = L.FogColor, FogEnd = L.FogEnd
+            }
+        end
+
+        if preset == "Original" then
+            for k, v in pairs(self._shaderLightBackup) do pcall(function() L[k] = v end) end
+            return
+        end
+
+        local function addFx(cls, props)
+            local obj = Instance.new(cls)
+            obj.Name = "TempoHub_Shader_" .. cls
+            for k, v in pairs(props) do pcall(function() obj[k] = v end) end
+            obj.Parent = L
+            table.insert(self._shaderInsts, obj)
+        end
+
+        if preset == "Cyberpunk" then
+            L.ClockTime = 22.5
+            L.Brightness = 1.6
+            L.Ambient = Color3.fromRGB(48, 26, 82)
+            L.OutdoorAmbient = Color3.fromRGB(32, 48, 96)
+            addFx("BloomEffect", { Intensity = 0.65, Size = 28, Threshold = 0.85 })
+            addFx("ColorCorrectionEffect", { TintColor = Color3.fromRGB(220, 210, 255), Contrast = 0.18, Saturation = 0.28 })
+        elseif preset == "Sunset" then
+            L.ClockTime = 17.7
+            L.Brightness = 2.1
+            L.Ambient = Color3.fromRGB(95, 58, 42)
+            L.OutdoorAmbient = Color3.fromRGB(145, 92, 62)
+            addFx("BloomEffect", { Intensity = 0.45, Size = 24, Threshold = 0.9 })
+            addFx("SunRaysEffect", { Intensity = 0.22, Spread = 0.85 })
+            addFx("ColorCorrectionEffect", { TintColor = Color3.fromRGB(255, 232, 205), Contrast = 0.14, Saturation = 0.22 })
+        elseif preset == "Winter" then
+            L.ClockTime = 10.5
+            L.Brightness = 2.3
+            L.Ambient = Color3.fromRGB(115, 138, 168)
+            L.OutdoorAmbient = Color3.fromRGB(148, 175, 205)
+            addFx("BloomEffect", { Intensity = 0.35, Size = 20, Threshold = 0.95 })
+            addFx("ColorCorrectionEffect", { TintColor = Color3.fromRGB(224, 240, 255), Contrast = 0.1, Saturation = -0.08 })
+        elseif preset == "CleanDay" then
+            L.ClockTime = 13.5
+            L.Brightness = 2.5
+            L.Ambient = Color3.fromRGB(140, 145, 155)
+            L.OutdoorAmbient = Color3.fromRGB(155, 160, 170)
+            L.FogEnd = 1000000
+            addFx("ColorCorrectionEffect", { Contrast = 0.12, Saturation = 0.12 })
+        end
     end
 
     -- Estudio Visual do Personagem (Client-Side: Material ForceField/Neon, Headless Visual e Aura)
@@ -835,6 +897,7 @@ return function(Util)
         self:setBodyMaterial("Original")
         self:setHeadless(false)
         self:setAura(false)
+        self:applyShaderPreset("Original")
         for _, l in ipairs(self._hatLines) do removeDraw(l) end
         for _, l in ipairs(self._ringLines) do removeDraw(l) end
         self._hatLines = {}

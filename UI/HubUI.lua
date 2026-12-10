@@ -1345,6 +1345,21 @@ return function(ctx)
                     UI.addSlider(subs["Camera"], "Horario do Dia (Ceu)", 0, 24, 14, 1, "h", function(v) visuals:setClockTime(v) end)
                     UI.addToggle(subs["Camera"], "Remover Neblina (No Fog)", "Horizonte totalmente limpo", false, function(v) visuals:setNoFog(v) end)
                     UI.addToggle(subs["Camera"], "Fullbright", "Remove escuridao dos mapas", false, function(v) universal:setFullbright(v) end)
+
+                    UI.addSection(subs["Camera"], "Shaders & Ceu Cinematografico")
+                    local shGrid = UI.createGrid(subs["Camera"], 50)
+                    for _, sh in ipairs({
+                        { id = "Cyberpunk", n = "Noite Cyberpunk", d = "Neon roxo/azul + Bloom" },
+                        { id = "Sunset", n = "Por do Sol Dourado", d = "Raios solares quentes" },
+                        { id = "Winter", n = "Inverno Neve", d = "Luz azul-gelo cristalina" },
+                        { id = "CleanDay", n = "Dia Ultra-Limpo", d = "Sem neblina + contraste" },
+                        { id = "Original", n = "Restaurar Original", d = "Volta iluminacao do jogo" }
+                    }) do
+                        UI.addGridCard(shGrid, sh.n, sh.d, "USAR", false, function()
+                            visuals:applyShaderPreset(sh.id)
+                            notify("Shaders", sh.n .. " aplicado!", "ok")
+                        end)
+                    end
                 end
             end
 
@@ -1370,6 +1385,10 @@ return function(ctx)
                     universal.flySpeed = v profiles:setGameSetting(game.PlaceId, "flySpeed", v)
                 end, { premium = true })
                 UI.addToggle(subs["Movimento"], "Pulo Infinito", "Pular no ar", false, function(v) universal.infJump = v end)
+                UI.addToggle(subs["Movimento"], "Click-TP (CTRL + Clique)", "Teleporta instantaneamente para onde o mouse apontar", false, function(v) universal:setClickTp(v) end)
+                UI.addToggle(subs["Movimento"], "Plataforma no Ar (Air Walk)", "Piso invisivel sob seus pes (Space sobe / Ctrl desce)", false, function(v) universal:setAirWalk(v) end)
+                UI.addSlider(subs["Movimento"], "Gravidade (25 = Modo Lua)", 20, 250, 196, 4, "", function(v) universal:setGravity(v) end)
+                UI.addActionCard(subs["Movimento"], "Super Dash (Impulso Rapido)", "Impulsiona seu personagem na direcao da camera", "Dash >", function() universal:doDash() end)
                 UI.addToggle(subs["Movimento"], "Noclip", "Atravessar paredes", false, function(v) universal.noclip = v end, { premium = true })
                 UI.addToggle(subs["Movimento"], "Interacao Instantanea (Sem segurar E)", "Abre baus, portas e alavancas instantaneamente", false, function(v) universal:setInstantInteract(v) end)
                 UI.addToggle(subs["Movimento"], "Anti-AFK", "Evita kick por inatividade", true, function(v) universal.antiAfk = v end)
@@ -1463,6 +1482,12 @@ return function(ctx)
                 UI.addActionCard(subs["Servidor"], "Server Hop: Mais Cheio", "Entra em um servidor movimentado", "Ir >", function() universal:serverHop("full") end)
                 UI.addActionCard(subs["Servidor"], "Rejoin Servidor", "Reconecta na instancia atual", "Rejoin >", function() universal:rejoin() end)
                 UI.addActionCard(subs["Servidor"], "Restaurar Minha Camera", "Para de espectar outro jogador", "Voltar >", function() universal:stopSpectate() end)
+                UI.addActionCard(subs["Servidor"], "Restaurar Meu Avatar Original", "Volta sua skin original apos copiar outro jogador", "Restaurar", function()
+                    task.spawn(function()
+                        local ok, msg = universal:restoreAvatar()
+                        notify("Avatar", tostring(msg), ok and "ok" or "warn")
+                    end)
+                end)
 
                 local plrWrap = Instance.new("Frame")
                 plrWrap.Size = UDim2.new(1, 0, 0, 0)
@@ -1474,13 +1499,25 @@ return function(ctx)
                 pLay.Padding = UDim.new(0, 6)
                 pLay.Parent = plrWrap
 
+                local avatarCopyMode = false
+                UI.addToggle(subs["Servidor"], "Modo Copiar Avatar (ao clicar no jogador)", "Ativado = copia a skin do jogador (visual local) • Desligado = especta camera", false, function(v)
+                    avatarCopyMode = v
+                end)
+
                 local function renderPlayers()
                     for _, c in ipairs(plrWrap:GetChildren()) do if c:IsA("TextButton") then c:Destroy() end end
                     local lp = Util.Services.Players.LocalPlayer
                     for _, plr in ipairs(Util.Services.Players:GetPlayers()) do
                         if plr ~= lp then
-                            UI.addActionCard(plrWrap, plr.DisplayName .. " (@" .. plr.Name .. ")", "Clique para espectar camera (ou use Waypoints/Admin)", "Ver >", function()
-                                universal:spectatePlayer(plr)
+                            UI.addActionCard(plrWrap, plr.DisplayName .. " (@" .. plr.Name .. ")", avatarCopyMode and "Clique para copiar Avatar (visual local)" or "Clique para espectar camera", avatarCopyMode and "Copiar >" or "Ver >", function()
+                                if avatarCopyMode then
+                                    task.spawn(function()
+                                        local ok, msg = universal:copyAvatar(plr)
+                                        notify("Avatar", tostring(msg), ok and "ok" or "warn")
+                                    end)
+                                else
+                                    universal:spectatePlayer(plr)
+                                end
                             end)
                         end
                     end
