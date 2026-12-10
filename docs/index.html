@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TempoHub • Velych Multi-Game & Piano Suite</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0b0c10;
+      --surface: rgba(18, 20, 28, 0.72);
+      --border: rgba(255, 255, 255, 0.09);
+      --text: #f3f5fa;
+      --muted: #9aa2b6;
+      --accent: #eb4c56;
+      --ok: #4acd8a;
+      --warn: #f6ca5c;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Inter', sans-serif;
+      background:
+        radial-gradient(600px circle at 10% 10%, rgba(235, 76, 86, 0.14), transparent 55%),
+        radial-gradient(600px circle at 90% 85%, rgba(74, 205, 138, 0.12), transparent 55%),
+        var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      line-height: 1.5;
+    }
+    .wrap { max-width: 1020px; margin: 0 auto; padding: 36px 20px 80px; }
+    header {
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 16px; flex-wrap: wrap; margin-bottom: 52px;
+    }
+    .brand { display: flex; align-items: center; gap: 12px; font-weight: 800; font-size: 19px; letter-spacing: -0.02em; }
+    .brand-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--accent); box-shadow: 0 0 12px var(--accent); }
+    .status-pill {
+      display: inline-flex; align-items: center; gap: 8px;
+      padding: 7px 14px; border-radius: 999px; font-size: 12px; font-weight: 600;
+      background: var(--surface); border: 1px solid var(--border); backdrop-filter: blur(12px);
+    }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--ok); }
+    .dot.maint { background: var(--warn); }
+    .hero { text-align: center; max-width: 740px; margin: 0 auto 48px; }
+    .badge {
+      display: inline-block; padding: 5px 12px; border-radius: 999px;
+      font-size: 12px; font-weight: 600; color: var(--muted);
+      border: 1px solid var(--border); background: var(--surface); margin-bottom: 18px;
+    }
+    h1 { font-size: clamp(32px, 6vw, 52px); font-weight: 800; letter-spacing: -0.03em; line-height: 1.1; margin-bottom: 16px; }
+    .hero p { color: var(--muted); font-size: 16px; margin-bottom: 28px; }
+    .loader-box {
+      background: rgba(12, 13, 19, 0.9); border: 1px solid var(--border);
+      border-radius: 12px; padding: 14px 16px; display: flex; align-items: center;
+      justify-content: space-between; gap: 12px; text-align: left; flex-wrap: wrap;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+    }
+    .loader-box code {
+      font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #dbe2f4;
+      word-break: break-all; flex: 1;
+    }
+    .btn {
+      background: var(--accent); color: #fff; border: none; border-radius: 8px;
+      padding: 10px 18px; font-weight: 700; font-size: 13px; cursor: pointer;
+      transition: transform 0.15s ease, opacity 0.15s ease;
+    }
+    .btn:hover { opacity: 0.92; transform: translateY(-1px); }
+    .banner-preview {
+      margin: 34px auto 48px; border-radius: 14px; overflow: hidden;
+      border: 1px solid var(--border); background: var(--surface);
+    }
+    .banner-preview img { width: 100%; display: block; object-fit: cover; max-height: 360px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 16px; margin-bottom: 42px; }
+    .card {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 12px; padding: 20px; backdrop-filter: blur(10px);
+    }
+    .card h3 { font-size: 15px; font-weight: 700; margin-bottom: 8px; }
+    .card p { font-size: 13px; color: var(--muted); }
+    .changelog {
+      background: var(--surface); border: 1px solid var(--border);
+      border-radius: 12px; padding: 22px;
+    }
+    .changelog h2 { font-size: 16px; font-weight: 700; margin-bottom: 12px; }
+    .changelog ul { list-style: none; display: flex; flex-direction: column; gap: 8px; }
+    .changelog li { font-size: 13px; color: var(--muted); padding-left: 14px; position: relative; }
+    .changelog li::before { content: "•"; position: absolute; left: 0; color: var(--accent); font-weight: 700; }
+    footer { text-align: center; margin-top: 48px; font-size: 12px; color: var(--muted); }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <div class="brand"><span class="brand-dot"></span> TempoHub // Velych</div>
+      <div class="status-pill" id="statusPill">
+        <span class="dot" id="statusDot"></span>
+        <span id="statusText">Verificando status...</span>
+      </div>
+    </header>
+
+    <section class="hero">
+      <div class="badge" id="announcement">TempoHub v3.4 • Multi-Game & Concert Piano</div>
+      <h1>Controle total, visual vidro e musica ao vivo.</h1>
+      <p>Launcher modular para Roblox com deteccao automatica de 14+ jogos, Auto-Piano 61 teclas, Player Online (Audius + Roblox), Chat Privado, Backup na Nuvem e painel via Discord.</p>
+
+      <div class="loader-box">
+        <code id="loaderCode">loadstring(game:HttpGet("https://raw.githubusercontent.com/Kenzo02165/TempoHub/main/Loader.lua"))()</code>
+        <button class="btn" id="copyBtn">Copiar Loadstring</button>
+      </div>
+    </section>
+
+    <div class="banner-preview">
+      <img src="https://raw.githubusercontent.com/Kenzo02165/TempoHub/main/Assets/wp_tempohub.jpg" alt="TempoHub Banner" onerror="this.parentElement.style.display='none'" />
+    </div>
+
+    <section class="grid">
+      <div class="card">
+        <h3>Auto-Piano 61 Teclas</h3>
+        <p>Natal, Desenhos, Melancolicas, Anime & Jogos, VP Sheets personalizadas e teclado visual ao vivo.</p>
+      </div>
+      <div class="card">
+        <h3>Deteccao Multi-Jogos</h3>
+        <p>Modulos dedicados para Doors, MM2, Blox Fruits, Brookhaven, Fisch, Pet Sim 99, Evade, BedWars e mais.</p>
+      </div>
+      <div class="card">
+        <h3>Musica & Radio Discord</h3>
+        <p>Catalogo Roblox por categoria sem precisar de ID, busca online Audius MP3 e Radio sincronizada via /radio.</p>
+      </div>
+      <div class="card">
+        <h3>Chat Privado & Nuvem</h3>
+        <p>Converse entre jogos no Chat TempoHub, vote em enquetes ao vivo e sincronize suas configs na nuvem.</p>
+      </div>
+    </section>
+
+    <section class="changelog">
+      <h2>Novidades & Changelog</h2>
+      <ul id="changelogList">
+        <li>v3.4 • Chat Privado TempoHub, Backup na Nuvem, Enquetes ao Vivo e Site Oficial</li>
+        <li>v3.3 • Wallpapers corrigidos, Brasas/Estrelas, Aba Servidor, Macros, Radio Discord e UI SFX</li>
+      </ul>
+    </section>
+
+    <footer>TempoHub // Velych Launcher • Status sincronizado em tempo real com Cloudflare Workers</footer>
+  </div>
+
+  <script>
+    const copyBtn = document.getElementById('copyBtn');
+    const codeEl = document.getElementById('loaderCode');
+    copyBtn.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(codeEl.textContent.trim());
+        copyBtn.textContent = 'Copiado!';
+        setTimeout(() => copyBtn.textContent = 'Copiar Loadstring', 2000);
+      } catch {
+        copyBtn.textContent = 'Selecione e Ctrl+C';
+      }
+    });
+
+    fetch('https://tempohub-log.pvkis-pdc.workers.dev/config')
+      .then(r => r.json())
+      .then(cfg => {
+        const dot = document.getElementById('statusDot');
+        const txt = document.getElementById('statusText');
+        const ann = document.getElementById('announcement');
+        const list = document.getElementById('changelogList');
+
+        if (cfg.maintenance) {
+          dot.classList.add('maint');
+          txt.textContent = 'Em Manutencao';
+        } else {
+          const online = Number(cfg.onlineCount || 0);
+          txt.textContent = online > 0 ? `Online • ${online} usando agora` : 'Online • Operacional';
+        }
+        if (cfg.announcement) ann.textContent = cfg.announcement;
+        if (Array.isArray(cfg.changelog) && cfg.changelog.length > 0) {
+          list.innerHTML = '';
+          cfg.changelog.forEach(item => {
+            const li = document.createElement('li');
+            li.textContent = item;
+            list.appendChild(li);
+          });
+        }
+      })
+      .catch(() => {
+        document.getElementById('statusText').textContent = 'Online';
+      });
+  </script>
+</body>
+</html>

@@ -15,6 +15,8 @@ return function(ctx)
     local WatermarkMod = ctx.WatermarkMod
     local ToastMod = ctx.ToastMod
     local MiniPlayerMod = ctx.MiniPlayerMod
+    local MacroMod = ctx.MacroMod
+    local CloudMod = ctx.CloudMod
     local RemoteConfig = ctx.RemoteConfig or {}
     local FetchConfig = ctx.FetchConfig
     local ImportFn = ctx.ImportFn
@@ -107,43 +109,67 @@ return function(ctx)
         return layer, refresh
     end
 
-    local function attachSnow(parent, isOnFn, isAliveFn)
-        local snow = Instance.new("Frame")
-        snow.Size = UDim2.new(1, 0, 1, 0)
-        snow.BackgroundTransparency = 1
-        snow.ClipsDescendants = true
-        snow.ZIndex = 25
-        snow.Parent = parent
+    local function attachSnow(parent, isOnFn, isAliveFn, getModeFn)
+        local layer = Instance.new("Frame")
+        layer.Size = UDim2.new(1, 0, 1, 0)
+        layer.BackgroundTransparency = 1
+        layer.ClipsDescendants = true
+        layer.ZIndex = 25
+        layer.Parent = parent
 
         task.spawn(function()
             while isAliveFn() do
-                snow.Visible = isOnFn()
-                if snow.Visible and parent.Visible then
+                local mode = getModeFn and getModeFn() or (isOnFn() and "Neve" or "Nenhum")
+                layer.Visible = (mode ~= "Nenhum") and isOnFn()
+                if layer.Visible and parent.Visible then
                     local f = Instance.new("Frame")
                     local sz = math.random(2, 5)
                     local sx = math.random(4, 96) / 100
                     f.Size = UDim2.new(0, sz, 0, sz)
-                    f.Position = UDim2.new(sx, 0, 0, -8)
-                    f.BackgroundColor3 = Color3.fromRGB(245, 250, 255)
-                    f.BackgroundTransparency = math.random(20, 50) / 100
                     f.BorderSizePixel = 0
                     f.ZIndex = 25
-                    f.Parent = snow
+                    f.Parent = layer
                     Util.corner(f, sz)
 
-                    local dur = math.random(30, 55) / 10
-                    Util.tween(f, dur, {
-                        Position = UDim2.new(sx, math.random(-40, 40), 1, 12),
-                        BackgroundTransparency = 1
-                    }, Enum.EasingStyle.Linear)
-                    task.delay(dur + 0.1, function()
-                        if f and f.Parent then f:Destroy() end
-                    end)
+                    if mode == "Brasas" then
+                        f.Position = UDim2.new(sx, 0, 1, 8)
+                        f.BackgroundColor3 = (math.random(1, 2) == 1) and Color3.fromRGB(255, 118, 52) or Color3.fromRGB(255, 195, 74)
+                        f.BackgroundTransparency = math.random(10, 35) / 100
+                        local dur = math.random(24, 46) / 10
+                        Util.tween(f, dur, {
+                            Position = UDim2.new(sx, math.random(-55, 55), 0, -12),
+                            BackgroundTransparency = 1
+                        }, Enum.EasingStyle.Sine)
+                        task.delay(dur + 0.1, function() if f and f.Parent then f:Destroy() end end)
+                    elseif mode == "Estrelas" then
+                        local sy = math.random(6, 94) / 100
+                        f.Size = UDim2.new(0, math.random(2, 3), 0, math.random(2, 3))
+                        f.Position = UDim2.new(sx, 0, sy, 0)
+                        f.BackgroundColor3 = (math.random(1, 3) == 1) and Color3.fromRGB(130, 195, 255) or Color3.fromRGB(245, 248, 255)
+                        f.BackgroundTransparency = 0.9
+                        local dur = math.random(14, 28) / 10
+                        Util.tween(f, dur * 0.5, { BackgroundTransparency = 0.15 }, Enum.EasingStyle.Sine)
+                        task.delay(dur * 0.5, function()
+                            if f and f.Parent then Util.tween(f, dur * 0.5, { BackgroundTransparency = 1 }, Enum.EasingStyle.Sine) end
+                        end)
+                        task.delay(dur + 0.1, function() if f and f.Parent then f:Destroy() end end)
+                    else
+                        -- Neve padrao
+                        f.Position = UDim2.new(sx, 0, 0, -8)
+                        f.BackgroundColor3 = Color3.fromRGB(245, 250, 255)
+                        f.BackgroundTransparency = math.random(20, 50) / 100
+                        local dur = math.random(30, 55) / 10
+                        Util.tween(f, dur, {
+                            Position = UDim2.new(sx, math.random(-40, 40), 1, 12),
+                            BackgroundTransparency = 1
+                        }, Enum.EasingStyle.Linear)
+                        task.delay(dur + 0.1, function() if f and f.Parent then f:Destroy() end end)
+                    end
                 end
                 task.wait(0.16)
             end
         end)
-        return snow
+        return layer
     end
 
     function HubUI.start()
@@ -166,7 +192,7 @@ return function(ctx)
         local THEME = {}
         for k, v in pairs(Themes.Presets[themeName]) do THEME[k] = v end
         local currentWallpaper = auth.savedWallpaper or THEME.DefaultWallpaper or "Christmas Snow"
-        local glassDim = 0.58
+        local glassDim = 0.50
         local snowEnabled = (THEME.Snow == true)
 
         -- Toasts
@@ -658,6 +684,7 @@ return function(ctx)
             end
 
             addRailBtn("Scripts", Util.Icons.Gamepad)
+            addRailBtn("Novidades", Util.Icons.Crown)
             addRailBtn("Em Breve", Util.Icons.Shield)
             addRailBtn("Wallpapers", Util.Icons.Settings)
             addRailBtn("Perfil", Util.Icons.User)
@@ -685,6 +712,14 @@ return function(ctx)
                         openPianoOnInject = false
                         renderLauncherBody()
                     end)
+                elseif currentCat == "Novidades" then
+                    local logs = (type(RemoteConfig.changelog) == "table" and #RemoteConfig.changelog > 0) and RemoteConfig.changelog or {
+                        "v3.3 • Wallpapers corrigidos, Brasas/Estrelas, Aba Servidor, Macros, Radio Discord e UI SFX",
+                        "v3.2 • Busca Online Audius MP3, Mini-Player, Modo Streamer e Teclado Visual Piano"
+                    }
+                    for i, note in ipairs(logs) do
+                        makeLauncherCard("Atualizacao #" .. tostring(i), tostring(note), "NOVO", i == 1)
+                    end
                 elseif currentCat == "Em Breve" then
                     makeLauncherCard("Fisch • Auto-Cast & Sell", "Pesca automatica, radar de peixes raros e teleporte de ilhas", "EM BREVE", false)
                     makeLauncherCard("99 Nights in the Forest", "ESP de entidades, itens de sobrevivencia e fogueira", "EM BREVE", false)
@@ -808,6 +843,7 @@ return function(ctx)
             local engine = PianoMod.PianoEngine.new()
             local playlists = PlaylistMgr.new()
             local universal = UniversalMod.new()
+            local macro = MacroMod and MacroMod.new() or nil
             universal:setNotify(notify)
 
             local profiles = ProfileMgrMod.new()
@@ -816,6 +852,7 @@ return function(ctx)
             universal.jumpPower = gameProf.jumpPower or 50
             universal.flySpeed = gameProf.flySpeed or 60
             universal.autoClickCps = gameProf.autoClickCps or 18
+            local bgEffect = profiles.data.bgEffect or (snowEnabled and "Neve" or "Nenhum")
 
             local gameCleanup = {}
             local hubAlive = true
@@ -857,7 +894,7 @@ return function(ctx)
             Util.tween(main, 0.25, { Size = NORMAL_SIZE })
 
             local _, refreshWallpaper = buildGlassBackdrop(main, THEME, function() return currentWallpaper end, function() return glassDim end)
-            attachSnow(main, function() return snowEnabled and not isMinimized end, function() return hubAlive end)
+            attachSnow(main, function() return (bgEffect ~= "Nenhum") and not isMinimized end, function() return hubAlive end, function() return bgEffect end)
 
             -- Topbar translúcida com borda
             local topbar = Instance.new("Frame")
@@ -1552,6 +1589,9 @@ return function(ctx)
             -- Páginas
             local pageGame = createPage(Detected.tabName, Detected.tabName)
             local pageUniversal = createPage("Universal", "Universal")
+            local pageServer = createPage("Servidor", "Servidor & Jogadores")
+            local pageChat = createPage("Chat", "Chat Privado & Enquetes")
+            local pageMacros = createPage("Macros", "Gravador de Macros")
             local pageWaypoints = createPage("Waypoints", "Waypoints (" .. Detected.tabName .. ")")
             local pagePortal = createPage("Portal", "Portal de Jogos")
             local pageMusic = createPage("Musica", "Player de Musica")
@@ -1572,6 +1612,9 @@ return function(ctx)
 
             addNav(Detected.tabName, Util.Icons.Gamepad, THEME.Success, false)
             addNav("Universal", Util.Icons.Shield, nil, false)
+            addNav("Servidor", Util.Icons.User, THEME.Accent, false)
+            addNav("Chat", Util.Icons.Globe, THEME.Success, false)
+            addNav("Macros", Util.Icons.Gamepad, nil, false)
             addNav("Waypoints", Util.Icons.Globe, nil, false)
             addNav("Portal", Util.Icons.Globe, THEME.Accent, false)
             addNav("Musica", Util.Icons.Music, nil, false)
@@ -1667,7 +1710,394 @@ return function(ctx)
                 UIBuilder.addToggle(pageUniversal, "Anti-AFK", "Evita kick por inatividade", true, function(v) universal.antiAfk = v end)
                 UIBuilder.addActionCard(pageUniversal, "FPS Boost", "Reduz particulas e sombras", "Otimizar >", function() universal:applyFpsBoost() end)
                 UIBuilder.addActionCard(pageUniversal, "Rejoin Servidor", "Reconecta na instancia atual", "Rejoin >", function() universal:rejoin() end)
-                UIBuilder.addActionCard(pageUniversal, "Server Hop", "Entra em outro servidor publico", "Hop >", function() universal:serverHop() end, { premium = true })
+                UIBuilder.addActionCard(pageUniversal, "Server Hop", "Entra em outro servidor publico", "Hop >", function() universal:serverHop("low") end, { premium = true })
+            end
+
+            -- ABA SERVIDOR & JOGADORES
+            do
+                local lp = Util.Services.Players.LocalPlayer
+                UIBuilder.addActionCard(pageServer, "Copiar JobId do Servidor", "JobId: " .. tostring(game.JobId or "Local"):sub(1, 24) .. "...", "Copiar >", function()
+                    if setclipboard then pcall(setclipboard, tostring(game.JobId)) end
+                    Util.playSfx("click", profiles.data.uiSfx)
+                    notify("Servidor", "JobId copiado!", "ok")
+                end)
+                UIBuilder.addActionCard(pageServer, "Server Hop: Quase Vazio", "Busca um servidor publico com poucos jogadores", "Ir >", function()
+                    Util.playSfx("click", profiles.data.uiSfx)
+                    universal:serverHop("low")
+                end)
+                UIBuilder.addActionCard(pageServer, "Server Hop: Mais Cheio", "Busca um servidor movimentado", "Ir >", function()
+                    Util.playSfx("click", profiles.data.uiSfx)
+                    universal:serverHop("full")
+                end)
+                UIBuilder.addActionCard(pageServer, "Restaurar Minha Camera", "Volta a camera para o seu personagem", "Voltar >", function()
+                    universal:stopSpectate()
+                end)
+
+                local plrWrap = Instance.new("Frame")
+                plrWrap.Size = UDim2.new(1, 0, 0, 0)
+                plrWrap.AutomaticSize = Enum.AutomaticSize.Y
+                plrWrap.BackgroundTransparency = 1
+                plrWrap.ZIndex = 7
+                plrWrap.Parent = pageServer
+                local pLay = Instance.new("UIListLayout")
+                pLay.Padding = UDim.new(0, 6)
+                pLay.Parent = plrWrap
+
+                local function renderPlayers()
+                    for _, c in ipairs(plrWrap:GetChildren()) do
+                        if c:IsA("Frame") then c:Destroy() end
+                    end
+                    local myHrp = lp and lp.Character and lp.Character:FindFirstChild("HumanoidRootPart")
+                    for _, plr in ipairs(Util.Services.Players:GetPlayers()) do
+                        if plr ~= lp then
+                            local card = Instance.new("Frame")
+                            card.Size = UDim2.new(1, 0, 0, 44)
+                            card.BackgroundColor3 = THEME.Card
+                            card.BackgroundTransparency = 0.36
+                            card.ZIndex = 7
+                            card.Parent = plrWrap
+                            Util.corner(card, 6)
+                            Util.stroke(card, THEME.Border, 1)
+
+                            local av = Instance.new("ImageLabel")
+                            av.Size = UDim2.new(0, 30, 0, 30)
+                            av.Position = UDim2.new(0, 8, 0.5, -15)
+                            av.BackgroundColor3 = THEME.Input
+                            av.ZIndex = 8
+                            av.Parent = card
+                            Util.corner(av, 15)
+                            task.spawn(function()
+                                pcall(function()
+                                    av.Image = Util.Services.Players:GetUserThumbnailAsync(plr.UserId, Enum.ThumbnailType.HeadShot, Enum.ThumbnailSize.Size100x100)
+                                end)
+                            end)
+
+                            local distTxt = "?"
+                            local tHrp = plr.Character and plr.Character:FindFirstChild("HumanoidRootPart")
+                            if myHrp and tHrp then
+                                distTxt = tostring(math.floor((myHrp.Position - tHrp.Position).Magnitude)) .. "m"
+                            end
+
+                            local nl = Instance.new("TextLabel")
+                            nl.Size = UDim2.new(1, -180, 0, 16)
+                            nl.Position = UDim2.new(0, 46, 0, 6)
+                            nl.BackgroundTransparency = 1
+                            nl.Text = plr.DisplayName .. " (@" .. plr.Name .. ")"
+                            nl.Font = Enum.Font.GothamSemibold
+                            nl.TextSize = 11
+                            nl.TextColor3 = THEME.Text
+                            nl.TextXAlignment = Enum.TextXAlignment.Left
+                            nl.TextTruncate = Enum.TextTruncate.AtEnd
+                            nl.ZIndex = 8
+                            nl.Parent = card
+
+                            local dl = Instance.new("TextLabel")
+                            dl.Size = UDim2.new(1, -180, 0, 14)
+                            dl.Position = UDim2.new(0, 46, 0, 23)
+                            dl.BackgroundTransparency = 1
+                            dl.Text = "ID " .. tostring(plr.UserId) .. " • Dist: " .. distTxt
+                            dl.Font = Enum.Font.Gotham
+                            dl.TextSize = 10
+                            dl.TextColor3 = THEME.SubText
+                            dl.TextXAlignment = Enum.TextXAlignment.Left
+                            dl.ZIndex = 8
+                            dl.Parent = card
+
+                            local specB = Instance.new("TextButton")
+                            specB.Size = UDim2.new(0, 66, 0, 26)
+                            specB.Position = UDim2.new(1, -124, 0.5, -13)
+                            specB.BackgroundColor3 = THEME.Input
+                            specB.Text = "Ver"
+                            specB.Font = Enum.Font.GothamBold
+                            specB.TextSize = 10
+                            specB.TextColor3 = THEME.Text
+                            specB.ZIndex = 8
+                            specB.Parent = card
+                            Util.corner(specB, 5)
+                            Util.stroke(specB, THEME.Border, 1)
+                            specB.MouseButton1Click:Connect(function()
+                                Util.playSfx("click", profiles.data.uiSfx)
+                                universal:spectatePlayer(plr)
+                            end)
+
+                            local tpB = Instance.new("TextButton")
+                            tpB.Size = UDim2.new(0, 48, 0, 26)
+                            tpB.Position = UDim2.new(1, -54, 0.5, -13)
+                            tpB.BackgroundColor3 = THEME.Accent
+                            tpB.Text = "TP >"
+                            tpB.Font = Enum.Font.GothamBold
+                            tpB.TextSize = 10
+                            tpB.TextColor3 = Color3.fromRGB(14, 16, 20)
+                            tpB.ZIndex = 8
+                            tpB.Parent = card
+                            Util.corner(tpB, 5)
+                            tpB.MouseButton1Click:Connect(function()
+                                local h = plr.Character and plr.Character:FindFirstChild("HumanoidRootPart")
+                                if h then universal:teleportTo(h.Position + Vector3.new(0, 3, 0)) end
+                            end)
+                        end
+                    end
+                end
+
+                UIBuilder.addActionCard(pageServer, "Atualizar Lista de Jogadores", "Recarrega avatares e distancias do servidor", "Atualizar >", function()
+                    Util.playSfx("click", profiles.data.uiSfx)
+                    renderPlayers()
+                end)
+                renderPlayers()
+            end
+
+            -- ABA CHAT PRIVADO TEMPOHUB + ENQUETE AO VIVO
+            do
+                -- Card de Enquete ao Vivo (atualizada pelo Discord /enquete)
+                local pollWrap = Instance.new("Frame")
+                pollWrap.Size = UDim2.new(1, 0, 0, 0)
+                pollWrap.AutomaticSize = Enum.AutomaticSize.Y
+                pollWrap.BackgroundTransparency = 1
+                pollWrap.ZIndex = 7
+                pollWrap.Parent = pageChat
+                local pollLay = Instance.new("UIListLayout")
+                pollLay.Padding = UDim.new(0, 5)
+                pollLay.Parent = pollWrap
+
+                local function renderPoll(pollData)
+                    for _, c in ipairs(pollWrap:GetChildren()) do
+                        if c:IsA("GuiObject") then c:Destroy() end
+                    end
+                    if type(pollData) ~= "table" or not pollData.question then return end
+                    local v1 = tonumber(pollData.votes1) or 0
+                    local v2 = tonumber(pollData.votes2) or 0
+                    local tot = math.max(1, v1 + v2)
+                    local p1 = math.floor((v1 / tot) * 100 + 0.5)
+                    local p2 = math.floor((v2 / tot) * 100 + 0.5)
+
+                    local qLbl = Instance.new("TextLabel")
+                    qLbl.Size = UDim2.new(1, 0, 0, 22)
+                    qLbl.BackgroundTransparency = 1
+                    qLbl.Text = "📊 Enquete ao Vivo: " .. tostring(pollData.question)
+                    qLbl.Font = Enum.Font.GothamBold
+                    qLbl.TextSize = 11
+                    qLbl.TextColor3 = THEME.Warn
+                    qLbl.TextXAlignment = Enum.TextXAlignment.Left
+                    qLbl.ZIndex = 7
+                    qLbl.Parent = pollWrap
+
+                    UIBuilder.addActionCard(pollWrap, "1. " .. tostring(pollData.op1 or "Sim"), string.format("%d votos (%d%%)", v1, p1), "Votar >", function()
+                        if not CloudMod then return end
+                        task.spawn(function()
+                            local okV, dec, err = CloudMod.votePoll(account, 1)
+                            if dec and dec.poll then renderPoll(dec.poll) end
+                            notify("Enquete", okV and "Voto registrado!" or tostring(err or "Erro ao votar."), okV and "ok" or "warn")
+                        end)
+                    end)
+                    UIBuilder.addActionCard(pollWrap, "2. " .. tostring(pollData.op2 or "Nao"), string.format("%d votos (%d%%)", v2, p2), "Votar >", function()
+                        if not CloudMod then return end
+                        task.spawn(function()
+                            local okV, dec, err = CloudMod.votePoll(account, 2)
+                            if dec and dec.poll then renderPoll(dec.poll) end
+                            notify("Enquete", okV and "Voto registrado!" or tostring(err or "Erro ao votar."), okV and "ok" or "warn")
+                        end)
+                    end)
+                end
+
+                renderPoll(RemoteConfig.poll)
+
+                -- Feed de Mensagens do Chat Privado
+                local chatBox = Instance.new("TextBox")
+                chatBox.Size = UDim2.new(1, 0, 0, 32)
+                chatBox.BackgroundColor3 = THEME.Input
+                chatBox.BackgroundTransparency = 0.16
+                chatBox.PlaceholderText = "Mensagem no Chat Privado TempoHub (Enter para enviar)..."
+                chatBox.Text = ""
+                chatBox.Font = Enum.Font.Gotham
+                chatBox.TextSize = 11
+                chatBox.TextColor3 = THEME.Text
+                chatBox.PlaceholderColor3 = THEME.SubText
+                chatBox.ClearTextOnFocus = false
+                chatBox.ZIndex = 7
+                chatBox.Parent = pageChat
+                Util.corner(chatBox, 6)
+                Util.stroke(chatBox, THEME.Border, 1)
+                Util.pad(chatBox, 0, 10, 0, 10)
+
+                local chatFeed = Instance.new("Frame")
+                chatFeed.Size = UDim2.new(1, 0, 0, 0)
+                chatFeed.AutomaticSize = Enum.AutomaticSize.Y
+                chatFeed.BackgroundTransparency = 1
+                chatFeed.ZIndex = 7
+                chatFeed.Parent = pageChat
+                local cfLay = Instance.new("UIListLayout")
+                cfLay.Padding = UDim.new(0, 5)
+                cfLay.Parent = chatFeed
+
+                local function renderChatMsgs(msgs)
+                    for _, c in ipairs(chatFeed:GetChildren()) do
+                        if c:IsA("Frame") then c:Destroy() end
+                    end
+                    if #msgs == 0 then
+                        local empty = Instance.new("Frame")
+                        empty.Size = UDim2.new(1, 0, 0, 34)
+                        empty.BackgroundColor3 = THEME.Card
+                        empty.BackgroundTransparency = 0.4
+                        empty.ZIndex = 7
+                        empty.Parent = chatFeed
+                        Util.corner(empty, 6)
+                        local el = Instance.new("TextLabel")
+                        el.Size = UDim2.new(1, -20, 1, 0)
+                        el.Position = UDim2.new(0, 10, 0, 0)
+                        el.BackgroundTransparency = 1
+                        el.Text = "Nenhuma mensagem ainda. Seja o primeiro a mandar um salve!"
+                        el.Font = Enum.Font.Gotham
+                        el.TextSize = 11
+                        el.TextColor3 = THEME.SubText
+                        el.TextXAlignment = Enum.TextXAlignment.Left
+                        el.ZIndex = 8
+                        el.Parent = empty
+                        return
+                    end
+                    for i = #msgs, math.max(1, #msgs - 20), -1 do
+                        local m = msgs[i]
+                        local row = Instance.new("Frame")
+                        row.Size = UDim2.new(1, 0, 0, 42)
+                        row.BackgroundColor3 = THEME.Card
+                        row.BackgroundTransparency = 0.36
+                        row.ZIndex = 7
+                        row.Parent = chatFeed
+                        Util.corner(row, 6)
+                        Util.stroke(row, m.isOwner and THEME.Warn or THEME.Border, 1)
+
+                        local hdr = Instance.new("TextLabel")
+                        hdr.Size = UDim2.new(1, -20, 0, 15)
+                        hdr.Position = UDim2.new(0, 10, 0, 4)
+                        hdr.BackgroundTransparency = 1
+                        local badge = m.isOwner and "[DONO] " or ""
+                        hdr.Text = badge .. tostring(m.user or "?") .. "  •  " .. tostring(m.game or "Roblox")
+                        hdr.Font = Enum.Font.GothamBold
+                        hdr.TextSize = 10
+                        hdr.TextColor3 = m.isOwner and THEME.Warn or THEME.Accent
+                        hdr.TextXAlignment = Enum.TextXAlignment.Left
+                        hdr.TextTruncate = Enum.TextTruncate.AtEnd
+                        hdr.ZIndex = 8
+                        hdr.Parent = row
+
+                        local msgL = Instance.new("TextLabel")
+                        msgL.Size = UDim2.new(1, -20, 0, 18)
+                        msgL.Position = UDim2.new(0, 10, 0, 20)
+                        msgL.BackgroundTransparency = 1
+                        msgL.Text = tostring(m.text or "")
+                        msgL.Font = Enum.Font.Gotham
+                        msgL.TextSize = 11
+                        msgL.TextColor3 = THEME.Text
+                        msgL.TextXAlignment = Enum.TextXAlignment.Left
+                        msgL.TextTruncate = Enum.TextTruncate.AtEnd
+                        msgL.ZIndex = 8
+                        msgL.Parent = row
+                    end
+                end
+
+                local function doSendChat()
+                    if not CloudMod then return end
+                    local txt = chatBox.Text:gsub("^%s+", ""):gsub("%s+$", "")
+                    if txt == "" then return end
+                    chatBox.Text = ""
+                    Util.playSfx("click", profiles.data.uiSfx)
+                    task.spawn(function()
+                        local okS, dec, err = CloudMod.sendChat(account, Detected, txt)
+                        if okS and dec and type(dec.messages) == "table" then
+                            renderChatMsgs(dec.messages)
+                        else
+                            notify("Chat", tostring(err or "Falha ao enviar."), "err")
+                        end
+                    end)
+                end
+
+                chatBox.FocusLost:Connect(function(enter)
+                    if enter then doSendChat() end
+                end)
+
+                UIBuilder.addActionCard(pageChat, "Enviar Mensagem / Atualizar Chat", "Converse com outros usuarios TempoHub em qualquer jogo", "Enviar >", function()
+                    if chatBox.Text:gsub("%s+", "") ~= "" then
+                        doSendChat()
+                    elseif CloudMod then
+                        task.spawn(function()
+                            renderChatMsgs(CloudMod.fetchChat())
+                            if FetchConfig then
+                                local lc = FetchConfig()
+                                if lc then renderPoll(lc.poll) end
+                            end
+                        end)
+                    end
+                end)
+
+                if CloudMod then
+                    task.spawn(function()
+                        renderChatMsgs(CloudMod.fetchChat())
+                        while hubAlive do
+                            task.wait(8)
+                            if not hubAlive then break end
+                            if pageChat.Visible then
+                                renderChatMsgs(CloudMod.fetchChat())
+                            end
+                        end
+                    end)
+                end
+            end
+
+            -- ABA MACROS (GRAVADOR DE TECLAS E CLIQUES)
+            do
+                local mStatus = Instance.new("TextLabel")
+                mStatus.Size = UDim2.new(1, 0, 0, 22)
+                mStatus.BackgroundTransparency = 1
+                mStatus.Text = "Status: Parado (0 eventos gravados)"
+                mStatus.Font = Enum.Font.GothamSemibold
+                mStatus.TextSize = 11
+                mStatus.TextColor3 = THEME.Accent
+                mStatus.TextXAlignment = Enum.TextXAlignment.Left
+                mStatus.ZIndex = 7
+                mStatus.Parent = pageMacros
+
+                if macro then
+                    UIBuilder.addActionCard(pageMacros, "Iniciar / Parar Gravacao", "Grava teclas e cliques do mouse em tempo real", "Gravar >", function()
+                        Util.playSfx("click", profiles.data.uiSfx)
+                        if macro.recording then
+                            local count = macro:stopRecording()
+                            mStatus.Text = "Gravacao salva: " .. tostring(count) .. " eventos"
+                            notify("Macros", "Macro gravada (" .. tostring(count) .. " eventos)!", "ok")
+                        else
+                            macro:startRecording()
+                            mStatus.Text = "● GRAVANDO... clique novamente para parar"
+                            notify("Macros", "Gravando teclas e cliques...", "warn")
+                        end
+                    end)
+                    UIBuilder.addActionCard(pageMacros, "Reproduzir / Parar Macro", "Executa a sequencia gravada automaticamente", "Play >", function()
+                        Util.playSfx("click", profiles.data.uiSfx)
+                        if macro.playing then
+                            macro:stopPlayback()
+                            mStatus.Text = "Macro parada (" .. tostring(#macro.events) .. " eventos)"
+                            notify("Macros", "Reproducao parada.", "warn")
+                        else
+                            local okM, errM = macro:startPlayback(function()
+                                mStatus.Text = "Macro concluida (" .. tostring(#macro.events) .. " eventos)"
+                            end)
+                            if okM then
+                                mStatus.Text = "▶ Reproduzindo macro..."
+                                notify("Macros", "Macro em execucao!", "ok")
+                            else
+                                notify("Macros", tostring(errM), "err")
+                            end
+                        end
+                    end)
+                    UIBuilder.addToggle(pageMacros, "Repetir em Loop", "Reinicia a macro automaticamente ao terminar", true, function(v)
+                        macro.loop = v
+                    end)
+                    UIBuilder.addSlider(pageMacros, "Velocidade da Macro", 0.5, 3.0, 1.0, 0.1, "x", function(v)
+                        macro.speed = v
+                    end)
+                    UIBuilder.addActionCard(pageMacros, "Limpar Macro", "Apaga a gravacao atual", "Limpar", function()
+                        macro:clear()
+                        mStatus.Text = "Status: Parado (0 eventos gravados)"
+                        notify("Macros", "Gravacao limpa.", "ok")
+                    end)
+                end
             end
 
             -- ABA WAYPOINTS (Teleportes salvos automaticamente por PlaceId!)
@@ -1844,6 +2274,14 @@ return function(ctx)
 
                 UIBuilder.addSlider(pageMusic, "Volume da Musica", 0, 100, 55, 5, "%", function(v) music:setVolume(v / 100) end)
                 UIBuilder.addToggle(pageMusic, "Repetir Faixa (Loop)", "Desligado = avanca para a proxima musica automaticamente", true, function(v) music:setLoop(v) end)
+                UIBuilder.addToggle(pageMusic, "Modo Radio TempoHub (Discord /radio)", "Sincroniza automaticamente com a musica escolhida pelo Dono no Discord", profiles.data.radioSync == true, function(v)
+                    profiles.data.radioSync = v
+                    profiles:save()
+                    if v and type(RemoteConfig.radio) == "table" and RemoteConfig.radio.source and RemoteConfig.radio.source ~= "" then
+                        music:playTrackObject({ title = RemoteConfig.radio.title or "Radio TempoHub", source = RemoteConfig.radio.source, kind = "Radio" })
+                        notify("Radio TempoHub", "Sintonizado: " .. tostring(RemoteConfig.radio.title), "ok")
+                    end
+                end)
 
                 -- Busca Online Real (Audius API aberta, toca MP3 completo!)
                 local audiusIn = Instance.new("TextBox")
@@ -2058,8 +2496,69 @@ return function(ctx)
                     notify("Privacidade", v and "Modo Streamer ATIVADO!" or "Modo Streamer desativado.", "ok")
                 end)
                 UIBuilder.addToggle(pageSettings, "Modo Piano Universal", "Mostra/oculta as abas de Piano fora de jogos de piano", pianoVisible, function(v) setPianoVisible(v) end)
-                UIBuilder.addToggle(pageSettings, "Neve Animada", "Ativa ou desativa flocos de neve no menu", snowEnabled, function(v) snowEnabled = v end)
-                UIBuilder.addSlider(pageSettings, "Visibilidade do Wallpaper (Vidro)", 25, 85, 58, 2, "%", function(v)
+                UIBuilder.addToggle(pageSettings, "Sons de Interface (UI SFX)", "Cliques sutis em botoes e notificacoes", profiles.data.uiSfx ~= false, function(v)
+                    profiles.data.uiSfx = v
+                    profiles:save()
+                    Util.playSfx("toggle", v)
+                end)
+                UIBuilder.addActionCard(pageSettings, "Efeito de Fundo: " .. bgEffect, "Alterna entre Neve, Brasas (Fogo), Estrelas ou Nenhum", "Trocar >", function()
+                    local order = { "Neve", "Brasas", "Estrelas", "Nenhum" }
+                    local nextIdx = 1
+                    for i, m in ipairs(order) do
+                        if m == bgEffect then nextIdx = (i % #order) + 1 break end
+                    end
+                    bgEffect = order[nextIdx]
+                    snowEnabled = (bgEffect ~= "Nenhum")
+                    profiles.data.bgEffect = bgEffect
+                    profiles:save()
+                    Util.playSfx("click", profiles.data.uiSfx)
+                    notify("Efeito de Fundo", "Ativo: " .. bgEffect, "ok")
+                end)
+
+                -- Paleta Rapida de Cor de Acento
+                local accRow = Instance.new("Frame")
+                accRow.Size = UDim2.new(1, 0, 0, 32)
+                accRow.BackgroundTransparency = 1
+                accRow.ZIndex = 7
+                accRow.Parent = pageSettings
+                local aLay = Instance.new("UIListLayout")
+                aLay.FillDirection = Enum.FillDirection.Horizontal
+                aLay.Padding = UDim.new(0, 6)
+                aLay.Parent = accRow
+
+                local accents = {
+                    { n = "Natal", c = Color3.fromRGB(235, 76, 86) },
+                    { n = "Azul", c = Color3.fromRGB(92, 172, 255) },
+                    { n = "Esmeralda", c = Color3.fromRGB(72, 205, 138) },
+                    { n = "Fogo", c = Color3.fromRGB(245, 118, 56) },
+                    { n = "Ouro", c = Color3.fromRGB(242, 194, 88) },
+                    { n = "Roxo", c = Color3.fromRGB(168, 112, 255) }
+                }
+                for _, ac in ipairs(accents) do
+                    local ab = Instance.new("TextButton")
+                    ab.Size = UDim2.new(0, 86, 1, 0)
+                    ab.BackgroundColor3 = ac.c
+                    ab.BackgroundTransparency = 0.22
+                    ab.Text = ac.n
+                    ab.Font = Enum.Font.GothamBold
+                    ab.TextSize = 10
+                    ab.TextColor3 = Color3.new(1, 1, 1)
+                    ab.ZIndex = 8
+                    ab.Parent = accRow
+                    Util.corner(ab, 6)
+                    ab.MouseButton1Click:Connect(function()
+                        THEME.Accent = ac.c
+                        THEME.Border = ac.c:Lerp(Color3.fromRGB(40, 44, 56), 0.45)
+                        for _, fn in ipairs(themeHooks) do pcall(fn) end
+                        if watermark then watermark.refreshTheme(THEME) end
+                        if miniPlayer then miniPlayer.refreshTheme(THEME) end
+                        if toastMgr then toastMgr.refreshTheme(THEME) end
+                        Util.playSfx("click", profiles.data.uiSfx)
+                        notify("Cor de Acento", "Cor " .. ac.n .. " aplicada!", "ok")
+                    end)
+                end
+
+                UIBuilder.addSlider(pageSettings, "Visibilidade do Wallpaper (Vidro)", 25, 85, 50, 2, "%", function(v)
                     glassDim = v / 100
                     refreshWallpaper()
                 end)
@@ -2100,6 +2599,43 @@ return function(ctx)
                         notify("Erro ao Importar", tostring(metaOrErr), "err")
                     end
                 end)
+
+                if CloudMod then
+                    UIBuilder.addActionCard(pageSettings, "Backup na Nuvem: Salvar", "Salva seus Keybinds, Waypoints, Tema e Wallpaper na sua conta", "Salvar >", function()
+                        Util.playSfx("click", profiles.data.uiSfx)
+                        task.spawn(function()
+                            local okC, errC = CloudMod.saveCloudConfig(account, {
+                                profile = profiles.data,
+                                theme = auth.savedTheme,
+                                wallpaper = currentWallpaper
+                            })
+                            notify("Nuvem", okC and "Backup salvo na nuvem com sucesso!" or tostring(errC or "Erro ao salvar."), okC and "ok" or "err")
+                        end)
+                    end)
+
+                    UIBuilder.addActionCard(pageSettings, "Backup na Nuvem: Carregar", "Restaura suas configuracoes salvas de outro PC ou celular", "Carregar >", function()
+                        Util.playSfx("click", profiles.data.uiSfx)
+                        task.spawn(function()
+                            local okC, data, errC = CloudMod.loadCloudConfig(account)
+                            if okC and type(data) == "table" then
+                                if type(data.profile) == "table" then
+                                    for k, v in pairs(data.profile) do profiles.data[k] = v end
+                                    profiles:save()
+                                end
+                                if data.wallpaper then
+                                    currentWallpaper = data.wallpaper
+                                    auth.savedWallpaper = data.wallpaper
+                                    auth:save()
+                                    refreshWallpaper()
+                                end
+                                if data.profile and data.profile.bgEffect then bgEffect = data.profile.bgEffect end
+                                notify("Nuvem", "Configuracoes restauradas da nuvem!", "ok")
+                            else
+                                notify("Nuvem", tostring(errC or "Nenhum backup encontrado."), "warn")
+                            end
+                        end)
+                    end)
+                end
 
                 -- Gerenciador de Keybinds Personalizados
                 local bindDefs = {
@@ -2388,6 +2924,8 @@ return function(ctx)
                 if watermark then watermark.destroy() end
                 if miniPlayer then miniPlayer.destroy() end
                 if toastMgr then toastMgr.destroy() end
+                if macro then macro:destroy() end
+                universal:stopSpectate()
                 engine:stop()
                 music:destroy()
                 universal:destroy()
@@ -2445,6 +2983,7 @@ return function(ctx)
             env.TempoHubCleanup = fullCleanup
 
             local lastAnnouncement = tostring(RemoteConfig.announcement or "")
+            local lastRadioTs = (type(RemoteConfig.radio) == "table" and tonumber(RemoteConfig.radio.updatedAt)) or 0
             task.spawn(function()
                 auth:sendHeartbeat(account, Detected, HubVersion)
                 while hubAlive do
@@ -2463,7 +3002,16 @@ return function(ctx)
                         if liveCfg then
                             if liveCfg.announcement and tostring(liveCfg.announcement) ~= lastAnnouncement and tostring(liveCfg.announcement) ~= "" then
                                 lastAnnouncement = tostring(liveCfg.announcement)
+                                Util.playSfx("toast", profiles.data.uiSfx)
                                 notify("Anuncio TempoHub", lastAnnouncement, "ok")
+                            end
+                            if profiles.data.radioSync == true and type(liveCfg.radio) == "table" and liveCfg.radio.source and liveCfg.radio.source ~= "" then
+                                local rTs = tonumber(liveCfg.radio.updatedAt) or 0
+                                if rTs > lastRadioTs then
+                                    lastRadioTs = rTs
+                                    music:playTrackObject({ title = liveCfg.radio.title or "Radio TempoHub", source = liveCfg.radio.source, kind = "Radio" })
+                                    notify("Radio TempoHub", "Tocando agora: " .. tostring(liveCfg.radio.title), "ok")
+                                end
                             end
                             if not account.isOwner then
                                 if liveCfg.maintenance == true then

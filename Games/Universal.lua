@@ -307,20 +307,46 @@ return function(Util, notify)
         end
     end
 
-    function Universal:serverHop()
-        pcall(function()
-            local url = string.format("https://games.roblox.com/v1/games/%d/servers/Public?sortOrder=Asc&limit=100", game.PlaceId)
-            local data = Util.Services.HttpService:JSONDecode(game:HttpGet(url))
-            if data and type(data.data) == "table" then
-                for _, srv in ipairs(data.data) do
-                    if srv.id ~= game.JobId and srv.playing < srv.maxPlayers then
-                        Util.Services.TeleportService:TeleportToPlaceInstance(game.PlaceId, srv.id, Util.Services.Players.LocalPlayer)
-                        return
+    function Universal:serverHop(mode)
+        local order = (mode == "full") and "Desc" or "Asc"
+        self.notify("Server Hop", (mode == "full") and "Buscando servidor cheio..." or "Buscando servidor vazio...", "ok")
+        task.spawn(function()
+            pcall(function()
+                local url = string.format("https://games.roblox.com/v1/games/%d/servers/Public?sortOrder=%s&limit=100", game.PlaceId, order)
+                local data = Util.Services.HttpService:JSONDecode(game:HttpGet(url))
+                if data and type(data.data) == "table" then
+                    for _, srv in ipairs(data.data) do
+                        if srv.id ~= game.JobId and srv.playing < srv.maxPlayers and srv.playing > 0 then
+                            Util.Services.TeleportService:TeleportToPlaceInstance(game.PlaceId, srv.id, Util.Services.Players.LocalPlayer)
+                            return
+                        end
                     end
                 end
-            end
-            self.notify("Server Hop", "Nenhum outro servidor disponivel.", "warn")
+                self.notify("Server Hop", "Nenhum outro servidor disponivel.", "warn")
+            end)
         end)
+    end
+
+    function Universal:spectatePlayer(plr)
+        local cam = workspace.CurrentCamera
+        if not cam then return end
+        if plr and plr.Character then
+            local hum = plr.Character:FindFirstChildOfClass("Humanoid")
+            if hum then
+                cam.CameraSubject = hum
+                self.notify("Camera", "Espectando " .. plr.Name, "ok")
+            end
+        end
+    end
+
+    function Universal:stopSpectate()
+        local cam = workspace.CurrentCamera
+        local lp = Util.Services.Players and Util.Services.Players.LocalPlayer
+        local hum = lp and lp.Character and lp.Character:FindFirstChildOfClass("Humanoid")
+        if cam and hum then
+            cam.CameraSubject = hum
+            self.notify("Camera", "Camera restaurada para voce.", "ok")
+        end
     end
 
     function Universal:destroy()

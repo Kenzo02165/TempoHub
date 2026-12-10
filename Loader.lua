@@ -10,7 +10,7 @@ do
     end
 end
 
-local HUB_VERSION = "3.2"
+local HUB_VERSION = "3.4"
 local BASE_URL = "https://raw.githubusercontent.com/Kenzo02165/TempoHub/main/"
 local WORKER_CONFIG_URL = "https://tempohub-log.pvkis-pdc.workers.dev/config"
 
@@ -43,6 +43,8 @@ local UniversalMod = import("Games/Universal.lua")(Util, function() end)
 local WatermarkMod = import("UI/Watermark.lua")(Util)
 local ToastMod = import("UI/Toast.lua")(Util)
 local MiniPlayerMod = import("UI/MiniPlayer.lua")(Util)
+local MacroMod = import("Core/MacroMgr.lua")(Util)
+local CloudMod = import("Core/CloudMod.lua")(Util)
 
 -- Carrega configuracao ao vivo: 1) Cloudflare Worker (/config) -> 2) GitHub config.json
 local function fetchRemoteConfig()
@@ -92,6 +94,8 @@ local HubUI = import("UI/HubUI.lua")({
     WatermarkMod = WatermarkMod,
     ToastMod = ToastMod,
     MiniPlayerMod = MiniPlayerMod,
+    MacroMod = MacroMod,
+    CloudMod = CloudMod,
     RemoteConfig = RemoteConfig,
     FetchConfig = fetchRemoteConfig,
     ImportFn = import

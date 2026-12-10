@@ -1,10 +1,17 @@
 {
   "maintenance": false,
   "maintenanceMessage": "TempoHub pausado para atualizacao. Voltamos em breve!",
-  "announcement": "TempoHub v3.2 • Edicao Especial de Natal",
+  "announcement": "TempoHub v3.4 • Chat Privado, Nuvem & Enquetes",
   "minVersion": "3.0",
   "updateMessage": "Nova versao disponivel! Recarregue o Loader.",
   "banned": [],
   "extraWallpapers": [],
-  "extraMusic": []
+  "extraMusic": [],
+  "radio": { "title": "", "source": "", "updatedAt": 0 },
+  "poll": null,
+  "changelog": [
+    "v3.4 • Chat Privado TempoHub, Backup na Nuvem, Enquetes ao Vivo e Site Oficial",
+    "v3.3 • Wallpapers corrigidos, Brasas/Estrelas, Aba Servidor, Macros, Radio Discord e UI SFX",
+    "v3.2 • Busca Online Audius MP3, Mini-Player, Modo Streamer e Teclado Visual Piano"
+  ]
 }

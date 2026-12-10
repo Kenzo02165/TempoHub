@@ -97,41 +97,93 @@ function Util.getGuiParent()
     return Util.Services.Players.LocalPlayer:WaitForChild("PlayerGui")
 end
 
--- Baixa imagem do repositorio GitHub ou URL direta e carrega via getcustomasset (cache local validado)
+-- Som sutil de interface (UI SFX)
+function Util.playSfx(kind, enabled)
+    if enabled == false then return end
+    pcall(function()
+        local s = Instance.new("Sound")
+        s.SoundId = (kind == "toast") and "rbxassetid://4590657391" or "rbxassetid://6895079853"
+        s.Volume = (kind == "toast") and 0.22 or 0.16
+        s.PlaybackSpeed = (kind == "toggle") and 1.15 or 1.0
+        s.Parent = Util.Services.SoundService or workspace
+        s:Play()
+        task.delay(1.2, function()
+            if s and s.Parent then s:Destroy() end
+        end)
+    end)
+end
+
+-- Baixa imagem binaria (request/http_request primeiro para evitar corrupcao de \0) e carrega via getcustomasset/getsynasset
 function Util.loadRemoteAsset(relPathOrUrl, baseUrl, fallbackAsset)
-    if not (getcustomasset and writefile) then
+    if type(relPathOrUrl) == "string" then
+        if relPathOrUrl:sub(1, 13) == "rbxassetid://" or relPathOrUrl:sub(1, 11) == "rbxthumb://" then
+            return relPathOrUrl
+        end
+        if relPathOrUrl:match("^%d+$") then
+            return "rbxassetid://" .. relPathOrUrl
+        end
+    end
+
+    local assetFn = getcustomasset or getsynasset
+    if not (assetFn and writefile) then
         return fallbackAsset or ""
     end
+
     local isFullUrl = type(relPathOrUrl) == "string" and (relPathOrUrl:sub(1, 8) == "https://" or relPathOrUrl:sub(1, 7) == "http://")
     local targetUrl = isFullUrl and relPathOrUrl or (baseUrl .. tostring(relPathOrUrl))
-    local safeName = "TempoHub_WP_" .. Util.hash(targetUrl):sub(1, 12) .. ".jpg"
+    local hashBase = "TempoHub_WP_V2_" .. Util.hash(targetUrl):sub(1, 12)
 
-    local function isValidImageBytes(b)
-        if type(b) ~= "string" or #b < 256 then return false end
-        -- JPEG (\255\216), PNG (\137PNG) ou WebP (RIFF)
-        return (b:sub(1, 2) == "\255\216")
-            or (b:sub(1, 4) == "\137PNG")
-            or (b:sub(1, 4) == "RIFF")
+    local function detectExt(b)
+        if type(b) ~= "string" or #b < 256 then return nil end
+        if b:sub(1, 2) == "\255\216" then return ".jpg" end
+        if b:sub(1, 4) == "\137PNG" then return ".png" end
+        if b:sub(1, 4) == "RIFF" then return ".webp" end
+        return nil
+    end
+
+    local function downloadBinary(url)
+        local env = (getgenv and getgenv()) or _G
+        local reqFn = request or http_request or (http and http.request) or (syn and syn.request) or env.request or env.http_request
+        if reqFn then
+            local okR, res = pcall(reqFn, {
+                Url = url,
+                Method = "GET",
+                Headers = { ["User-Agent"] = "Mozilla/5.0", ["Accept"] = "image/*,*/*;q=0.8" }
+            })
+            if okR and type(res) == "table" and type(res.Body) == "string" and detectExt(res.Body) then
+                return res.Body
+            end
+        end
+        local okG, raw = pcall(function() return game:HttpGet(url) end)
+        if okG and type(raw) == "string" and detectExt(raw) then
+            return raw
+        end
+        return nil
     end
 
     local okLoad, assetUri = pcall(function()
-        local needsDownload = true
-        if isfile and isfile(safeName) and readfile then
-            local existing = readfile(safeName)
-            if isValidImageBytes(existing) then
-                needsDownload = false
+        -- Verifica cache existente (.jpg / .png / .webp)
+        if isfile and readfile then
+            for _, ext in ipairs({ ".jpg", ".png", ".webp" }) do
+                local fn = hashBase .. ext
+                if isfile(fn) then
+                    local existing = readfile(fn)
+                    if detectExt(existing) then
+                        return assetFn(fn)
+                    end
+                end
             end
         end
-        if needsDownload then
-            local bytes = game:HttpGet(targetUrl)
-            if isValidImageBytes(bytes) then
-                writefile(safeName, bytes)
-            else
-                return nil
-            end
-        end
-        return getcustomasset(safeName)
+
+        local bytes = downloadBinary(targetUrl)
+        local ext = detectExt(bytes)
+        if not ext then return nil end
+
+        local fn = hashBase .. ext
+        writefile(fn, bytes)
+        return assetFn(fn)
     end)
+
     if okLoad and type(assetUri) == "string" and assetUri ~= "" then
         return assetUri
     end

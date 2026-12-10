@@ -19,6 +19,9 @@ return function(Util)
             watermark = true,
             streamerMode = false,
             miniPlayer = true,
+            uiSfx = true,
+            bgEffect = "Neve",
+            radioSync = false,
             games = {}
         }
         for k, v in pairs(DEFAULT_KEYBINDS) do
@@ -47,6 +50,15 @@ return function(Util)
                     end
                     if dec.miniPlayer ~= nil then
                         self.data.miniPlayer = (dec.miniPlayer == true)
+                    end
+                    if dec.uiSfx ~= nil then
+                        self.data.uiSfx = (dec.uiSfx == true)
+                    end
+                    if type(dec.bgEffect) == "string" then
+                        self.data.bgEffect = dec.bgEffect
+                    end
+                    if dec.radioSync ~= nil then
+                        self.data.radioSync = (dec.radioSync == true)
                     end
                     if type(dec.games) == "table" then
                         self.data.games = dec.games

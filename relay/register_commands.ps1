@@ -77,6 +77,34 @@ $commands = @(
         )
     },
     @{
+        name = "radio"
+        description = "Toca uma musica sincronizada na Radio TempoHub para todos"
+        options = @(
+            @{ name = "titulo"; description = "Nome da musica na radio"; type = 3; required = $true },
+            @{ name = "fonte"; description = "Roblox Audio ID ou link direto .mp3"; type = 3; required = $true }
+        )
+    },
+    @{
+        name = "changelog"
+        description = "Publica uma nova nota de atualizacao no Launcher do TempoHub"
+        options = @(
+            @{ name = "nota"; description = "Ex: v3.4 - Chat privado e Nuvem"; type = 3; required = $true }
+        )
+    },
+    @{
+        name = "enquete"
+        description = "Cria uma enquete ao vivo no menu do TempoHub (ou 'off' para fechar)"
+        options = @(
+            @{ name = "pergunta"; description = "Pergunta da enquete (ou 'off' para fechar)"; type = 3; required = $true },
+            @{ name = "op1"; description = "Opcao 1 (ex: Sim)"; type = 3; required = $false },
+            @{ name = "op2"; description = "Opcao 2 (ex: Nao)"; type = 3; required = $false }
+        )
+    },
+    @{
+        name = "limparchat"
+        description = "Limpa todas as mensagens do Chat Privado do TempoHub"
+    },
+    @{
         name = "online"
         description = "Mostra quem esta usando o TempoHub agora"
     },
