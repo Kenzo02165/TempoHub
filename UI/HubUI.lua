@@ -19,6 +19,7 @@ return function(ctx)
     local MacroMod = ctx.MacroMod
     local CloudMod = ctx.CloudMod
     local StatsMod = ctx.StatsMod
+    local VisualsMod = ctx.VisualsMod
     local RemoteConfig = ctx.RemoteConfig or {}
     local FetchConfig = ctx.FetchConfig
     local ImportFn = ctx.ImportFn
@@ -223,6 +224,45 @@ return function(ctx)
             if toastMgr then
                 toastMgr.show(title, msg, kind, 3.6)
             end
+        end
+
+        local function makeLogoBadge(parent, sz, pos)
+            local box = Instance.new("Frame")
+            box.Size = UDim2.new(0, sz, 0, sz)
+            box.Position = pos
+            box.BackgroundColor3 = THEME.Card
+            box.ClipsDescendants = true
+            box.ZIndex = 9
+            box.Parent = parent
+            Util.corner(box, math.floor(sz * 0.26))
+            Util.stroke(box, THEME.Accent, 1.3)
+
+            local fallbackTxt = Instance.new("TextLabel")
+            fallbackTxt.Size = UDim2.new(1, 0, 1, 0)
+            fallbackTxt.BackgroundTransparency = 1
+            fallbackTxt.Text = "TH"
+            fallbackTxt.Font = Enum.Font.GothamBlack
+            fallbackTxt.TextSize = math.max(9, math.floor(sz * 0.42))
+            fallbackTxt.TextColor3 = THEME.Accent
+            fallbackTxt.ZIndex = 9
+            fallbackTxt.Parent = box
+
+            local img = Instance.new("ImageLabel")
+            img.Size = UDim2.new(1, 0, 1, 0)
+            img.BackgroundTransparency = 1
+            img.ScaleType = Enum.ScaleType.Crop
+            img.ZIndex = 10
+            img.Parent = box
+            Util.corner(img, math.floor(sz * 0.26))
+
+            task.spawn(function()
+                local uri = Util.loadRemoteAsset("Assets/logo_tempohub.jpg", BaseUrl, "")
+                if uri ~= "" and img and img.Parent then
+                    img.Image = uri
+                    fallbackTxt.Visible = false
+                end
+            end)
+            return box
         end
 
         local showLauncherStage -- Stage 2
@@ -911,6 +951,7 @@ return function(ctx)
         launchMainMenu = function(account, initialTab, forcePiano)
             local engine = PianoMod.PianoEngine.new()
             local pianoRec = PianoRecMod and PianoRecMod.new() or nil
+            local visuals = VisualsMod and VisualsMod.new() or nil
             local playlists = PlaylistMgr.new()
             local universal = UniversalMod.new()
             local macro = MacroMod and MacroMod.new() or nil
@@ -989,9 +1030,11 @@ return function(ctx)
             topLine.ZIndex = 7
             topLine.Parent = topbar
 
+            makeLogoBadge(topbar, 24, UDim2.new(0, 10, 0.5, -12))
+
             local titleLbl = Instance.new("TextLabel")
-            titleLbl.Size = UDim2.new(1, -320, 1, 0)
-            titleLbl.Position = UDim2.new(0, 14, 0, 0)
+            titleLbl.Size = UDim2.new(1, -346, 1, 0)
+            titleLbl.Position = UDim2.new(0, 42, 0, 0)
             titleLbl.BackgroundTransparency = 1
             titleLbl.RichText = true
             titleLbl.Text = string.format("VELYCH // TEMPOHUB v%s  <font color='#9BA2B4'>•  %s</font>", HubVersion, Detected.gameName)
@@ -1663,6 +1706,7 @@ return function(ctx)
 
             -- Páginas
             local pageGame = createPage(Detected.tabName, Detected.tabName)
+            local pageVisuals = createPage("Visuais", "Visuais & Cosmeticos 3D")
             local pageUniversal = createPage("Universal", "Universal")
             local pageServer = createPage("Servidor", "Servidor & Jogadores")
             local pageChat = createPage("Chat", "Chat Privado & Enquetes")
@@ -1686,6 +1730,7 @@ return function(ctx)
             local pageCustom = createPage("Custom", "Custom")
 
             addNav(Detected.tabName, Util.Icons.Gamepad, THEME.Success, false)
+            addNav("Visuais", Util.Icons.Crown, THEME.Accent, false)
             addNav("Universal", Util.Icons.Shield, nil, false)
             addNav("Servidor", Util.Icons.User, THEME.Accent, false)
             addNav("Chat", Util.Icons.Globe, THEME.Success, false)
@@ -1753,6 +1798,108 @@ return function(ctx)
                     end
                 else
                     UIBuilder.addActionCard(pageGame, Detected.gameName, "Use Universal ou Portal de Jogos", "Portal >", function() switchTab("Portal") end)
+                end
+            end
+
+            -- ABA VISUAIS (ESP DE ALTA PRECISAO + COSMETICOS 3D + CAMERA)
+            if visuals then
+                do
+                    local function addSecHeader(txt)
+                        local h = Instance.new("TextLabel")
+                        h.Size = UDim2.new(1, 0, 0, 22)
+                        h.BackgroundTransparency = 1
+                        h.Text = txt
+                        h.Font = Enum.Font.GothamBold
+                        h.TextSize = 11
+                        h.TextColor3 = THEME.Accent
+                        h.TextXAlignment = Enum.TextXAlignment.Left
+                        h.ZIndex = 7
+                        h.Parent = pageVisuals
+                    end
+
+                    addSecHeader("— ESP DE ALTA PRECISAO (R15 & R6) —")
+                    UIBuilder.addToggle(pageVisuals, "Ativar ESP Master", "Liga/desliga todos os elementos de ESP abaixo", false, function(v)
+                        visuals.cfg.enabled = v
+                        Util.playSfx("toggle", profiles.data.uiSfx)
+                    end)
+                    UIBuilder.addToggle(pageVisuals, "Box 2D Precisa", "Caixa projetada nos 8 cantos do personagem com borda", false, function(v) visuals.cfg.box = v end)
+                    UIBuilder.addToggle(pageVisuals, "Esqueleto (Skeleton)", "Linhas anatomicas precisas ligando todas as articulacoes", false, function(v) visuals.cfg.skeleton = v end)
+                    UIBuilder.addToggle(pageVisuals, "Nome + Distancia", "Exibe nome e distancia em metros acima da cabeca", false, function(v) visuals.cfg.name = v end)
+                    UIBuilder.addToggle(pageVisuals, "Barra de Vida (Health Bar)", "Barra vertical dinamica (verde -> amarelo -> vermelho)", false, function(v) visuals.cfg.health = v end)
+                    UIBuilder.addToggle(pageVisuals, "Tracers (Linhas)", "Linhas da base da tela ate cada jogador", false, function(v) visuals.cfg.tracer = v end)
+                    UIBuilder.addToggle(pageVisuals, "Chams (Brilho 3D)", "Highlight preenchido + contorno colorido no corpo", false, function(v) visuals.cfg.chams = v end)
+                    UIBuilder.addToggle(pageVisuals, "Team Check (Ignorar Aliados)", "Oculta jogadores do mesmo time", false, function(v) visuals.cfg.teamCheck = v end)
+                    UIBuilder.addToggle(pageVisuals, "Modo Rainbow RGB (ESP)", "Alterna suavemente todas as cores do ESP", false, function(v) visuals.cfg.rainbow = v end)
+                    UIBuilder.addSlider(pageVisuals, "Distancia Maxima do ESP", 100, 2500, 1200, 50, "m", function(v) visuals.cfg.maxDist = v end)
+
+                    addSecHeader("— COSMETICOS 3D (SEU PERSONAGEM) —")
+                    UIBuilder.addToggle(pageVisuals, "Chapeu Chines 3D (China Hat)", "Cone luminoso girando suavemente acima da sua cabeca", false, function(v)
+                        visuals.cfg.chinaHat = v
+                        Util.playSfx("toggle", profiles.data.uiSfx)
+                    end)
+                    UIBuilder.addToggle(pageVisuals, "Anel Neon 3D nos Pes", "Circulo luminoso pulsante girando no chao", false, function(v)
+                        visuals.cfg.footRing = v
+                        Util.playSfx("toggle", profiles.data.uiSfx)
+                    end)
+                    UIBuilder.addToggle(pageVisuals, "Rastro Luminoso (Trail)", "Deixa um rastro neon ao andar e correr", false, function(v)
+                        visuals:setTrail(v)
+                    end)
+                    UIBuilder.addToggle(pageVisuals, "Rainbow RGB nos Cosmeticos 3D", "Chapeu Chines, Anel e Rastro em RGB suave", true, function(v)
+                        visuals.cfg.hatRainbow = v
+                    end)
+
+                    -- Paleta de cor dos Visuais & Chapeu
+                    local vColRow = Instance.new("Frame")
+                    vColRow.Size = UDim2.new(1, 0, 0, 30)
+                    vColRow.BackgroundTransparency = 1
+                    vColRow.ZIndex = 7
+                    vColRow.Parent = pageVisuals
+                    local vLay = Instance.new("UIListLayout")
+                    vLay.FillDirection = Enum.FillDirection.Horizontal
+                    vLay.Padding = UDim.new(0, 6)
+                    vLay.Parent = vColRow
+                    for _, item in ipairs({
+                        { n = "Vermelho", c = Color3.fromRGB(235, 76, 86) },
+                        { n = "Ciano", c = Color3.fromRGB(72, 205, 255) },
+                        { n = "Verde", c = Color3.fromRGB(78, 225, 138) },
+                        { n = "Ouro", c = Color3.fromRGB(250, 206, 72) },
+                        { n = "Roxo", c = Color3.fromRGB(178, 108, 255) },
+                        { n = "Branco", c = Color3.fromRGB(245, 248, 255) }
+                    }) do
+                        local cb = Instance.new("TextButton")
+                        cb.Size = UDim2.new(0, 86, 1, 0)
+                        cb.BackgroundColor3 = item.c
+                        cb.BackgroundTransparency = 0.2
+                        cb.Text = item.n
+                        cb.Font = Enum.Font.GothamBold
+                        cb.TextSize = 10
+                        cb.TextColor3 = Color3.fromRGB(14, 16, 20)
+                        cb.ZIndex = 8
+                        cb.Parent = vColRow
+                        Util.corner(cb, 6)
+                        cb.MouseButton1Click:Connect(function()
+                            visuals.cfg.color = item.c
+                            visuals.cfg.hatColor = item.c
+                            visuals.cfg.rainbow = false
+                            visuals.cfg.hatRainbow = false
+                            notify("Visuais", "Cor definida: " .. item.n, "ok")
+                        end)
+                    end
+
+                    addSecHeader("— CAMERA & AMBIENTE —")
+                    UIBuilder.addToggle(pageVisuals, "Travar FOV da Camera", "Mantem o campo de visao escolhido", false, function(v) visuals.cfg.lockFov = v end)
+                    UIBuilder.addSlider(pageVisuals, "Campo de Visao (FOV)", 70, 120, 70, 2, "°", function(v)
+                        visuals.cfg.fov = v
+                        if visuals.cfg.lockFov and workspace.CurrentCamera then
+                            workspace.CurrentCamera.FieldOfView = v
+                        end
+                    end)
+                    UIBuilder.addSlider(pageVisuals, "Horario do Dia (Ceu)", 0, 24, 14, 1, "h", function(v)
+                        visuals:setClockTime(v)
+                    end)
+                    UIBuilder.addToggle(pageVisuals, "Remover Neblina (No Fog)", "Deixa o horizonte totalmente limpo", false, function(v)
+                        visuals:setNoFog(v)
+                    end)
                 end
             end
 
@@ -3086,6 +3233,7 @@ return function(ctx)
                 if toastMgr then toastMgr.destroy() end
                 if macro then macro:destroy() end
                 if pianoRec then pianoRec:destroy() end
+                if visuals then visuals:destroy() end
                 universal:stopSpectate()
                 engine:stop()
                 music:destroy()
