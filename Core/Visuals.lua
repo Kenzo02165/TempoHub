@@ -66,10 +66,16 @@ return function(Util)
             -- Camera & Ambiente
             fov = 70,
             lockFov = false,
-            noFog = false
+            noFog = false,
+
+            -- Radar de Itens / Coletaveis
+            itemRadar = false,
+            itemFilter = "",
+            itemMaxDist = 1500
         }
 
         self._espMap = {}       -- [Player] = { box, boxOut, name, hpBg, hpBar, tracer, bones = {}, chams }
+        self._itemTags = {}     -- [Instance] = { gui, hl }
         self._hatLines = {}     -- Linhas/segmentos do Chapeu Chines 3D
         self._ringLines = {}    -- Linhas do Anel Neon 3D no pe
         self._hatPart = nil     -- Fallback 3D Part caso executor nao tenha Drawing
@@ -317,6 +323,117 @@ return function(Util)
         end
     end
 
+    local ITEM_KEYWORDS = { "coin", "moeda", "chest", "bau", "fruit", "fruta", "gem", "diamond", "key", "chave", "phone", "celular", "drop", "gift", "present", "loot", "orb", "money", "cash" }
+
+    function Visuals:clearItems()
+        for inst, pack in pairs(self._itemTags) do
+            if pack.gui then pcall(function() pack.gui:Destroy() end) end
+            if pack.hl then pcall(function() pack.hl:Destroy() end) end
+            self._itemTags[inst] = nil
+        end
+    end
+
+    function Visuals:getNearbyItems()
+        local out = {}
+        local lp = Util.Services.Players and Util.Services.Players.LocalPlayer
+        local myPos = (lp and lp.Character and lp.Character:FindFirstChild("HumanoidRootPart")) and lp.Character.HumanoidRootPart.Position or Vector3.new()
+        for inst in pairs(self._itemTags) do
+            if inst and inst.Parent then
+                local pos = inst:IsA("BasePart") and inst.Position or (inst:IsA("Model") and inst:GetPivot().Position)
+                if pos then
+                    table.insert(out, { name = inst.Name, pos = pos, dist = math.floor((pos - myPos).Magnitude) })
+                end
+            end
+        end
+        table.sort(out, function(a, b) return a.dist < b.dist end)
+        return out
+    end
+
+    function Visuals:setItemRadar(enabled)
+        self.cfg.itemRadar = enabled
+        self:clearItems()
+        if not enabled then return end
+        task.spawn(function()
+            while self._alive and self.cfg.itemRadar do
+                local lp = Util.Services.Players and Util.Services.Players.LocalPlayer
+                local myPos = (lp and lp.Character and lp.Character:FindFirstChild("HumanoidRootPart")) and lp.Character.HumanoidRootPart.Position or nil
+                local filt = tostring(self.cfg.itemFilter or ""):lower():gsub("^%s+", ""):gsub("%s+$", "")
+
+                -- Limpa itens que sumiram
+                for inst, pack in pairs(self._itemTags) do
+                    if not (inst and inst.Parent) then
+                        if pack.gui then pcall(function() pack.gui:Destroy() end) end
+                        if pack.hl then pcall(function() pack.hl:Destroy() end) end
+                        self._itemTags[inst] = nil
+                    end
+                end
+
+                local count = 0
+                for _, obj in ipairs(workspace:GetDescendants()) do
+                    if count >= 45 then break end
+                    if (obj:IsA("Tool") or obj:IsA("Model") or obj:IsA("BasePart")) and not obj:FindFirstChildOfClass("Humanoid") then
+                        local ln = obj.Name:lower()
+                        local match = false
+                        if filt ~= "" then
+                            match = (ln:find(filt, 1, true) ~= nil)
+                        elseif obj:IsA("Tool") then
+                            match = true
+                        else
+                            for _, kw in ipairs(ITEM_KEYWORDS) do
+                                if ln:find(kw, 1, true) then match = true break end
+                            end
+                        end
+
+                        if match then
+                            local adornee = obj:IsA("BasePart") and obj or obj:FindFirstChild("Handle") or (obj:IsA("Model") and obj.PrimaryPart) or obj:FindFirstChildWhichIsA("BasePart")
+                            if adornee and myPos then
+                                local dist = (adornee.Position - myPos).Magnitude
+                                if dist <= self.cfg.itemMaxDist then
+                                    count = count + 1
+                                    local pack = self._itemTags[obj]
+                                    if not pack then
+                                        local bb = Instance.new("BillboardGui")
+                                        bb.Name = "TempoHub_ItemTag"
+                                        bb.Size = UDim2.new(0, 150, 0, 24)
+                                        bb.StudsOffset = Vector3.new(0, 2.2, 0)
+                                        bb.AlwaysOnTop = true
+                                        bb.Adornee = adornee
+                                        bb.Parent = adornee
+
+                                        local lbl = Instance.new("TextLabel")
+                                        lbl.Size = UDim2.new(1, 0, 1, 0)
+                                        lbl.BackgroundTransparency = 1
+                                        lbl.Font = Enum.Font.GothamBold
+                                        lbl.TextSize = 11
+                                        lbl.TextColor3 = Color3.fromRGB(250, 212, 92)
+                                        lbl.TextStrokeTransparency = 0.2
+                                        lbl.Parent = bb
+
+                                        local hl = Instance.new("Highlight")
+                                        hl.Name = "TempoHub_ItemHL"
+                                        hl.FillColor = Color3.fromRGB(250, 206, 72)
+                                        hl.OutlineColor = Color3.fromRGB(255, 240, 150)
+                                        hl.FillTransparency = 0.7
+                                        hl.Adornee = obj
+                                        hl.Parent = obj
+
+                                        pack = { gui = bb, lbl = lbl, hl = hl }
+                                        self._itemTags[obj] = pack
+                                    end
+                                    if pack.lbl then
+                                        pack.lbl.Text = string.format("★ %s [%dm]", obj.Name, math.floor(dist))
+                                    end
+                                end
+                            end
+                        end
+                    end
+                end
+                task.wait(1.4)
+            end
+            self:clearItems()
+        end)
+    end
+
     function Visuals:_startLoop()
         local Players = Util.Services.Players
         if Players then
@@ -498,6 +615,7 @@ return function(Util)
         for _, c in ipairs(self._conns) do pcall(function() c:Disconnect() end) end
         self._conns = {}
         for plr in pairs(self._espMap) do self:_removePlayer(plr) end
+        self:clearItems()
         for _, l in ipairs(self._hatLines) do removeDraw(l) end
         for _, l in ipairs(self._ringLines) do removeDraw(l) end
         self._hatLines = {}

@@ -10,7 +10,7 @@ do
     end
 end
 
-local HUB_VERSION = "3.6"
+local HUB_VERSION = "4.0"
 local BASE_URL = "https://raw.githubusercontent.com/Kenzo02165/TempoHub/main/"
 local WORKER_CONFIG_URL = "https://tempohub-log.pvkis-pdc.workers.dev/config"
 
@@ -48,6 +48,7 @@ local MacroMod = import("Core/MacroMgr.lua")(Util)
 local CloudMod = import("Core/CloudMod.lua")(Util)
 local StatsMod = import("Core/StatsMgr.lua")(Util)
 local VisualsMod = import("Core/Visuals.lua")(Util)
+local ComponentsMod = import("UI/Components.lua")(Util)
 
 local function fetchRemoteConfig()
     local sources = {
@@ -101,6 +102,7 @@ local HubUI = import("UI/HubUI.lua")({
     CloudMod = CloudMod,
     StatsMod = StatsMod,
     VisualsMod = VisualsMod,
+    ComponentsMod = ComponentsMod,
     RemoteConfig = RemoteConfig,
     FetchConfig = fetchRemoteConfig,
     ImportFn = import
