@@ -1,17 +1,17 @@
 {
   "maintenance": false,
   "maintenanceMessage": "TempoHub pausado para atualizacao. Voltamos em breve!",
-  "announcement": "TempoHub v3.4 • Chat Privado, Nuvem & Enquetes",
-  "minVersion": "3.0",
+  "announcement": "TempoHub v2.1 • Botao Flutuante, Modo AFK, Radar 2D & Push Urgente",
+  "minVersion": "2.0",
   "updateMessage": "Nova versao disponivel! Recarregue o Loader.",
   "banned": [],
   "extraWallpapers": [],
   "extraMusic": [],
   "radio": { "title": "", "source": "", "updatedAt": 0 },
+  "urgentAlert": { "id": 0, "title": "", "message": "", "ts": 0 },
   "poll": null,
   "changelog": [
-    "v3.4 • Chat Privado TempoHub, Backup na Nuvem, Enquetes ao Vivo e Site Oficial",
-    "v3.3 • Wallpapers corrigidos, Brasas/Estrelas, Aba Servidor, Macros, Radio Discord e UI SFX",
-    "v3.2 • Busca Online Audius MP3, Mini-Player, Modo Streamer e Teclado Visual Piano"
+    "v2.1 • Botao Flutuante com Logo, Modo AFK Render 3D Off, Desbloqueador de FPS, Radar de Amigos e Push Urgente",
+    "v2.0 • Redesign Ultra-Animado, Radar 2D, Puxador de Itens por ID, Chapeu Chines 3D, Freecam e /painel Discord"
   ]
 }

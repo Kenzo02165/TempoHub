@@ -364,6 +364,7 @@
           <span id="statusText">Online</span>
           <span id="pingTxt" style="color:var(--muted);font-size:11px;margin-left:2px;">--ms</span>
         </div>
+        <button class="chip-btn" id="langBtn" title="Switch PT-BR / EN-US">PT</button>
         <button class="chip-btn" id="cmdOpenBtn" title="Abrir busca rápida">⌘ Ctrl+K</button>
         <button class="chip-btn active" id="fxBtn" title="Alternar efeito de fundo">Efeito: Neve</button>
         <a class="btn btn-sm" href="https://discord.gg/tfbJDjdHMt" target="_blank" rel="noopener">Discord</a>
@@ -372,9 +373,9 @@
 
     <!-- HERO -->
     <section class="hero">
-      <div class="announce" id="announceTxt">TempoHub v3.4 • Chat Privado, Nuvem &amp; Enquetes</div>
-      <h1>O Hub definitivo de <span>Multi-Jogos</span> &amp; <span>Auto-Piano</span> no Roblox.</h1>
-      <p>Visual translúcido em vidro com wallpapers reais, Auto-Piano 61 teclas, música online sem precisar de ID, Chat Privado entre jogos, Backup na Nuvem e controle total via Discord.</p>
+      <div class="announce" id="announceTxt">TempoHub v2.2 • PT/EN, Boss Key, Servidores Favoritos &amp; Botão Flutuante</div>
+      <h1 id="heroTitle">O Hub definitivo de <span>Multi-Jogos</span> &amp; <span>Auto-Piano</span> no Roblox.</h1>
+      <p id="heroDesc">Visual translúcido em vidro com wallpapers reais, Auto-Piano 61 teclas, música online sem precisar de ID, Chat Privado entre jogos, Backup na Nuvem e controle total via Discord.</p>
 
       <div class="hero-cta">
         <a class="btn" href="https://discord.gg/tfbJDjdHMt" target="_blank" rel="noopener">Entrar no Discord (Pegar Key)</a>
@@ -429,7 +430,7 @@
         <div class="sim-top">
           <div class="sim-top-title">
             <span class="dot"></span>
-            VELYCH // TEMPOHUB v3.4 <span style="color:var(--muted);font-weight:500;">• Preview Interativo</span>
+            VELYCH // TEMPOHUB v2.1 <span style="color:var(--muted);font-weight:500;">• Preview Interativo</span>
           </div>
           <div class="sim-dots"><span></span><span></span><span></span></div>
         </div>
@@ -1247,7 +1248,7 @@
     const cmdInput = document.getElementById('cmdInput');
     const cmdList = document.getElementById('cmdList');
     const CMD_ACTIONS = [
-      { label: '📋 Copiar Loadstring v3.5', tag: 'Ação', fn: () => document.getElementById('copyLoaderBtn').click() },
+      { label: '📋 Copiar Loadstring v2.1', tag: 'Ação', fn: () => document.getElementById('copyLoaderBtn').click() },
       { label: '🎹 Tocar Demo: Jingle Bells', tag: 'Piano', fn: () => { document.getElementById('demoJingle').click(); location.hash = '#simulador'; } },
       { label: '🎹 Tocar Demo: Gravity Falls', tag: 'Piano', fn: () => { document.getElementById('demoGravity').click(); location.hash = '#simulador'; } },
       { label: '🔥 Ativar Tema Crimson + Brasas', tag: 'Tema', fn: () => document.querySelector('[data-theme="crimson"]').click() },
@@ -1276,6 +1277,24 @@
     window.addEventListener('keydown', e => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); openCmd(); }
       if (e.key === 'Escape') cmdOverlay.classList.remove('open');
+    });
+
+    // PT-BR / EN-US Site Switcher
+    let siteLang = 'PT';
+    document.getElementById('langBtn').addEventListener('click', (e) => {
+      siteLang = siteLang === 'PT' ? 'EN' : 'PT';
+      e.target.textContent = siteLang;
+      if (siteLang === 'EN') {
+        document.getElementById('heroTitle').innerHTML = 'The ultimate <span>Multi-Game</span> &amp; <span>Auto-Piano</span> Hub for Roblox.';
+        document.getElementById('heroDesc').textContent = 'Glassmorphic launcher with custom wallpapers, 61-key Auto-Piano, Audius/Roblox music, Cross-Game Chat, Cloud Backup and Discord control.';
+        document.getElementById('copyLoaderBtn').textContent = 'Copy Loadstring';
+        showToast('Language switched to EN-US');
+      } else {
+        document.getElementById('heroTitle').innerHTML = 'O Hub definitivo de <span>Multi-Jogos</span> &amp; <span>Auto-Piano</span> no Roblox.';
+        document.getElementById('heroDesc').textContent = 'Visual translúcido em vidro com wallpapers reais, Auto-Piano 61 teclas, música online sem precisar de ID, Chat Privado entre jogos, Backup na Nuvem e controle total via Discord.';
+        document.getElementById('copyLoaderBtn').textContent = 'Copiar Loadstring';
+        showToast('Idioma alterado para PT-BR');
+      }
     });
 
     // Sugestoes / Reportar Bug -> Worker -> Discord

@@ -6,6 +6,7 @@ return function(Util)
 
     local DEFAULT_KEYBINDS = {
         ToggleMenu = "RightShift",
+        PanicHide = "End",
         AutoClick = "F6",
         Fly = "F7",
         Noclip = "F8",
@@ -24,6 +25,8 @@ return function(Util)
             radioSync = false,
             autoReinject = true,
             autoCloudBackup = false,
+            lang = "PT",
+            savedServers = {},
             games = {}
         }
         for k, v in pairs(DEFAULT_KEYBINDS) do
@@ -67,6 +70,12 @@ return function(Util)
                     end
                     if dec.autoCloudBackup ~= nil then
                         self.data.autoCloudBackup = (dec.autoCloudBackup == true)
+                    end
+                    if type(dec.lang) == "string" then
+                        self.data.lang = dec.lang
+                    end
+                    if type(dec.savedServers) == "table" then
+                        self.data.savedServers = dec.savedServers
                     end
                     if type(dec.games) == "table" then
                         self.data.games = dec.games
@@ -123,6 +132,25 @@ return function(Util)
     function ProfileMgr:removeWaypoint(placeId, idx)
         local prof = self:getGameProfile(placeId)
         table.remove(prof.waypoints, idx)
+        self:save()
+    end
+
+    function ProfileMgr:addSavedServer(label, placeId, jobId, gameName)
+        label = tostring(label or ""):gsub("^%s+", ""):gsub("%s+$", "")
+        if label == "" then label = tostring(gameName or "Servidor") .. " #" .. tostring(#self.data.savedServers + 1) end
+        table.insert(self.data.savedServers, 1, {
+            label = label,
+            placeId = placeId,
+            jobId = tostring(jobId or ""),
+            gameName = tostring(gameName or "Roblox")
+        })
+        while #self.data.savedServers > 12 do table.remove(self.data.savedServers) end
+        self:save()
+        return self.data.savedServers[1]
+    end
+
+    function ProfileMgr:clearSavedServers()
+        self.data.savedServers = {}
         self:save()
     end
 

@@ -344,6 +344,7 @@ return function(Util, notify)
         if plr and plr.Character then
             local hum = plr.Character:FindFirstChildOfClass("Humanoid")
             if hum then
+                self._spectating = true
                 cam.CameraSubject = hum
                 self.notify("Camera", "Espectando " .. plr.Name, "ok")
             end
@@ -391,13 +392,51 @@ return function(Util, notify)
         self.notify("Ultra-FPS", "Modo Anti-Lag Extremo aplicado!", "ok")
     end
 
-    function Universal:stopSpectate()
+    function Universal:setFpsCap(cap)
+        local fn = setfpscap or (syn and syn.set_fps_cap)
+        if fn then
+            pcall(fn, cap)
+            self.notify("FPS Cap", (cap == 0) and "FPS Ilimitado!" or ("Limite definido: " .. tostring(cap) .. " FPS"), "ok")
+        else
+            self.notify("FPS Cap", "Seu executor nao suporta setfpscap.", "warn")
+        end
+    end
+
+    function Universal:setAfkEcoMode(enabled, screenGui)
+        self.afkEco = enabled
+        if Util.Services.RunService and Util.Services.RunService.Set3dRenderingEnabled then
+            pcall(function() Util.Services.RunService:Set3dRenderingEnabled(not enabled) end)
+        end
+        if self._afkOverlay then pcall(function() self._afkOverlay:Destroy() end) self._afkOverlay = nil end
+        if enabled and screenGui then
+            local ov = Instance.new("TextButton")
+            ov.Name = "TempoHub_AfkEco"
+            ov.Size = UDim2.new(1, 0, 1, 0)
+            ov.BackgroundColor3 = Color3.fromRGB(8, 9, 14)
+            ov.Text = "TempoHub v2.1  •  Modo AFK Ultra-Economico Ativo (Render 3D OFF)\nClique em qualquer lugar para voltar ao 3D"
+            ov.Font = Enum.Font.GothamBold
+            ov.TextSize = 15
+            ov.TextColor3 = Color3.fromRGB(220, 226, 240)
+            ov.ZIndex = 2
+            ov.Parent = screenGui
+            ov.MouseButton1Click:Connect(function()
+                self:setAfkEcoMode(false, screenGui)
+            end)
+            self._afkOverlay = ov
+        end
+    end
+
+    function Universal:stopSpectate(silent)
+        if silent and not self._spectating then return end
+        self._spectating = false
         local cam = workspace.CurrentCamera
         local lp = Util.Services.Players and Util.Services.Players.LocalPlayer
         local hum = lp and lp.Character and lp.Character:FindFirstChildOfClass("Humanoid")
         if cam and hum then
             cam.CameraSubject = hum
-            self.notify("Camera", "Camera restaurada para voce.", "ok")
+            if not silent then
+                self.notify("Camera", "Camera restaurada para voce.", "ok")
+            end
         end
     end
 
@@ -412,6 +451,7 @@ return function(Util, notify)
         self:setFly(false)
         self:setFullbright(false)
         self:setInstantInteract(false)
+        self:setAfkEcoMode(false)
         self:clearEsp()
         for _, c in ipairs(self.connections) do
             pcall(function() c:Disconnect() end)

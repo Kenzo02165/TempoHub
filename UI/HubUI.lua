@@ -22,6 +22,7 @@ return function(ctx)
     local StatsMod = ctx.StatsMod
     local VisualsMod = ctx.VisualsMod
     local ComponentsMod = ctx.ComponentsMod
+    local Radar2DMod = ctx.Radar2DMod
     local RemoteConfig = ctx.RemoteConfig or {}
     local FetchConfig = ctx.FetchConfig
     local ImportFn = ctx.ImportFn
@@ -257,6 +258,13 @@ return function(ctx)
             makeDraggable(win, win)
             Util.tween(win, 0.3, { Size = UDim2.new(0, 410, 0, 404) }, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
 
+            local m1 = Instance.new("TextButton")
+            m1.Size = UDim2.new(0, 1, 0, 1)
+            m1.BackgroundTransparency = 1
+            m1.Text = ""
+            m1.Modal = true
+            m1.Parent = win
+
             buildGlassBackdrop(win, THEME, function() return currentWallpaper end, function() return 0.36 end)
             attachEffect(win, function() return snowEnabled end, function() return alive and win.Parent ~= nil end, function() return THEME.DefaultEffect or "Neve" end)
 
@@ -476,6 +484,13 @@ return function(ctx)
             makeDraggable(win, win)
             Util.tween(win, 0.28, { Size = UDim2.new(0, 660, 0, 420) }, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
 
+            local m2 = Instance.new("TextButton")
+            m2.Size = UDim2.new(0, 1, 0, 1)
+            m2.BackgroundTransparency = 1
+            m2.Text = ""
+            m2.Modal = true
+            m2.Parent = win
+
             local _, refreshWp = buildGlassBackdrop(win, THEME, function() return currentWallpaper end, function() return 0.42 end)
             attachEffect(win, function() return snowEnabled end, function() return alive and win.Parent ~= nil end, function() return THEME.DefaultEffect or "Neve" end)
 
@@ -694,6 +709,23 @@ return function(ctx)
             watermark.setVisible(profiles.data.watermark ~= false)
             local miniPlayer = MiniPlayerMod and MiniPlayerMod.create(screenGui, THEME, music) or nil
             if miniPlayer then miniPlayer.setVisible(profiles.data.miniPlayer ~= false) end
+            local radar2d = Radar2DMod and Radar2DMod.create(screenGui, THEME, visuals, function() return hubAlive end) or nil
+
+            -- Botao Flutuante Redondo com a Logo do TempoHub (abre/fecha menu em 1 clique — PC e Mobile!)
+            local floatBtn = Instance.new("TextButton")
+            floatBtn.Name = "TempoHub_FloatToggle"
+            floatBtn.Size = UDim2.new(0, 44, 0, 44)
+            floatBtn.Position = UDim2.new(0, 14, 0.5, -22)
+            floatBtn.BackgroundColor3 = THEME.Bg
+            floatBtn.BackgroundTransparency = 0.1
+            floatBtn.Text = ""
+            floatBtn.AutoButtonColor = false
+            floatBtn.ZIndex = 60
+            floatBtn.Parent = screenGui
+            Util.corner(floatBtn, 22)
+            local floatStroke = Util.stroke(floatBtn, THEME.Accent, 1.8)
+            local floatLogo = makeLogoBadge(floatBtn, 36, UDim2.new(0.5, -18, 0.5, -18))
+            Util.corner(floatLogo, 18)
 
             local function hasPremium()
                 if previewFreeMode then return false end
@@ -715,6 +747,30 @@ return function(ctx)
             Util.corner(main, 12)
             local mainStroke = Util.stroke(main, THEME.Accent, 1.6, 0.25)
             Util.tween(main, 0.3, { Size = NORMAL_SIZE }, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+
+            -- Destravar Mouse automatico para jogos em 1a Pessoa (Modal = true + MouseBehavior)
+            local unlockMouse = true
+            local modalUnlocker = Instance.new("TextButton")
+            modalUnlocker.Name = "TempoHub_MouseUnlocker"
+            modalUnlocker.Size = UDim2.new(0, 1, 0, 1)
+            modalUnlocker.BackgroundTransparency = 1
+            modalUnlocker.Text = ""
+            modalUnlocker.Modal = true
+            modalUnlocker.Visible = true
+            modalUnlocker.ZIndex = 0
+            modalUnlocker.Parent = main
+
+            local mouseConn = Util.Services.RunService.RenderStepped:Connect(function()
+                if not hubAlive then return end
+                local shouldUnlock = unlockMouse and main.Visible and (not isMinimized)
+                modalUnlocker.Visible = shouldUnlock
+                if shouldUnlock then
+                    pcall(function()
+                        Util.Services.UserInputService.MouseBehavior = Enum.MouseBehavior.Default
+                        Util.Services.UserInputService.MouseIconEnabled = true
+                    end)
+                end
+            end)
 
             local _, refreshWallpaper = buildGlassBackdrop(main, THEME, function() return currentWallpaper end, function() return glassDim end)
             attachEffect(main, function() return (bgEffect ~= "Nenhum") and not isMinimized end, function() return hubAlive end, function() return bgEffect end)
@@ -922,6 +978,8 @@ return function(ctx)
                 if watermark then watermark.refreshTheme(THEME) end
                 if miniPlayer then miniPlayer.refreshTheme(THEME) end
                 if toastMgr then toastMgr.refreshTheme(THEME) end
+                if radar2d then radar2d.refreshTheme(THEME) end
+                if floatBtn then floatBtn.BackgroundColor3 = THEME.Bg floatStroke.Color = THEME.Accent end
                 refreshWallpaper()
             end)
 
@@ -1129,10 +1187,39 @@ return function(ctx)
                 end
                 UI.addToggle(pageFav, "Auto Clicker Universal", "Cliques automaticos rapidos (" .. tostring(universal.autoClickCps) .. " CPS)", false, function(v) universal:setAutoClick(v) end)
                 UI.addToggle(pageFav, "Fly Livre [VIP]", "Voo pela camera (WASD + Space/Ctrl)", false, function(v) universal:setFly(v) end, { premium = true })
+                UI.addToggle(pageFav, "Destravar Mouse (1a Pessoa)", "Forca o ponteiro a aparecer para mexer no menu em jogos FPS", true, function(v)
+                    unlockMouse = v
+                    modalUnlocker.Visible = v and main.Visible and (not isMinimized)
+                end)
                 UI.addToggle(pageFav, "Auto-Reinject ao Trocar de Servidor", "Reabre o TempoHub sozinho no Portal / Server Hop", profiles.data.autoReinject ~= false, function(v)
                     profiles.data.autoReinject = v universal.autoReinject = v profiles:save()
                 end)
                 UI.addActionCard(pageFav, "FPS Boost Instantaneo", "Reduz lag e particulas pesadas em 1 clique", "Otimizar >", function() universal:applyFpsBoost() end)
+
+                UI.addSection(pageFav, "Presets de 1 Clique")
+                UI.addActionCard(pageFav, "Preset: Modo Farm", "Ativa Auto Clicker + Anti-AFK + Ultra-FPS de uma vez", "Ativar >", function()
+                    universal.antiAfk = true
+                    universal:setAutoClick(true)
+                    universal:applyUltraFps()
+                    notify("Preset Farm", "Auto Click + Anti-AFK + Ultra-FPS ativos!", "ok")
+                end)
+                UI.addActionCard(pageFav, "Preset: Modo Video / Live", "Ativa Modo Streamer + oculta Watermark + prepara Freecam", "Ativar >", function()
+                    profiles.data.streamerMode = true
+                    profiles.data.watermark = false
+                    profiles:save()
+                    if watermark then watermark.setVisible(false) end
+                    notify("Preset Video", "Modo Streamer ativo e Watermark oculta!", "ok")
+                end)
+                UI.addActionCard(pageFav, "Preset: Modo Cacador de Itens", "Ativa Radar de Itens + Auto-Coletar + Interacao Instantanea + Radar 2D", "Ativar >", function()
+                    if visuals then
+                        visuals.cfg.itemAutoCollect = true
+                        visuals.cfg.itemRareAlert = true
+                        visuals:setItemRadar(true)
+                    end
+                    universal:setInstantInteract(true)
+                    if radar2d then radar2d.setVisible(true) end
+                    notify("Preset Cacador", "Radar 2D + Coletor de Itens + E Instantaneo ativos!", "ok")
+                end)
             end
 
             -- 1. ABA JOGO DETECTADO
@@ -1153,6 +1240,12 @@ return function(ctx)
                     local subs = UI.createSubTabs(pageVisuals, { "ESP", "Itens", "Cosmeticos 3D", "Camera" })
 
                     -- Sub: ESP
+                    if radar2d then
+                        UI.addToggle(subs["ESP"], "Mini-Mapa / Radar 2D Flutuante", "Radar circular arrastavel (gira com a camera, mostra players e itens)", false, function(v)
+                            radar2d.setVisible(v)
+                        end)
+                        UI.addSlider(subs["ESP"], "Alcance do Radar 2D", 60, 600, 180, 20, "m", function(v) radar2d.setRange(v) end)
+                    end
                     UI.addToggle(subs["ESP"], "Ativar ESP Master", "Liga/desliga o motor de ESP de alta precisao", false, function(v) visuals.cfg.enabled = v end)
                     UI.addToggle(subs["ESP"], "Box 2D Precisa", "Bounding box projetada nos 8 cantos com borda", false, function(v) visuals.cfg.box = v end)
                     UI.addToggle(subs["ESP"], "Esqueleto (Skeleton)", "Linhas anatomicas R15 e R6 em tempo real", false, function(v) visuals.cfg.skeleton = v end)
@@ -1213,10 +1306,15 @@ return function(ctx)
                         end
                     end)
 
-                    -- Sub: Cosmeticos 3D
+                    -- Sub: Cosmeticos 3D & Estudio do Personagem
                     UI.addToggle(subs["Cosmeticos 3D"], "Chapeu Chines 3D (China Hat)", "Cone luminoso girando acima da sua cabeca", false, function(v) visuals.cfg.chinaHat = v end)
                     UI.addToggle(subs["Cosmeticos 3D"], "Anel Neon 3D nos Pes", "Circulo luminoso pulsante girando no chao", false, function(v) visuals.cfg.footRing = v end)
                     UI.addToggle(subs["Cosmeticos 3D"], "Rastro Luminoso (Trail)", "Trilha neon ao correr pelo mapa", false, function(v) visuals:setTrail(v) end)
+                    UI.addToggle(subs["Cosmeticos 3D"], "Aura de Particulas Neon", "Particulas brilhantes flutuando ao redor do personagem", false, function(v) visuals:setAura(v) end)
+                    UI.addToggle(subs["Cosmeticos 3D"], "Headless Visual (Local)", "Oculta sua cabeca visualmente no seu cliente", false, function(v) visuals:setHeadless(v) end)
+                    UI.addActionCard(subs["Cosmeticos 3D"], "Corpo: ForceField (Vidro Holografico)", "Aplica material holografico no seu personagem", "Aplicar >", function() visuals:setBodyMaterial("ForceField") notify("Estudio", "Corpo ForceField aplicado!", "ok") end)
+                    UI.addActionCard(subs["Cosmeticos 3D"], "Corpo: Neon Brilhante", "Deixa seu personagem todo iluminado na cor escolhida", "Aplicar >", function() visuals:setBodyMaterial("Neon") notify("Estudio", "Corpo Neon aplicado!", "ok") end)
+                    UI.addActionCard(subs["Cosmeticos 3D"], "Corpo: Restaurar Original", "Volta o visual padrao do seu personagem", "Resetar", function() visuals:setBodyMaterial("Original") notify("Estudio", "Corpo restaurado!", "ok") end)
                     UI.addToggle(subs["Cosmeticos 3D"], "Rainbow RGB nos Cosmeticos", "Cores RGB dinamicas no Chapeu, Anel e Rastro", true, function(v) visuals.cfg.hatRainbow = v end)
                     local vGrid = UI.createGrid(subs["Cosmeticos 3D"], 44)
                     for _, item in ipairs({
@@ -1276,6 +1374,12 @@ return function(ctx)
                 UI.addToggle(subs["Movimento"], "Interacao Instantanea (Sem segurar E)", "Abre baus, portas e alavancas instantaneamente", false, function(v) universal:setInstantInteract(v) end)
                 UI.addToggle(subs["Movimento"], "Anti-AFK", "Evita kick por inatividade", true, function(v) universal.antiAfk = v end)
                 UI.addActionCard(subs["Movimento"], "FPS Boost", "Reduz particulas e sombras pesadas", "Otimizar >", function() universal:applyFpsBoost() end)
+                UI.addToggle(subs["Movimento"], "Modo AFK Ultra-Economico (Render 3D Off)", "Desliga grafico 3D p/ economizar GPU/bateria (clique na tela p/ voltar)", false, function(v)
+                    universal:setAfkEcoMode(v, screenGui)
+                end)
+                UI.addSlider(subs["Movimento"], "Desbloqueador de FPS (360 = Ilimitado)", 30, 360, 120, 30, " FPS", function(v)
+                    universal:setFpsCap(v >= 360 and 0 or v)
+                end)
                 UI.addActionCard(subs["Movimento"], "Modo Ultra-FPS (Anti-Lag Extremo)", "Remove texturas e reflexos para maximo desempenho", "Ultra-FPS >", function() universal:applyUltraFps() end)
 
                 -- Sub: Waypoints
@@ -1305,9 +1409,23 @@ return function(ctx)
                     if hrp then
                         local w = profiles:addWaypoint(game.PlaceId, wpNameIn.Text, hrp.Position)
                         wpNameIn.Text = ""
-                        renderWaypoints()
+                        UI.addActionCard(subs["Waypoints"], "Limpar Waypoints deste Jogo", "Remove todos os pontos salvos neste jogo", "Limpar", function()
+                    local prof = profiles:getGameProfile(game.PlaceId)
+                    prof.waypoints = {}
+                    profiles:save()
+                    renderWaypoints()
+                    notify("Waypoints", "Lista limpa!", "ok")
+                end)
+                renderWaypoints()
                         notify("Waypoints", "Salvo: " .. w.name, "ok")
                     end
+                end)
+                UI.addActionCard(subs["Waypoints"], "Limpar Waypoints deste Jogo", "Remove todos os pontos salvos neste jogo", "Limpar", function()
+                    local prof = profiles:getGameProfile(game.PlaceId)
+                    prof.waypoints = {}
+                    profiles:save()
+                    renderWaypoints()
+                    notify("Waypoints", "Lista limpa!", "ok")
                 end)
                 renderWaypoints()
 
@@ -1369,6 +1487,86 @@ return function(ctx)
                 end
                 UI.addActionCard(subs["Servidor"], "Atualizar Lista de Jogadores", "Recarrega jogadores no servidor atual", "Atualizar >", renderPlayers)
                 renderPlayers()
+
+                -- Radar de Amigos / Alvos no Servidor
+                UI.addSection(subs["Servidor"], "Radar de Amigos / Alvos")
+                local watchEnabled = false
+                local watchInput = UI.addInput(subs["Servidor"], "Nicks para monitorar (separados por virgula) — vazio = amigos...")
+                local function matchesWatch(plr)
+                    local lp = Util.Services.Players.LocalPlayer
+                    local raw = watchInput.Text:lower():gsub("%s+", "")
+                    if raw ~= "" then
+                        for name in raw:gmatch("[^,]+") do
+                            if plr.Name:lower() == name or plr.DisplayName:lower() == name then return true, "Alvo" end
+                        end
+                    end
+                    if lp then
+                        local okF, isF = pcall(function() return lp:IsFriendsWith(plr.UserId) end)
+                        if okF and isF then return true, "Amigo" end
+                    end
+                    return false, nil
+                end
+                local pAddConn = Util.Services.Players.PlayerAdded:Connect(function(plr)
+                    if not watchEnabled then return end
+                    local hit, tag = matchesWatch(plr)
+                    if hit then
+                        playSfx("toast")
+                        notify(tag .. " Entrou!", plr.DisplayName .. " (@" .. plr.Name .. ") entrou no servidor!", "ok")
+                    end
+                end)
+                local pRemConn = Util.Services.Players.PlayerRemoving:Connect(function(plr)
+                    if not watchEnabled then return end
+                    local hit, tag = matchesWatch(plr)
+                    if hit then
+                        notify(tag .. " Saiu", plr.DisplayName .. " (@" .. plr.Name .. ") saiu do servidor.", "warn")
+                    end
+                end)
+                table.insert(gameCleanup, function()
+                    if pAddConn then pAddConn:Disconnect() end
+                    if pRemConn then pRemConn:Disconnect() end
+                end)
+                UI.addToggle(subs["Servidor"], "Alertar Amigos / Alvos (Push)", "Envia notificacao Push quando um amigo ou nick entrar/sair", false, function(v)
+                    watchEnabled = v
+                end)
+
+                -- Servidores Favoritos (Bookmarked Servers)
+                UI.addSection(subs["Servidor"], "Servidores Favoritos (Salvar JobId)")
+                local srvNickIn = UI.addInput(subs["Servidor"], "Apelido do servidor (ex: Farm Vazio, Amigos)...")
+                local srvWrap = Instance.new("Frame")
+                srvWrap.Size = UDim2.new(1, 0, 0, 0)
+                srvWrap.AutomaticSize = Enum.AutomaticSize.Y
+                srvWrap.BackgroundTransparency = 1
+                srvWrap.ZIndex = 7
+                srvWrap.Parent = subs["Servidor"]
+                local svLay = Instance.new("UIListLayout")
+                svLay.Padding = UDim.new(0, 6)
+                svLay.Parent = srvWrap
+
+                local function renderSavedServers()
+                    for _, c in ipairs(srvWrap:GetChildren()) do if c:IsA("TextButton") then c:Destroy() end end
+                    for _, srv in ipairs(profiles.data.savedServers or {}) do
+                        UI.addActionCard(srvWrap, "★ " .. tostring(srv.label), tostring(srv.gameName) .. " • " .. tostring(srv.jobId):sub(1, 14) .. "...", "Entrar >", function()
+                            if Util.Services.TeleportService and srv.jobId ~= "" then
+                                universal:queueAutoReinject()
+                                pcall(function()
+                                    Util.Services.TeleportService:TeleportToPlaceInstance(srv.placeId or game.PlaceId, srv.jobId, Util.Services.Players.LocalPlayer)
+                                end)
+                            end
+                        end)
+                    end
+                end
+                UI.addActionCard(subs["Servidor"], "Salvar Servidor Atual nos Favoritos", "Guarda este JobId para voltar depois em 1 clique", "+ Salvar", function()
+                    local s = profiles:addSavedServer(srvNickIn.Text, game.PlaceId, game.JobId, Detected.gameName)
+                    srvNickIn.Text = ""
+                    renderSavedServers()
+                    notify("Servidores", "Salvo: " .. s.label, "ok")
+                end)
+                UI.addActionCard(subs["Servidor"], "Limpar Servidores Favoritos", "Remove todos os servidores salvos", "Limpar", function()
+                    profiles:clearSavedServers()
+                    renderSavedServers()
+                    notify("Servidores", "Lista limpa!", "ok")
+                end)
+                renderSavedServers()
             end
 
             -- 4. ABA MUSICA
@@ -1534,6 +1732,10 @@ return function(ctx)
                 -- Modo Treino no Piano (acende a proxima tecla e espera voce apertar!)
                 local trainActive = false
                 local trainConn = nil
+                table.insert(gameCleanup, function()
+                    trainActive = false
+                    if trainConn then pcall(function() trainConn:Disconnect() end) trainConn = nil end
+                end)
                 UI.addToggle(pSubs["Studio"], "Modo Treino (Teclado Guia)", "Acende a proxima tecla no teclado visual e espera voce apertar", false, function(v)
                     trainActive = v
                     if trainConn then trainConn:Disconnect() trainConn = nil end
@@ -1657,6 +1859,10 @@ return function(ctx)
 
                 local function renderChat(msgs)
                     for _, c in ipairs(feedWrap:GetChildren()) do if c:IsA("TextButton") then c:Destroy() end end
+                    if #msgs == 0 then
+                        UI.addActionCard(feedWrap, "Chat Privado TempoHub", "Nenhuma mensagem ainda. Mande um salve acima!", "ONLINE", function() end)
+                        return
+                    end
                     for i = #msgs, math.max(1, #msgs - 15), -1 do
                         local m = msgs[i]
                         UI.addActionCard(feedWrap, (m.isOwner and "[DONO] " or "") .. tostring(m.user or "?") .. " • " .. tostring(m.game or "Roblox"), tostring(m.text or ""), m.isOwner and "DONO" or "CHAT", function() end)
@@ -1790,6 +1996,36 @@ return function(ctx)
                 local cfgSubs = UI.createSubTabs(pageConfig, { "Aparencia", "Atalhos", "Nuvem" })
 
                 -- Sub: Aparencia (Grid 2 colunas para Wallpapers, Temas e Cores!)
+                local NAV_EN = {
+                    ["Favoritos"] = "Favorites", ["Visuais"] = "Visuals", ["Universal"] = "Universal",
+                    ["Musica"] = "Music", ["Piano"] = "Piano", ["Comunidade"] = "Community",
+                    ["Perfil"] = "Profile", ["Config"] = "Settings", ["Admin"] = "Admin"
+                }
+                local function applyLanguage(code)
+                    profiles.data.lang = code
+                    profiles:save()
+                    for key, nav in pairs(navButtons) do
+                        nav.lbl.Text = (code == "EN" and NAV_EN[key]) or key
+                    end
+                    quickSearch.PlaceholderText = (code == "EN") and "Search tab..." or "Buscar aba..."
+                end
+                if profiles.data.lang == "EN" then applyLanguage("EN") end
+
+                local langCard
+                langCard = UI.addActionCard(cfgSubs["Aparencia"], "Idioma / Language: " .. (profiles.data.lang == "EN" and "EN-US" or "PT-BR"), "Alterna entre Portugues (PT-BR) e Ingles (EN-US)", "Trocar >", function()
+                    local nextL = (profiles.data.lang == "EN") and "PT" or "EN"
+                    applyLanguage(nextL)
+                    if langCard then
+                        for _, ch in ipairs(langCard:GetChildren()) do
+                            if ch:IsA("TextLabel") and ch.Text:sub(1, 6) == "Idioma" then
+                                ch.Text = "Idioma / Language: " .. (nextL == "EN" and "EN-US" or "PT-BR")
+                                break
+                            end
+                        end
+                    end
+                    notify("Language", nextL == "EN" and "Switched to English (EN-US)" or "Idioma alterado para PT-BR", "ok")
+                end)
+
                 UI.addToggle(cfgSubs["Aparencia"], "HUD Flutuante (FPS / Ping)", "Barra discreta no topo da tela", profiles.data.watermark ~= false, function(v)
                     profiles.data.watermark = v profiles:save() if watermark then watermark.setVisible(v) end
                 end)
@@ -1805,11 +2041,20 @@ return function(ctx)
                 UI.addToggle(cfgSubs["Aparencia"], "Sons de Interface (UI SFX)", "Cliques sutis nos botoes", profiles.data.uiSfx ~= false, function(v)
                     profiles.data.uiSfx = v profiles:save()
                 end)
-                UI.addActionCard(cfgSubs["Aparencia"], "Efeito de Fundo: " .. bgEffect, "Alterna Neve / Brasas / Estrelas / Fogos / Nenhum", "Trocar >", function()
+                local fxCard
+                fxCard = UI.addActionCard(cfgSubs["Aparencia"], "Efeito de Fundo: " .. bgEffect, "Alterna Neve / Brasas / Estrelas / Fogos / Nenhum", "Trocar >", function()
                     local order = { "Neve", "Brasas", "Estrelas", "Fogos", "Nenhum" }
                     local ni = 1
                     for i, m in ipairs(order) do if m == bgEffect then ni = (i % #order) + 1 break end end
                     bgEffect = order[ni] profiles.data.bgEffect = bgEffect profiles:save()
+                    if fxCard then
+                        for _, ch in ipairs(fxCard:GetChildren()) do
+                            if ch:IsA("TextLabel") and ch.Text:sub(1, 16) == "Efeito de Fundo:" then
+                                ch.Text = "Efeito de Fundo: " .. bgEffect
+                                break
+                            end
+                        end
+                    end
                     notify("Efeito", "Ativo: " .. bgEffect, "ok")
                 end)
                 UI.addSlider(cfgSubs["Aparencia"], "Transparencia do Wallpaper", 25, 85, 48, 2, "%", function(v)
@@ -1842,6 +2087,7 @@ return function(ctx)
                 -- Sub: Atalhos
                 for _, bd in ipairs({
                     { id = "ToggleMenu", label = "Ocultar / Exibir Menu" },
+                    { id = "PanicHide", label = "Tecla de Panico (Esconder TUDO)" },
                     { id = "AutoClick", label = "Auto Clicker" },
                     { id = "Fly", label = "Fly [VIP]" },
                     { id = "Noclip", label = "Noclip [VIP]" },
@@ -1888,7 +2134,12 @@ return function(ctx)
                     local okI, meta = profiles:importCode(cfgBox.Text)
                     if okI then
                         if type(meta) == "table" then
-                            if meta.wallpaper then currentWallpaper = meta.wallpaper refreshWallpaper() end
+                            if meta.wallpaper then
+                                currentWallpaper = meta.wallpaper
+                                auth.savedWallpaper = meta.wallpaper
+                                auth:save()
+                                refreshWallpaper()
+                            end
                             if type(meta.customTheme) == "table" then
                                 local ct = meta.customTheme
                                 local function toC3(arr) return (type(arr) == "table" and #arr == 3) and Color3.fromRGB(arr[1], arr[2], arr[3]) or nil end
@@ -1998,6 +2249,39 @@ return function(ctx)
                 end
             end
 
+            -- Arrastar ou clicar no Botao Flutuante da Logo
+            do
+                local dragging, moved, dragStart, startPos
+                floatBtn.InputBegan:Connect(function(inp)
+                    if inp.UserInputType == Enum.UserInputType.MouseButton1 or inp.UserInputType == Enum.UserInputType.Touch then
+                        dragging = true moved = false dragStart = inp.Position startPos = floatBtn.Position
+                    end
+                end)
+                Util.Services.UserInputService.InputChanged:Connect(function(inp)
+                    if dragging and (inp.UserInputType == Enum.UserInputType.MouseMovement or inp.UserInputType == Enum.UserInputType.Touch) then
+                        local d = inp.Position - dragStart
+                        if d.Magnitude > 5 then moved = true end
+                        floatBtn.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + d.X, startPos.Y.Scale, startPos.Y.Offset + d.Y)
+                    end
+                end)
+                Util.Services.UserInputService.InputEnded:Connect(function(inp)
+                    if dragging and (inp.UserInputType == Enum.UserInputType.MouseButton1 or inp.UserInputType == Enum.UserInputType.Touch) then
+                        dragging = false
+                        if not moved then
+                            playSfx("click")
+                            if main.Visible then
+                                Util.tween(main, 0.16, { Size = UDim2.new(0, 740, 0, 470) })
+                                task.delay(0.15, function() main.Visible = false end)
+                            else
+                                main.Size = UDim2.new(0, 740, 0, 470)
+                                main.Visible = true
+                                Util.tween(main, 0.26, { Size = isExpanded and EXPANDED_SIZE or NORMAL_SIZE }, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+                            end
+                        end
+                    end
+                end)
+            end
+
             -- Controles da Janela com Animacoes Fluidas
             btnMin.MouseButton1Click:Connect(function()
                 isMinimized = not isMinimized
@@ -2019,13 +2303,16 @@ return function(ctx)
                     end)
                 end
                 if keyConn then keyConn:Disconnect() keyConn = nil end
+                if mouseConn then mouseConn:Disconnect() mouseConn = nil end
                 if watermark then watermark.destroy() end
                 if miniPlayer then miniPlayer.destroy() end
                 if toastMgr then toastMgr.destroy() end
+                if radar2d then radar2d.destroy() end
+                if floatBtn and floatBtn.Parent then floatBtn:Destroy() end
                 if macro then macro:destroy() end
                 if pianoRec then pianoRec:destroy() end
                 if visuals then visuals:destroy() end
-                universal:stopSpectate()
+                universal:stopSpectate(true)
                 engine:stop()
                 music:destroy()
                 universal:destroy()
@@ -2039,6 +2326,8 @@ return function(ctx)
                 fullCleanup()
             end)
 
+            local panicHidden = false
+            local panicSaved = {}
             keyConn = Util.Services.UserInputService.InputBegan:Connect(function(inp, gp)
                 if gp or inp.UserInputType ~= Enum.UserInputType.Keyboard then return end
                 if capturingBind then
@@ -2048,7 +2337,28 @@ return function(ctx)
                     return
                 end
                 local kc = inp.KeyCode
-                if kc == profiles:getKeybind("ToggleMenu") then
+                if kc == profiles:getKeybind("PanicHide") then
+                    panicHidden = not panicHidden
+                    if panicHidden then
+                        panicSaved = {
+                            main = main.Visible,
+                            wm = watermark and watermark.frame.Visible,
+                            mp = miniPlayer and miniPlayer.frame.Visible,
+                            r2 = radar2d and radar2d.frame.Visible
+                        }
+                        main.Visible = false
+                        if floatBtn then floatBtn.Visible = false end
+                        if watermark then watermark.setVisible(false) end
+                        if miniPlayer then miniPlayer.setVisible(false) end
+                        if radar2d then radar2d.setVisible(false) end
+                    else
+                        main.Visible = panicSaved.main ~= false
+                        if floatBtn then floatBtn.Visible = true end
+                        if watermark and panicSaved.wm then watermark.setVisible(true) end
+                        if miniPlayer and panicSaved.mp then miniPlayer.setVisible(true) end
+                        if radar2d and panicSaved.r2 then radar2d.setVisible(true) end
+                    end
+                elseif kc == profiles:getKeybind("ToggleMenu") then
                     if main.Visible then
                         Util.tween(main, 0.16, { Size = UDim2.new(0, 740, 0, 470) })
                         task.delay(0.15, function() main.Visible = false end)
@@ -2075,9 +2385,10 @@ return function(ctx)
             local env = (getgenv and getgenv()) or _G
             env.TempoHubCleanup = fullCleanup
 
-            -- Watchdog (Sessao + Heartbeat + Anuncio + Radio)
+            -- Watchdog (Sessao + Heartbeat + Anuncio + Radio + Push Urgente)
             local lastAnn = tostring(RemoteConfig.announcement or "")
             local lastRadioTs = (type(RemoteConfig.radio) == "table" and tonumber(RemoteConfig.radio.updatedAt)) or 0
+            local lastUrgentId = (type(RemoteConfig.urgentAlert) == "table" and tonumber(RemoteConfig.urgentAlert.id)) or 0
             task.spawn(function()
                 auth:sendHeartbeat(account, Detected, HubVersion)
                 while hubAlive do
@@ -2094,6 +2405,11 @@ return function(ctx)
                     if FetchConfig then
                         local lc = FetchConfig()
                         if lc then
+                            if type(lc.urgentAlert) == "table" and tonumber(lc.urgentAlert.id) and tonumber(lc.urgentAlert.id) > lastUrgentId and tostring(lc.urgentAlert.message or "") ~= "" then
+                                lastUrgentId = tonumber(lc.urgentAlert.id)
+                                playSfx("toast")
+                                if toastMgr then toastMgr.show("🚨 " .. tostring(lc.urgentAlert.title or "URGENTE"), tostring(lc.urgentAlert.message), "warn", 8.0) end
+                            end
                             if lc.announcement and tostring(lc.announcement) ~= lastAnn and tostring(lc.announcement) ~= "" then
                                 lastAnn = tostring(lc.announcement)
                                 playSfx("toast")

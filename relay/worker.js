@@ -35,19 +35,19 @@ const CORS = {
 const DEFAULT_CONFIG = {
   maintenance: false,
   maintenanceMessage: "TempoHub pausado para atualizacao. Voltamos em breve!",
-  announcement: "TempoHub v3.5 • Seguranca reforcada, Perfil com XP e Gravador de Piano",
-  minVersion: "3.5",
+  announcement: "TempoHub v2.1 • Botao Flutuante, Modo AFK, Radar 2D & Push Urgente",
+  minVersion: "2.0",
   updateMessage: "Nova versao disponivel! Execute o Loader novamente.",
   banned: [],
   muted: [],
   extraWallpapers: [],
   extraMusic: [],
   radio: { title: "", source: "", updatedAt: 0 },
+  urgentAlert: { id: 0, title: "", message: "", ts: 0 },
   poll: null,
   changelog: [
-    "v3.5 • Login seguro pelo servidor, Perfil com XP e Conquistas, Gravador de Piano, Temas Sazonais e 5 jogos novos",
-    "v3.4 • Chat Privado, Backup na Nuvem, Enquetes ao Vivo e Site Oficial",
-    "v3.3 • Wallpapers corrigidos, Brasas/Estrelas, Aba Servidor, Macros e Radio Discord",
+    "v2.1 • Botao Flutuante com Logo, Modo AFK Render 3D Off, Desbloqueador de FPS, Radar de Amigos e Push Urgente",
+    "v2.0 • Redesign Ultra-Animado, Radar 2D, Puxador de Itens por ID, Chapeu Chines 3D, Freecam e /painel Discord"
   ],
 };
 
@@ -400,6 +400,15 @@ async function applyAction(env, cmd, opts) {
       cfg.announcement = clip(opts.texto, 160);
       await save();
       return `📢 Anuncio atualizado: ${cfg.announcement}`;
+    case "urgente":
+      cfg.urgentAlert = {
+        id: Date.now(),
+        title: clip(opts.titulo || "ALERTA URGENTE", 50),
+        message: clip(opts.mensagem, 180),
+        ts: Date.now(),
+      };
+      await save();
+      return `🚨 Push Urgente enviado para todos: ${cfg.urgentAlert.title} — ${cfg.urgentAlert.message}`;
     case "addwallpaper":
       cfg.extraWallpapers.unshift({ name: clip(opts.nome, 40), url: String(opts.url || "").trim().slice(0, 300), desc: "Adicionado pelo Dono" });
       cfg.extraWallpapers = cfg.extraWallpapers.slice(0, 20);
@@ -532,7 +541,7 @@ async function buildPanelV2(env, notice = "") {
   const pollLine = poll ? `${poll.question} (**${poll.votes1}** x **${poll.votes2}**)` : "Nenhuma ativa";
 
   const bodyLines = [
-    `## 🛡️ Painel de Controle • TempoHub v3.5`,
+    `## 🛡️ Painel de Controle • TempoHub v2.1`,
     `• Status: ${statusLine}  |  👥 Online (5m): **${online}**`,
     `• Versao minima: **v${cfg.minVersion}**  |  📻 Radio: **${cfg.radio?.title || "Desligada"}**`,
     `• 📊 Enquete: ${pollLine}`,
@@ -554,9 +563,9 @@ async function buildPanelV2(env, notice = "") {
             type: 1, // ActionRow 1: Sistema
             components: [
               { type: 2, style: cfg.maintenance ? 3 : 4, custom_id: "btn_toggle_maint", label: cfg.maintenance ? "Liberar Hub" : "Pausar Hub" },
+              { type: 2, style: 4, custom_id: "btn_modal_urgente", label: "Push Urgente" },
               { type: 2, style: 1, custom_id: "btn_modal_anuncio", label: "Anuncio" },
               { type: 2, style: 1, custom_id: "btn_modal_radio", label: "Radio" },
-              { type: 2, style: 1, custom_id: "btn_modal_enquete", label: "Enquete" },
               { type: 2, style: 2, custom_id: "btn_refresh", label: "Atualizar" },
             ],
           },
@@ -595,7 +604,8 @@ function modalField(id, label, placeholder, required = true, style = 1) {
 
 function buildModal(id) {
   const defs = {
-    btn_modal_anuncio: { title: "Atualizar Anuncio", cid: "mod_anuncio", fields: [modalField("texto", "Texto do anuncio", "Ex: TempoHub v3.5 atualizado!")] },
+    btn_modal_anuncio: { title: "Atualizar Anuncio", cid: "mod_anuncio", fields: [modalField("texto", "Texto do anuncio", "Ex: TempoHub v2.1 atualizado!")] },
+    btn_modal_urgente: { title: "Enviar Alerta Push Urgente", cid: "mod_urgente", fields: [modalField("titulo", "Titulo do Alerta", "Ex: SORTEIO DE KEY!"), modalField("mensagem", "Mensagem Push", "Entre no Discord agora!", true, 2)] },
     btn_modal_radio: { title: "Radio TempoHub", cid: "mod_radio", fields: [modalField("titulo", "Nome da musica", "Ex: Lo-Fi Natal"), modalField("fonte", "Roblox Audio ID ou link .mp3", "Ex: 1848354536")] },
     btn_modal_enquete: { title: "Enquete ao Vivo (digite 'off' p/ fechar)", cid: "mod_enquete", fields: [modalField("pergunta", "Pergunta (ou 'off' para fechar)", "Qual proximo jogo adicionar?"), modalField("op1", "Opcao 1", "Sim", false), modalField("op2", "Opcao 2", "Nao", false)] },
     btn_modal_wallpaper: { title: "Adicionar Wallpaper", cid: "mod_wallpaper", fields: [modalField("nome", "Nome do wallpaper", "Ex: Anime Neon"), modalField("url", "Link direto (.jpg/.png) ou rbxassetid://", "https://...")] },
@@ -894,6 +904,7 @@ export default {
           }
           const map = {
             mod_anuncio: "anuncio",
+            mod_urgente: "urgente",
             mod_radio: "radio",
             mod_enquete: "enquete",
             mod_wallpaper: "addwallpaper",

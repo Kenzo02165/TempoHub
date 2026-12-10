@@ -85,6 +85,8 @@ return function(Util)
         self._onRareItem = nil
         self._freecamCF = nil
         self._freecamConn = nil
+        self._bodyBackup = nil
+        self._auraInst = nil
         self._hatLines = {}     -- Linhas/segmentos do Chapeu Chines 3D
         self._ringLines = {}    -- Linhas do Anel Neon 3D no pe
         self._hatPart = nil     -- Fallback 3D Part caso executor nao tenha Drawing
@@ -454,6 +456,69 @@ return function(Util)
         return count
     end
 
+    -- Estudio Visual do Personagem (Client-Side: Material ForceField/Neon, Headless Visual e Aura)
+    function Visuals:setBodyMaterial(mode)
+        local lp = Util.Services.Players and Util.Services.Players.LocalPlayer
+        local char = lp and lp.Character
+        if not char then return end
+        if mode == "Original" then
+            if self._bodyBackup then
+                for part, old in pairs(self._bodyBackup) do
+                    if part and part.Parent then
+                        pcall(function() part.Material = old.mat part.Color = old.col end)
+                    end
+                end
+                self._bodyBackup = nil
+            end
+            return
+        end
+        if not self._bodyBackup then
+            self._bodyBackup = {}
+            for _, d in ipairs(char:GetDescendants()) do
+                if d:IsA("BasePart") and d.Name ~= "HumanoidRootPart" then
+                    self._bodyBackup[d] = { mat = d.Material, col = d.Color }
+                end
+            end
+        end
+        local mat = (mode == "ForceField") and Enum.Material.ForceField or Enum.Material.Neon
+        local col = self:_getColor(true)
+        for part in pairs(self._bodyBackup) do
+            if part and part.Parent then
+                pcall(function() part.Material = mat part.Color = col end)
+            end
+        end
+    end
+
+    function Visuals:setHeadless(enabled)
+        local lp = Util.Services.Players and Util.Services.Players.LocalPlayer
+        local head = lp and lp.Character and lp.Character:FindFirstChild("Head")
+        if not head then return end
+        pcall(function()
+            head.Transparency = enabled and 1 or 0
+            local face = head:FindFirstChildOfClass("Decal")
+            if face then face.Transparency = enabled and 1 or 0 end
+        end)
+    end
+
+    function Visuals:setAura(enabled)
+        if self._auraInst then pcall(function() self._auraInst:Destroy() end) self._auraInst = nil end
+        if not enabled then return end
+        local lp = Util.Services.Players and Util.Services.Players.LocalPlayer
+        local hrp = lp and lp.Character and lp.Character:FindFirstChild("HumanoidRootPart")
+        if not hrp then return end
+        local pe = Instance.new("ParticleEmitter")
+        pe.Name = "TempoHub_Aura"
+        pe.Color = ColorSequence.new(self:_getColor(true))
+        pe.LightEmission = 1
+        pe.Rate = 24
+        pe.Lifetime = NumberRange.new(0.8, 1.4)
+        pe.Speed = NumberRange.new(1.5, 3.5)
+        pe.SpreadAngle = Vector2.new(180, 180)
+        pe.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.25), NumberSequenceKeypoint.new(1, 0) })
+        pe.Parent = hrp
+        self._auraInst = pe
+    end
+
     -- Camera Livre (Freecam: WASD + Q/E + Shift)
     function Visuals:setFreecam(enabled)
         self.cfg.freecam = enabled
@@ -767,6 +832,9 @@ return function(Util)
         for plr in pairs(self._espMap) do self:_removePlayer(plr) end
         self:clearItems()
         self:setFreecam(false)
+        self:setBodyMaterial("Original")
+        self:setHeadless(false)
+        self:setAura(false)
         for _, l in ipairs(self._hatLines) do removeDraw(l) end
         for _, l in ipairs(self._ringLines) do removeDraw(l) end
         self._hatLines = {}

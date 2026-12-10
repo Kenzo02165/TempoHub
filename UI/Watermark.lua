@@ -3,8 +3,8 @@ return function(Util)
 
     function Watermark.create(screenGui, THEME, account, universal, isAliveFn, isStreamerFn)
         local pill = Instance.new("Frame")
-        pill.Size = UDim2.new(0, 390, 0, 28)
-        pill.Position = UDim2.new(0.5, -195, 0, 10)
+        pill.Size = UDim2.new(0, 450, 0, 28)
+        pill.Position = UDim2.new(0.5, -225, 0, 10)
         pill.BackgroundColor3 = THEME.Bg
         pill.BackgroundTransparency = 0.22
         pill.Active = true
@@ -36,6 +36,7 @@ return function(Util)
         lbl.Parent = pill
 
         -- Arrastável
+        local dragConns = {}
         do
             local dragging, dragStart, startPos
             pill.InputBegan:Connect(function(inp)
@@ -45,17 +46,29 @@ return function(Util)
                     startPos = pill.Position
                 end
             end)
-            Util.Services.UserInputService.InputChanged:Connect(function(inp)
+            table.insert(dragConns, Util.Services.UserInputService.InputChanged:Connect(function(inp)
                 if dragging and (inp.UserInputType == Enum.UserInputType.MouseMovement or inp.UserInputType == Enum.UserInputType.Touch) then
                     local d = inp.Position - dragStart
                     pill.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + d.X, startPos.Y.Scale, startPos.Y.Offset + d.Y)
                 end
-            end)
-            Util.Services.UserInputService.InputEnded:Connect(function(inp)
+            end))
+            table.insert(dragConns, Util.Services.UserInputService.InputEnded:Connect(function(inp)
                 if inp.UserInputType == Enum.UserInputType.MouseButton1 or inp.UserInputType == Enum.UserInputType.Touch then
                     dragging = false
                 end
-            end)
+            end))
+        end
+
+        local sessionStart = os.clock()
+        local function fmtSession(sec)
+            sec = math.max(0, math.floor(sec))
+            local h = math.floor(sec / 3600)
+            local m = math.floor((sec % 3600) / 60)
+            local s = sec % 60
+            if h > 0 then
+                return string.format("%02dh%02dm", h, m)
+            end
+            return string.format("%02d:%02d", m, s)
         end
 
         local frames, lastTick, fps = 0, os.clock(), 60
@@ -87,7 +100,8 @@ return function(Util)
                 local activeStr = (#flags > 0) and ("  •  " .. table.concat(flags, " / ")) or ""
 
                 local displayUser = (isStreamerFn and isStreamerFn()) and "STREAMER" or account.username
-                lbl.Text = string.format("VELYCH [%s]  •  %d FPS  •  %d ms%s", displayUser, fps, ping, activeStr)
+                local sessStr = fmtSession(os.clock() - sessionStart)
+                lbl.Text = string.format("VELYCH [%s]  •  %s  •  %d FPS  •  %d ms%s", displayUser, sessStr, fps, ping, activeStr)
                 task.wait(0.5)
             end
             if rsConn then rsConn:Disconnect() end
@@ -104,6 +118,7 @@ return function(Util)
             end,
             destroy = function()
                 if rsConn then rsConn:Disconnect() end
+                for _, c in ipairs(dragConns) do pcall(function() c:Disconnect() end) end
                 if pill and pill.Parent then pill:Destroy() end
             end
         }
