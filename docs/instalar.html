@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TempoHub // Como Instalar</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500&display=swap" rel="stylesheet">
+  <style>
+    :root { --bg: #090a0f; --surface: rgba(16,18,26,0.84); --border: rgba(255,255,255,0.09); --text: #f3f5fb; --muted: #98a1b8; --accent: #eb4c56; --ok: #4acd8a; }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Inter', sans-serif; color: var(--text); min-height: 100vh;
+      background: radial-gradient(600px circle at 15% 10%, rgba(235,76,86,0.14), transparent 55%), var(--bg);
+      padding: 28px 18px 80px; line-height: 1.6;
+    }
+    .wrap { max-width: 860px; margin: 0 auto; }
+    header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 36px; flex-wrap: wrap; gap: 12px; }
+    h1 { font-size: clamp(28px, 5vw, 40px); font-weight: 800; letter-spacing: -0.03em; margin-bottom: 10px; }
+    .muted { color: var(--muted); font-size: 14px; }
+    .exec-tabs { display: flex; gap: 8px; flex-wrap: wrap; margin: 24px 0 18px; }
+    .chip {
+      background: rgba(255,255,255,0.05); border: 1px solid var(--border); color: var(--muted);
+      padding: 8px 14px; border-radius: 9px; font-size: 12px; font-weight: 700; cursor: pointer;
+    }
+    .chip.active, .chip:hover { color: var(--text); border-color: var(--accent); background: rgba(235,76,86,0.18); }
+    .steps { display: flex; flex-direction: column; gap: 12px; margin-bottom: 24px; }
+    .step {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+      padding: 16px 18px; display: flex; gap: 14px; align-items: flex-start;
+    }
+    .num {
+      width: 28px; height: 28px; border-radius: 8px; background: var(--accent);
+      display: grid; place-items: center; font-weight: 800; font-size: 13px; flex-shrink: 0;
+    }
+    .code-box {
+      background: #0d0e15; border: 1px solid var(--border); border-radius: 10px;
+      padding: 12px 14px; display: flex; justify-content: space-between; align-items: center; gap: 12px; flex-wrap: wrap;
+      margin-top: 12px;
+    }
+    code { font-family: 'JetBrains Mono', monospace; font-size: 12px; color: #dbe2f4; word-break: break-all; }
+    .btn {
+      background: var(--accent); color: #fff; border: none; border-radius: 8px;
+      padding: 9px 15px; font-weight: 700; font-size: 12px; cursor: pointer; text-decoration: none;
+    }
+    .btn-ghost { background: rgba(255,255,255,0.06); border: 1px solid var(--border); color: var(--text); }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <a class="btn btn-ghost" href="index.html">← Voltar ao Site</a>
+      <a class="btn" href="https://discord.gg/tfbJDjdHMt" target="_blank">Entrar no Discord</a>
+    </header>
+
+    <h1>Como Instalar o TempoHub v3.5</h1>
+    <p class="muted">Escolha seu executor abaixo para ver o passo a passo exato (PC ou Celular).</p>
+
+    <div class="exec-tabs" id="execTabs">
+      <button class="chip active" data-e="solara">Solara (PC)</button>
+      <button class="chip" data-e="wave">Wave / Xeno (PC)</button>
+      <button class="chip" data-e="delta">Delta (Android)</button>
+      <button class="chip" data-e="codex">Codex / Arceus X (Mobile)</button>
+    </div>
+
+    <div class="steps" id="stepsBox"></div>
+
+    <div class="code-box">
+      <code id="lCode">loadstring(game:HttpGet("https://raw.githubusercontent.com/Kenzo02165/TempoHub/main/Loader.lua"))()</code>
+      <button class="btn" id="copyBtn">Copiar Loadstring</button>
+    </div>
+  </div>
+
+  <script>
+    const GUIDES = {
+      solara: [
+        ['Entre no jogo no Roblox', 'Abra qualquer jogo suportado (ex: Doors, Fisch, Piano Keyboard ou qualquer experiência universal).'],
+        ['Conecte (Attach) o Solara', 'Clique no ícone de clipe/attach no Solara até ficar verde.'],
+        ['Cole o Loadstring e execute', 'Cole o comando abaixo na aba de script do Solara e clique em Execute.'],
+        ['Primeiro Acesso (KeyAuth)', 'Clique em "Registrar (1º Acesso)", escolha usuário + senha e cole a Key obtida no Discord.']
+      ],
+      wave: [
+        ['Abra o Roblox e o Wave/Xeno', 'Aguarde o jogo carregar totalmente antes de injetar.'],
+        ['Injete na aba atual', 'Clique em Inject/Attach e confirme que o cliente apareceu conectado.'],
+        ['Execute o Loader v3.5', 'Cole o Loadstring abaixo e aperte Execute — o TempoHub já carrega os wallpapers em binário.'],
+        ['Faça Login e clique em INJETAR (100%)', 'Depois do login, escolha o módulo desejado no Launcher e clique em INJETAR.']
+      ],
+      delta: [
+        ['Abra o Roblox pelo Delta Android', 'Entre no jogo desejado e aguarde o ícone flutuante do Delta aparecer.'],
+        ['Abra a aba de Scripts', 'Toque no ícone do Delta → aba Executor e cole o Loadstring abaixo.'],
+        ['Toque em Execute', 'O TempoHub detecta automaticamente o jogo e abre a tela de Login em vidro.'],
+        ['Dica Mobile', 'Você pode arrastar a Watermark e o Mini-Player para qualquer canto da tela!']
+      ],
+      codex: [
+        ['Entre no jogo pelo Codex / Arceus X', 'Aguarde o menu do executor carregar completamente.'],
+        ['Cole o Loadstring abaixo', 'Vá na aba Executor, cole o comando e clique em Execute.'],
+        ['Ative sua Key do Discord', 'No primeiro acesso use Registrar (Usuário + Senha + Key). Nos próximos, só Usuário + Senha!'],
+        ['Salve suas configs na Nuvem', 'Use "Backup na Nuvem" em Wallpapers para sincronizar suas configs entre celular e PC.']
+      ]
+    };
+
+    const box = document.getElementById('stepsBox');
+    function render(key) {
+      box.innerHTML = GUIDES[key].map((s, i) => `
+        <div class="step">
+          <div class="num">${i + 1}</div>
+          <div><strong>${s[0]}</strong><div class="muted">${s[1]}</div></div>
+        </div>
+      `).join('');
+    }
+    document.querySelectorAll('#execTabs .chip').forEach(b => {
+      b.addEventListener('click', () => {
+        document.querySelectorAll('#execTabs .chip').forEach(x => x.classList.remove('active'));
+        b.classList.add('active');
+        render(b.dataset.e);
+      });
+    });
+    render('solara');
+
+    document.getElementById('copyBtn').addEventListener('click', async () => {
+      await navigator.clipboard.writeText(document.getElementById('lCode').textContent.trim());
+      document.getElementById('copyBtn').textContent = 'Copiado!';
+      setTimeout(() => document.getElementById('copyBtn').textContent = 'Copiar Loadstring', 2000);
+    });
+  </script>
+</body>
+</html>

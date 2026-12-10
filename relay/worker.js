@@ -1,464 +1,749 @@
-// TempoHub v3.4 Relay + Discord Bot + Chat + Cloud Backup + Enquetes (Cloudflare Worker + KV)
+// TempoHub v3.5 — Relay seguro (Cloudflare Worker + KeyAuth + D1 + KV)
 //
-// Variaveis Secretas (Settings > Variables and Secrets):
-//   DISCORD_WEBHOOK    = URL da webhook do canal de logs
-//   RELAY_TOKEN        = token secreto do Auth.lua
-//   DISCORD_PUBLIC_KEY = Public Key do seu Bot no Discord Developer Portal (para /discord)
-//   OWNER_DISCORD_ID   = Seu User ID do Discord (so voce pode usar comandos ADM)
+// O QUE MUDOU NA SEGURANCA (v3.5):
+//   - O login do KeyAuth agora passa pelo Worker. Ele confere usuario/senha no KeyAuth
+//     e devolve um token assinado (HMAC). Chat, Nuvem, Enquete, Ranking e Logs so
+//     aceitam esse token. Nenhum segredo fica mais no codigo publico do GitHub.
+//   - Quem e Dono e decidido AQUI (variavel OWNER_USERS ou assinatura "Owner" no KeyAuth),
+//     depois que o KeyAuth confirmou a senha. Registrar o nome "velych" nao da mais Dono.
+//   - Dados que mudam toda hora (online, chat, nuvem, votos, ranking) foram para o D1
+//     (100.000 gravacoes/dia gratis). O KV fica so com a configuracao.
+//   - /config publico nao mostra mais HWIDs da blacklist nem quem votou.
 //
-// Binding KV (Settings > Bindings > Add > KV Namespace):
-//   Variable name: TEMPO_KV
+// SECRETS (Settings > Variables and Secrets):
+//   HUB_SECRET         = texto aleatorio longo (assina os tokens)            [OBRIGATORIO]
+//   DISCORD_WEBHOOK    = webhook do canal de logs                             [OBRIGATORIO]
+//   DISCORD_PUBLIC_KEY = Public Key do bot (Developer Portal)                 [OBRIGATORIO p/ bot]
+//   OWNER_DISCORD_ID   = seu User ID do Discord                               [OBRIGATORIO p/ bot]
+//   ADMIN_PASSWORD     = senha do Painel Admin do site                        [OBRIGATORIO p/ painel]
+//   OWNER_USERS        = usuarios KeyAuth que sao Dono, separados por virgula (ex: velych)
+//
+// BINDINGS (Settings > Bindings):
+//   KV Namespace -> nome da variavel: TEMPO_KV
+//   D1 Database  -> nome da variavel: DB
 
-const RATE_LIMIT = 30;
-const RATE_WINDOW_MS = 60_000;
-const hits = new Map();
+const KEYAUTH = { name: "velych", ownerid: "WcuWDkywtH", version: "1.0", versions: ["1.2", "1.3", "1.1"] };
+const TOKEN_TTL_MS = 12 * 60 * 60 * 1000;
+const ONLINE_WINDOW_MS = 5 * 60 * 1000;
 
-function limited(ip) {
-  const now = Date.now();
-  const arr = (hits.get(ip) || []).filter((t) => now - t < RATE_WINDOW_MS);
-  arr.push(now);
-  hits.set(ip, arr);
-  if (hits.size > 5000) hits.clear();
-  return arr.length > RATE_LIMIT;
-}
-
-const clip = (v, n = 200) => String(v ?? "").replace(/[`@]/g, "'").slice(0, n);
-
-const CORS_HEADERS = {
-  "Content-Type": "application/json",
+const CORS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-  "Access-Control-Allow-Headers": "Content-Type",
+  "Access-Control-Allow-Headers": "Content-Type, Authorization",
 };
 
 const DEFAULT_CONFIG = {
   maintenance: false,
   maintenanceMessage: "TempoHub pausado para atualizacao. Voltamos em breve!",
-  announcement: "TempoHub v3.4 • Chat Privado, Nuvem & Enquetes",
-  minVersion: "3.0",
-  updateMessage: "Nova versao disponivel! Recarregue o Loader.",
+  announcement: "TempoHub v3.5 • Seguranca reforcada, Perfil com XP e Gravador de Piano",
+  minVersion: "3.5",
+  updateMessage: "Nova versao disponivel! Execute o Loader novamente.",
   banned: [],
+  muted: [],
   extraWallpapers: [],
   extraMusic: [],
   radio: { title: "", source: "", updatedAt: 0 },
-  poll: null, // { id, question, op1, op2, votes1, votes2, voters: [] }
+  poll: null,
   changelog: [
-    "v3.4 • Chat Privado TempoHub, Backup na Nuvem, Enquetes ao Vivo e Site Oficial",
-    "v3.3 • Wallpapers corrigidos, Brasas/Estrelas, Aba Servidor, Macros, Radio Discord e UI SFX",
-    "v3.2 • Busca Online Audius MP3, Mini-Player, Modo Streamer e Teclado Visual Piano"
+    "v3.5 • Login seguro pelo servidor, Perfil com XP e Conquistas, Gravador de Piano, Temas Sazonais e 5 jogos novos",
+    "v3.4 • Chat Privado, Backup na Nuvem, Enquetes ao Vivo e Site Oficial",
+    "v3.3 • Wallpapers corrigidos, Brasas/Estrelas, Aba Servidor, Macros e Radio Discord",
   ],
 };
 
-async function getConfig(env) {
-  if (!env.TEMPO_KV) return { ...DEFAULT_CONFIG };
-  const raw = await env.TEMPO_KV.get("hub_config");
-  if (!raw) return { ...DEFAULT_CONFIG };
-  try {
-    return { ...DEFAULT_CONFIG, ...JSON.parse(raw) };
-  } catch {
-    return { ...DEFAULT_CONFIG };
+// ---------------------------------------------------------------- utilidades
+const clip = (v, n = 200) => String(v ?? "").replace(/[`@]/g, "'").slice(0, n);
+const enc = (s) => new TextEncoder().encode(s);
+
+function json(obj, status = 200) {
+  return new Response(JSON.stringify(obj), { status, headers: { "Content-Type": "application/json", ...CORS } });
+}
+
+const buckets = new Map();
+function limited(key, max, windowMs = 60_000) {
+  const now = Date.now();
+  const arr = (buckets.get(key) || []).filter((t) => now - t < windowMs);
+  arr.push(now);
+  buckets.set(key, arr);
+  if (buckets.size > 8000) buckets.clear();
+  return arr.length > max;
+}
+
+function safeEqual(a, b) {
+  a = String(a || "");
+  b = String(b || "");
+  let diff = a.length ^ b.length;
+  for (let i = 0; i < Math.max(a.length, b.length); i++) {
+    diff |= (a.charCodeAt(i) || 0) ^ (b.charCodeAt(i) || 0);
   }
+  return diff === 0;
 }
 
-async function saveConfig(env, cfg) {
-  if (!env.TEMPO_KV) return false;
-  await env.TEMPO_KV.put("hub_config", JSON.stringify(cfg));
-  return true;
+function b64uFromBytes(bytes) {
+  let s = "";
+  const arr = new Uint8Array(bytes);
+  for (let i = 0; i < arr.length; i++) s += String.fromCharCode(arr[i]);
+  return btoa(s).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, "");
 }
-
-async function getOnlineList(env) {
-  if (!env.TEMPO_KV) return [];
-  const raw = await env.TEMPO_KV.get("online_sessions");
-  if (!raw) return [];
-  try {
-    const now = Date.now();
-    const arr = JSON.parse(raw);
-    return Array.isArray(arr) ? arr.filter((s) => now - (s.ts || 0) < 300_000) : [];
-  } catch {
-    return [];
-  }
-}
-
-async function recordHeartbeat(env, d) {
-  if (!env.TEMPO_KV) return;
-  const list = await getOnlineList(env);
-  const key = `${d.hubUser || "?"}|${d.hwid || "?"}`;
-  const filtered = list.filter((s) => s.key !== key);
-  filtered.unshift({
-    key,
-    hubUser: clip(d.hubUser, 40),
-    roblox: clip(d.roblox, 40),
-    game: clip(d.game, 50),
-    executor: clip(d.executor, 30),
-    version: clip(d.version, 16),
-    ts: Date.now(),
-  });
-  await env.TEMPO_KV.put("online_sessions", JSON.stringify(filtered.slice(0, 80)));
-}
-
-async function getChat(env) {
-  if (!env.TEMPO_KV) return [];
-  const raw = await env.TEMPO_KV.get("hub_chat");
-  if (!raw) return [];
-  try {
-    const arr = JSON.parse(raw);
-    return Array.isArray(arr) ? arr : [];
-  } catch {
-    return [];
-  }
-}
-
-function hexToBytes(hex) {
-  const out = new Uint8Array(hex.length / 2);
-  for (let i = 0; i < out.length; i++) {
-    out[i] = parseInt(hex.slice(i * 2, i * 2 + 2), 16);
-  }
+function bytesFromB64u(str) {
+  let s = String(str).replace(/-/g, "+").replace(/_/g, "/");
+  while (s.length % 4) s += "=";
+  const bin = atob(s);
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
   return out;
 }
 
-async function verifyDiscordSig(request, bodyText, publicKeyHex) {
-  if (!publicKeyHex) return false;
-  const sig = request.headers.get("X-Signature-Ed25519");
-  const ts = request.headers.get("X-Signature-Timestamp");
-  if (!sig || !ts) return false;
+async function hmacKey(secret) {
+  return crypto.subtle.importKey("raw", enc(secret), { name: "HMAC", hash: "SHA-256" }, false, ["sign", "verify"]);
+}
+
+async function signToken(env, payload) {
+  const body = b64uFromBytes(enc(JSON.stringify(payload)));
+  const sig = await crypto.subtle.sign("HMAC", await hmacKey(env.HUB_SECRET), enc(body));
+  return body + "." + b64uFromBytes(sig);
+}
+
+async function verifyToken(env, token) {
+  if (!env.HUB_SECRET || typeof token !== "string" || !token.includes(".")) return null;
+  const [body, sig] = token.split(".");
   try {
-    const key = await crypto.subtle.importKey(
-      "raw",
-      hexToBytes(publicKeyHex),
-      { name: "Ed25519" },
-      false,
-      ["verify"]
-    );
-    const data = new TextEncoder().encode(ts + bodyText);
-    return await crypto.subtle.verify("Ed25519", key, hexToBytes(sig), data);
+    const ok = await crypto.subtle.verify("HMAC", await hmacKey(env.HUB_SECRET), bytesFromB64u(sig), enc(body));
+    if (!ok) return null;
+    const payload = JSON.parse(new TextDecoder().decode(bytesFromB64u(body)));
+    if (!payload || typeof payload.e !== "number" || payload.e < Date.now()) return null;
+    return payload;
   } catch {
-    return false;
+    return null;
   }
 }
 
-function jsonResp(obj, status = 200) {
-  return new Response(JSON.stringify(obj), { status, headers: CORS_HEADERS });
+// ---------------------------------------------------------------- config (KV)
+async function getConfig(env) {
+  if (!env.TEMPO_KV) return structuredClone(DEFAULT_CONFIG);
+  const raw = await env.TEMPO_KV.get("hub_config");
+  if (!raw) return structuredClone(DEFAULT_CONFIG);
+  try {
+    return { ...structuredClone(DEFAULT_CONFIG), ...JSON.parse(raw) };
+  } catch {
+    return structuredClone(DEFAULT_CONFIG);
+  }
+}
+async function saveConfig(env, cfg) {
+  if (env.TEMPO_KV) await env.TEMPO_KV.put("hub_config", JSON.stringify(cfg));
 }
 
-function discordReply(content, ephemeral = false) {
-  return jsonResp({
-    type: 4,
-    data: { content, flags: ephemeral ? 64 : 0 },
-  });
+function matchesList(list, candidates) {
+  const cands = candidates.filter(Boolean).map((c) => String(c).toLowerCase());
+  for (const entry of list || []) {
+    const t = String(entry?.target || "").toLowerCase();
+    if (t && cands.includes(t)) return entry;
+  }
+  return null;
 }
 
-export default {
-  async fetch(request, env) {
-    const url = new URL(request.url);
+// ---------------------------------------------------------------- D1
+let schemaReady = false;
+async function db(env) {
+  if (!env.DB) throw new Error("D1 nao configurado (binding DB).");
+  if (!schemaReady) {
+    await env.DB.batch([
+      env.DB.prepare("CREATE TABLE IF NOT EXISTS sessions (key TEXT PRIMARY KEY, hub_user TEXT, roblox TEXT, game TEXT, executor TEXT, version TEXT, ts INTEGER)"),
+      env.DB.prepare("CREATE TABLE IF NOT EXISTS chat (id INTEGER PRIMARY KEY AUTOINCREMENT, user TEXT, is_owner INTEGER, is_vip INTEGER, game TEXT, text TEXT, ts INTEGER)"),
+      env.DB.prepare("CREATE TABLE IF NOT EXISTS cloud (user TEXT PRIMARY KEY, data TEXT, ts INTEGER)"),
+      env.DB.prepare("CREATE TABLE IF NOT EXISTS votes (poll_id TEXT, user TEXT, choice INTEGER, PRIMARY KEY (poll_id, user))"),
+      env.DB.prepare("CREATE TABLE IF NOT EXISTS stats (user TEXT PRIMARY KEY, minutes REAL DEFAULT 0, songs INTEGER DEFAULT 0, votes INTEGER DEFAULT 0, msgs INTEGER DEFAULT 0, last_ts INTEGER DEFAULT 0)"),
+      env.DB.prepare("CREATE TABLE IF NOT EXISTS status_hist (bucket INTEGER PRIMARY KEY, online INTEGER)"),
+    ]);
+    schemaReady = true;
+  }
+  return env.DB;
+}
 
-    if (request.method === "OPTIONS") {
-      return new Response(null, { status: 204, headers: CORS_HEADERS });
+const STAT_COLS = new Set(["minutes", "songs", "votes", "msgs"]);
+async function bumpStat(env, user, col, amount) {
+  if (!STAT_COLS.has(col)) return;
+  const d = await db(env);
+  await d
+    .prepare(`INSERT INTO stats (user, ${col}, last_ts) VALUES (?, ?, ?) ON CONFLICT(user) DO UPDATE SET ${col} = ${col} + excluded.${col}, last_ts = excluded.last_ts`)
+    .bind(user, amount, Date.now())
+    .run();
+}
+
+async function onlineCount(env) {
+  try {
+    const d = await db(env);
+    const r = await d.prepare("SELECT COUNT(*) AS c FROM sessions WHERE ts > ?").bind(Date.now() - ONLINE_WINDOW_MS).first();
+    return Number(r?.c || 0);
+  } catch {
+    return 0;
+  }
+}
+
+async function onlineList(env, limit = 15) {
+  const d = await db(env);
+  const r = await d
+    .prepare("SELECT hub_user, roblox, game, executor, version, ts FROM sessions WHERE ts > ? ORDER BY ts DESC LIMIT ?")
+    .bind(Date.now() - ONLINE_WINDOW_MS, limit)
+    .all();
+  return r.results || [];
+}
+
+async function pollWithCounts(env, poll) {
+  if (!poll) return null;
+  let v1 = 0, v2 = 0;
+  try {
+    const d = await db(env);
+    const r = await d.prepare("SELECT choice, COUNT(*) AS c FROM votes WHERE poll_id = ? GROUP BY choice").bind(String(poll.id)).all();
+    for (const row of r.results || []) {
+      if (row.choice === 1) v1 = Number(row.c);
+      if (row.choice === 2) v2 = Number(row.c);
     }
+  } catch {}
+  return { id: poll.id, question: poll.question, op1: poll.op1, op2: poll.op2, votes1: v1, votes2: v2 };
+}
 
-    // 1. GET /config -> Hub e Site Oficial leem status ao vivo (com onlineCount)
-    if (request.method === "GET" && url.pathname === "/config") {
-      const cfg = await getConfig(env);
-      const online = await getOnlineList(env);
-      return jsonResp({ ...cfg, onlineCount: online.length }, 200);
-    }
+async function chatList(env, limit = 35) {
+  const d = await db(env);
+  const r = await d.prepare("SELECT user, is_owner, is_vip, game, text, ts FROM chat ORDER BY id DESC LIMIT ?").bind(limit).all();
+  return (r.results || []).reverse().map((m) => ({
+    user: m.user, isOwner: m.is_owner === 1, isVip: m.is_vip === 1, game: m.game, text: m.text, ts: m.ts,
+  }));
+}
 
-    // 2. GET /chat -> Le ultimas 35 mensagens do Chat Privado
-    if (request.method === "GET" && url.pathname === "/chat") {
-      if (url.searchParams.get("token") !== env.RELAY_TOKEN) {
-        return new Response("forbidden", { status: 403 });
-      }
-      const msgs = await getChat(env);
-      return jsonResp({ messages: msgs }, 200);
-    }
-
-    // 3. POST /chat -> Envia mensagem no Chat Privado
-    if (request.method === "POST" && url.pathname === "/chat") {
-      const ip = request.headers.get("CF-Connecting-IP") || "unknown";
-      if (limited(ip)) return new Response("rate limited", { status: 429 });
-      let d;
-      try { d = await request.json(); } catch { return new Response("bad", { status: 400 }); }
-      if (!d || d.token !== env.RELAY_TOKEN) return new Response("forbidden", { status: 403 });
-      const text = clip(d.text, 180).trim();
-      if (!text) return jsonResp({ ok: false, error: "Mensagem vazia" }, 400);
-
-      const msgs = await getChat(env);
-      msgs.push({
-        user: clip(d.user, 32),
-        tier: clip(d.tier, 24),
-        isOwner: Boolean(d.isOwner),
-        game: clip(d.game, 32),
-        text,
-        ts: Date.now(),
-      });
-      const trimmed = msgs.slice(-35);
-      if (env.TEMPO_KV) await env.TEMPO_KV.put("hub_chat", JSON.stringify(trimmed));
-      return jsonResp({ ok: true, messages: trimmed }, 200);
-    }
-
-    // 4. GET /cloud & POST /cloud -> Backup de Config na Nuvem por Conta
-    if (url.pathname === "/cloud") {
-      if (request.method === "GET") {
-        if (url.searchParams.get("token") !== env.RELAY_TOKEN) return new Response("forbidden", { status: 403 });
-        const user = clip(url.searchParams.get("user"), 40).toLowerCase();
-        if (!user || !env.TEMPO_KV) return jsonResp({ ok: false }, 404);
-        const raw = await env.TEMPO_KV.get("cloud_cfg:" + user);
-        if (!raw) return jsonResp({ ok: false, error: "Nenhum backup salvo na nuvem." }, 404);
-        return jsonResp({ ok: true, data: JSON.parse(raw) }, 200);
-      }
-      if (request.method === "POST") {
-        let d;
-        try { d = await request.json(); } catch { return new Response("bad", { status: 400 }); }
-        if (!d || d.token !== env.RELAY_TOKEN) return new Response("forbidden", { status: 403 });
-        const user = clip(d.user, 40).toLowerCase();
-        if (!user || !d.data || !env.TEMPO_KV) return jsonResp({ ok: false }, 400);
-        const serialized = JSON.stringify(d.data);
-        if (serialized.length > 24000) return jsonResp({ ok: false, error: "Config muito grande." }, 413);
-        await env.TEMPO_KV.put("cloud_cfg:" + user, serialized);
-        return jsonResp({ ok: true }, 200);
-      }
-    }
-
-    // 5. POST /poll/vote -> Vota na enquete ativa
-    if (request.method === "POST" && url.pathname === "/poll/vote") {
-      let d;
-      try { d = await request.json(); } catch { return new Response("bad", { status: 400 }); }
-      if (!d || d.token !== env.RELAY_TOKEN) return new Response("forbidden", { status: 403 });
-      const cfg = await getConfig(env);
-      if (!cfg.poll) return jsonResp({ ok: false, error: "Nenhuma enquete ativa." }, 404);
-
-      const voter = clip(d.voter, 80).toLowerCase();
-      cfg.poll.voters = Array.isArray(cfg.poll.voters) ? cfg.poll.voters : [];
-      if (cfg.poll.voters.includes(voter)) {
-        return jsonResp({ ok: false, error: "Voce ja votou nesta enquete!", poll: cfg.poll }, 200);
-      }
-      if (d.choice === 1) cfg.poll.votes1 = (cfg.poll.votes1 || 0) + 1;
-      else if (d.choice === 2) cfg.poll.votes2 = (cfg.poll.votes2 || 0) + 1;
-      else return jsonResp({ ok: false, error: "Opcao invalida." }, 400);
-
-      cfg.poll.voters.push(voter);
-      await saveConfig(env, cfg);
-      return jsonResp({ ok: true, poll: cfg.poll }, 200);
-    }
-
-    // 6. POST /heartbeat -> Atualiza lista de usuarios online (/online)
-    if (request.method === "POST" && url.pathname === "/heartbeat") {
-      let d;
-      try { d = await request.json(); } catch { return new Response("bad request", { status: 400 }); }
-      if (!d || d.token !== env.RELAY_TOKEN) return new Response("forbidden", { status: 403 });
-      await recordHeartbeat(env, d);
-      return jsonResp({ ok: true }, 200);
-    }
-
-    // 7. POST /discord -> Slash Commands direto do Discord
-    if (request.method === "POST" && url.pathname === "/discord") {
-      const bodyText = await request.text();
-      const valid = await verifyDiscordSig(request, bodyText, env.DISCORD_PUBLIC_KEY);
-      if (!valid) return new Response("invalid signature", { status: 401 });
-
-      const interaction = JSON.parse(bodyText);
-      if (interaction.type === 1) return jsonResp({ type: 1 });
-
-      if (interaction.type === 2) {
-        const callerId = interaction.member?.user?.id || interaction.user?.id || "";
-        if (env.OWNER_DISCORD_ID && callerId !== env.OWNER_DISCORD_ID) {
-          return discordReply("Apenas o Dono pode usar comandos do TempoHub.", true);
-        }
-
-        const cmd = interaction.data?.name;
-        const opts = {};
-        for (const o of interaction.data?.options || []) opts[o.name] = o.value;
-        const cfg = await getConfig(env);
-
-        if (cmd === "manutencao") {
-          cfg.maintenance = Boolean(opts.ativo);
-          if (opts.mensagem) cfg.maintenanceMessage = String(opts.mensagem);
-          await saveConfig(env, cfg);
-          return discordReply(
-            cfg.maintenance
-              ? `🔒 **TempoHub PAUSADO para atualizacao.**\nMensagem: ${cfg.maintenanceMessage}`
-              : "✅ **TempoHub ONLINE novamente!**"
-          );
-        }
-
-        if (cmd === "addwallpaper") {
-          cfg.extraWallpapers.unshift({
-            name: clip(opts.nome, 40),
-            url: String(opts.url || "").trim(),
-            desc: "Adicionado via Discord",
-          });
-          await saveConfig(env, cfg);
-          return discordReply(`🖼️ Wallpaper **${clip(opts.nome, 40)}** adicionado!`);
-        }
-
-        if (cmd === "removerwallpaper") {
-          const alvo = String(opts.nome || "").trim().toLowerCase();
-          const before = cfg.extraWallpapers.length;
-          cfg.extraWallpapers = cfg.extraWallpapers.filter((w) => String(w.name || "").toLowerCase() !== alvo);
-          await saveConfig(env, cfg);
-          return discordReply(cfg.extraWallpapers.length < before ? `🗑️ Wallpaper removido!` : `⚠️ Nao encontrado.`);
-        }
-
-        if (cmd === "addmusica") {
-          cfg.extraMusic.unshift({
-            title: clip(opts.titulo, 50),
-            source: String(opts.fonte || "").trim(),
-            kind: String(opts.fonte || "").startsWith("http") ? "MP3 URL" : "Roblox",
-          });
-          await saveConfig(env, cfg);
-          return discordReply(`🎵 Musica **${clip(opts.titulo, 50)}** adicionada ao Player!`);
-        }
-
-        if (cmd === "removermusica") {
-          const alvo = String(opts.titulo || "").trim().toLowerCase();
-          const before = cfg.extraMusic.length;
-          cfg.extraMusic = cfg.extraMusic.filter((m) => String(m.title || "").toLowerCase() !== alvo);
-          await saveConfig(env, cfg);
-          return discordReply(cfg.extraMusic.length < before ? `🗑️ Musica removida!` : `⚠️ Nao encontrada.`);
-        }
-
-        if (cmd === "anuncio") {
-          cfg.announcement = clip(opts.texto, 160);
-          await saveConfig(env, cfg);
-          return discordReply(`📢 Anuncio atualizado: **${cfg.announcement}**`);
-        }
-
-        if (cmd === "banir") {
-          const target = clip(opts.alvo, 100).trim().toLowerCase();
-          const reason = clip(opts.motivo || "Violacao dos termos do TempoHub.", 140);
-          cfg.banned = (cfg.banned || []).filter((b) => String(b.target || "").toLowerCase() !== target);
-          cfg.banned.unshift({ target, reason, at: new Date().toISOString() });
-          await saveConfig(env, cfg);
-          return discordReply(`🚫 **${target}** adicionado a Blacklist!\nMotivo: ${reason}`);
-        }
-
-        if (cmd === "desbanir") {
-          const target = clip(opts.alvo, 100).trim().toLowerCase();
-          const before = (cfg.banned || []).length;
-          cfg.banned = (cfg.banned || []).filter((b) => String(b.target || "").toLowerCase() !== target);
-          await saveConfig(env, cfg);
-          return discordReply(cfg.banned.length < before ? `✅ **${target}** desbanido.` : `⚠️ Nao estava na Blacklist.`);
-        }
-
-        if (cmd === "versao") {
-          cfg.minVersion = clip(opts.minima, 16);
-          if (opts.mensagem) cfg.updateMessage = clip(opts.mensagem, 160);
-          await saveConfig(env, cfg);
-          return discordReply(`🚀 Versao minima: **v${cfg.minVersion}**\nMensagem: ${cfg.updateMessage}`);
-        }
-
-        if (cmd === "radio") {
-          const title = clip(opts.titulo, 60);
-          const source = String(opts.fonte || "").trim();
-          cfg.radio = { title, source, updatedAt: Date.now() };
-          await saveConfig(env, cfg);
-          return discordReply(`📻 **Radio TempoHub atualizada!** Tocando: **${title}**`);
-        }
-
-        if (cmd === "changelog") {
-          const nota = clip(opts.nota, 180);
-          cfg.changelog = Array.isArray(cfg.changelog) ? cfg.changelog : [];
-          cfg.changelog.unshift(nota);
-          cfg.changelog = cfg.changelog.slice(0, 10);
-          await saveConfig(env, cfg);
-          return discordReply(`📝 **Changelog atualizado:**\n• ${nota}`);
-        }
-
-        if (cmd === "enquete") {
-          const q = clip(opts.pergunta, 120);
-          if (q.toLowerCase() === "off" || q.toLowerCase() === "fechar") {
-            cfg.poll = null;
-            await saveConfig(env, cfg);
-            return discordReply("📊 Enquete encerrada e removida do menu.");
-          }
-          cfg.poll = {
-            id: String(Date.now()),
-            question: q,
-            op1: clip(opts.op1 || "Sim", 40),
-            op2: clip(opts.op2 || "Nao", 40),
-            votes1: 0,
-            votes2: 0,
-            voters: [],
-          };
-          await saveConfig(env, cfg);
-          return discordReply(`📊 **Nova Enquete ao Vivo no Hub!**\n❓ ${cfg.poll.question}\n1️⃣ ${cfg.poll.op1}\n2️⃣ ${cfg.poll.op2}`);
-        }
-
-        if (cmd === "limparchat") {
-          if (env.TEMPO_KV) await env.TEMPO_KV.put("hub_chat", "[]");
-          return discordReply("🧹 Chat privado do TempoHub limpo!");
-        }
-
-        if (cmd === "online") {
-          const list = await getOnlineList(env);
-          if (list.length === 0) return discordReply("👥 **0 usuarios** ativos nos ultimos 5 minutos.");
-          const lines = list.slice(0, 15).map((s, i) => {
-            const mins = Math.max(0, Math.floor((Date.now() - s.ts) / 60000));
-            return `${i + 1}. **${s.hubUser}** (${s.roblox}) • ${s.game} • \`${s.executor}\` (${mins}m)`;
-          });
-          return discordReply(`👥 **Online agora (${list.length}):**\n` + lines.join("\n"));
-        }
-
-        if (cmd === "status") {
-          const online = await getOnlineList(env);
-          const pollTxt = cfg.poll ? `${cfg.poll.question} (${cfg.poll.votes1} vs ${cfg.poll.votes2})` : "Nenhuma";
-          return discordReply(
-            `📊 **Status TempoHub v3.4**\n` +
-            `• Manutencao: **${cfg.maintenance ? "ATIVADA" : "DESATIVADA"}**\n` +
-            `• Versao minima: **v${cfg.minVersion || "3.0"}**\n` +
-            `• Online (5m): **${online.length}**\n` +
-            `• Radio: **${cfg.radio?.title || "Desligada"}**\n` +
-            `• Enquete: **${pollTxt}**\n` +
-            `• Banidos: **${(cfg.banned || []).length}**\n` +
-            `• Anuncio: ${cfg.announcement}`
-          );
-        }
-
-        return discordReply("Comando desconhecido.", true);
-      }
-      return jsonResp({ type: 1 });
-    }
-
-    // 8. GET / -> Healthcheck
-    if (request.method !== "POST") {
-      return new Response("TempoHub v3.4 relay, chat, cloud & bot online", { status: 200 });
-    }
-
-    // 9. POST / -> Logs do Hub para a Webhook do Discord
-    const ip = request.headers.get("CF-Connecting-IP") || "unknown";
-    if (limited(ip)) return new Response("rate limited", { status: 429 });
-
-    let d;
-    try { d = await request.json(); } catch { return new Response("bad request", { status: 400 }); }
-    if (!d || d.token !== env.RELAY_TOKEN) return new Response("forbidden", { status: 403 });
-
-    const isAlert = String(d.event || "").includes("ALERTA");
-    const embed = {
-      title: isAlert ? "🚨 ALERTA DE SEGURANCA / HWID" : "🛡️ TempoHub • Acesso Registrado",
-      color: isAlert ? 15548997 : 5793266,
-      fields: [
-        { name: "Evento", value: clip(d.event, 100), inline: true },
-        { name: "Usuario Hub / Plano", value: clip(`${d.hubUser} (${d.tier})`, 100), inline: true },
-        { name: "Roblox", value: clip(`${d.roblox} (${d.robloxId})`, 100), inline: true },
-        { name: "Jogo", value: clip(`${d.game}\nPlaceId: ${d.placeId}`, 200), inline: true },
-        { name: "Executor", value: clip(d.executor, 60), inline: true },
-        { name: "HWID", value: "`" + clip(d.hwid, 120) + "`", inline: false },
-        { name: "JobId (Servidor)", value: "`" + clip(d.jobId, 80) + "`", inline: false },
-      ],
-      footer: { text: "Velych // TempoHub Monitor v3.4" },
-      timestamp: new Date().toISOString(),
-    };
-    if (d.extra) embed.fields.push({ name: "Detalhes", value: clip(d.extra, 300), inline: false });
-
-    const res = await fetch(env.DISCORD_WEBHOOK, {
+// ---------------------------------------------------------------- Discord log
+async function sendLog(env, title, isAlert, fields) {
+  if (!env.DISCORD_WEBHOOK) return;
+  try {
+    await fetch(env.DISCORD_WEBHOOK, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
       body: JSON.stringify({
         username: "TempoHub Guard",
         allowed_mentions: { parse: [] },
-        embeds: [embed],
+        embeds: [{
+          title,
+          color: isAlert ? 15548997 : 5793266,
+          fields: fields.filter((f) => f.value).map((f) => ({ name: f.name, value: clip(f.value, 300), inline: f.inline !== false })),
+          footer: { text: "Velych // TempoHub Monitor v3.5" },
+          timestamp: new Date().toISOString(),
+        }],
       }),
     });
+  } catch {}
+}
 
-    return new Response(res.ok ? "ok" : "discord error", { status: res.ok ? 200 : 502 });
+function clientFields(d) {
+  return [
+    { name: "Roblox", value: `${clip(d.roblox, 40)} (${clip(d.robloxId, 20)})` },
+    { name: "Jogo", value: `${clip(d.game, 60)}\nPlaceId: ${clip(d.placeId, 20)}` },
+    { name: "Executor", value: clip(d.executor, 40) },
+    { name: "HWID", value: "`" + clip(d.hwid, 100) + "`", inline: false },
+    { name: "JobId", value: "`" + clip(d.jobId, 80) + "`", inline: false },
+  ];
+}
+
+// ---------------------------------------------------------------- KeyAuth
+async function kaCall(ver, params) {
+  try {
+    const r = await fetch(`https://keyauth.win/api/${ver}/`, {
+      method: "POST",
+      headers: { "Content-Type": "application/x-www-form-urlencoded", "User-Agent": "TempoHub-Relay/3.5" },
+      body: new URLSearchParams({ ...params, name: KEYAUTH.name, ownerid: KEYAUTH.ownerid }).toString(),
+    });
+    const txt = (await r.text()).trim();
+    return txt.startsWith("{") ? JSON.parse(txt) : null;
+  } catch {
+    return null;
+  }
+}
+
+async function kaInit() {
+  for (const ver of KEYAUTH.versions) {
+    const data = await kaCall(ver, { type: "init", ver: KEYAUTH.version });
+    if (data && data.success && data.sessionid) return { ver, sessionid: data.sessionid };
+    if (data && data.success === false) return { error: String(data.message || "Falha no KeyAuth.") };
+  }
+  return { error: "KeyAuth indisponivel no momento." };
+}
+
+function isPremiumName(s) {
+  return /(vip|premium|natal|owner|admin|dono|lifetime|pro\b)/i.test(String(s || ""));
+}
+
+function buildAccount(env, info, fallbackUser) {
+  const subs = Array.isArray(info?.subscriptions) ? info.subscriptions : [];
+  const first = subs[0] || {};
+  const uname = String(info?.username || fallbackUser || "");
+  const subName = String(first.subscription || "default");
+  const owners = String(env.OWNER_USERS || "").split(",").map((s) => s.trim().toLowerCase()).filter(Boolean);
+  const isOwner = owners.includes(uname.toLowerCase()) || /owner/i.test(subName);
+  let exp = Number(first.expiry) || 0;
+  if (exp > 4102444800) exp = 0;
+  return {
+    username: uname,
+    tier: isOwner ? "Dono (Owner)" : subName,
+    isOwner,
+    isPremium: isOwner || isPremiumName(subName),
+    expiresAt: exp,
+    createdAt: Number(info?.createdate) || 0,
+  };
+}
+
+function versionOlder(have, min) {
+  const a = String(have || "0").split(".").map(Number);
+  const b = String(min || "0").split(".").map(Number);
+  for (let i = 0; i < Math.max(a.length, b.length); i++) {
+    const x = a[i] || 0, y = b[i] || 0;
+    if (x !== y) return x < y;
+  }
+  return false;
+}
+
+async function handleAuth(request, env, ctx, mode) {
+  const ip = request.headers.get("CF-Connecting-IP") || "?";
+  if (limited("auth:" + ip, 8)) return json({ ok: false, error: "Muitas tentativas. Aguarde 1 minuto." }, 429);
+  if (!env.HUB_SECRET) return json({ ok: false, error: "Servidor sem HUB_SECRET configurado." }, 500);
+
+  let d;
+  try { d = await request.json(); } catch { return json({ ok: false, error: "Requisicao invalida." }, 400); }
+
+  const username = clip(d.username, 40).trim();
+  const password = String(d.password || "").slice(0, 128);
+  const hwid = clip(d.hwid, 120);
+  const key = clip(d.key, 120).trim();
+  if (username.length < 3 || password.length < 4) return json({ ok: false, error: "Usuario ou senha muito curtos." }, 400);
+  if (mode === "register" && !key) return json({ ok: false, error: "Informe sua Key." }, 400);
+
+  const cfg = await getConfig(env);
+  const preBan = matchesList(cfg.banned, [username, hwid, d.roblox]);
+  if (preBan) {
+    ctx.waitUntil(sendLog(env, "🚫 Acesso bloqueado (Blacklist)", true, [{ name: "Usuario", value: username }, ...clientFields({ ...d, hwid })]));
+    return json({ ok: false, error: "Bloqueado: " + (preBan.reason || "acesso revogado.") }, 403);
+  }
+
+  const init = await kaInit();
+  if (init.error) return json({ ok: false, error: init.error }, 502);
+
+  const params = mode === "register"
+    ? { type: "register", username, pass: password, key, hwid, sessionid: init.sessionid }
+    : { type: "login", username, pass: password, hwid, sessionid: init.sessionid };
+  const data = await kaCall(init.ver, params);
+  if (!data) return json({ ok: false, error: "KeyAuth nao respondeu." }, 502);
+
+  if (!data.success || typeof data.info !== "object") {
+    const msg = String(data.message || "Usuario ou senha invalidos.");
+    if (/hwid/i.test(msg)) {
+      ctx.waitUntil(sendLog(env, "🚨 ALERTA: HWID diferente", true, [{ name: "Usuario", value: username }, { name: "KeyAuth", value: msg }, ...clientFields({ ...d, hwid })]));
+    }
+    return json({ ok: false, error: msg }, 401);
+  }
+
+  const acc = buildAccount(env, data.info, username);
+  const postBan = matchesList(cfg.banned, [acc.username]);
+  if (postBan && !acc.isOwner) return json({ ok: false, error: "Bloqueado: " + (postBan.reason || "acesso revogado.") }, 403);
+  if (cfg.maintenance && !acc.isOwner) return json({ ok: false, error: cfg.maintenanceMessage }, 503);
+  if (!acc.isOwner && cfg.minVersion && versionOlder(d.version, cfg.minVersion)) {
+    return json({ ok: false, error: cfg.updateMessage || `Atualize para v${cfg.minVersion}.` }, 426);
+  }
+
+  const token = await signToken(env, {
+    u: acc.username, o: acc.isOwner, p: acc.isPremium, t: acc.tier, h: hwid, s: init.sessionid, v: init.ver, e: Date.now() + TOKEN_TTL_MS,
+  });
+
+  ctx.waitUntil(sendLog(env, mode === "register" ? "🆕 Registro concluido" : "🛡️ Login efetuado", false, [
+    { name: "Usuario / Plano", value: `${acc.username} (${acc.tier})` },
+    { name: "Versao", value: clip(d.version, 12) },
+    ...clientFields({ ...d, hwid }),
+  ]));
+
+  return json({ ok: true, token, account: acc });
+}
+
+async function requireUser(env, token) {
+  const p = await verifyToken(env, token);
+  if (!p) return null;
+  return { user: p.u, isOwner: !!p.o, isPremium: !!p.p, tier: p.t, hwid: p.h, sessionid: p.s, ver: p.v, raw: p };
+}
+
+// ---------------------------------------------------------------- chat moderation
+const BAD_WORDS = ["porra", "caralho", "puta", "puto", "merda", "viado", "fdp", "vsf", "pqp", "buceta", "arrombado", "desgraca", "foda", "fodase", "corno", "otario", "fuck", "shit", "bitch", "nigga", "nigger", "retard"];
+const BAD_RE = new RegExp(`\\b(${BAD_WORDS.join("|")})\\b`, "gi");
+const LINK_RE = /(https?:\/\/|www\.|discord\.gg|\b[a-z0-9-]+\.(com|net|gg|xyz|io|me|br)\b)/i;
+
+function moderate(text) {
+  let t = String(text || "").replace(/\s+/g, " ").trim().slice(0, 180);
+  if (!t) return { error: "Mensagem vazia." };
+  if (LINK_RE.test(t)) return { error: "Links nao sao permitidos no chat." };
+  const normalized = t.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  if (BAD_RE.test(normalized)) {
+    BAD_RE.lastIndex = 0;
+    t = normalized.replace(BAD_RE, (w) => "*".repeat(w.length));
+  }
+  BAD_RE.lastIndex = 0;
+  if (/(.)\1{9,}/.test(t)) return { error: "Mensagem parece spam." };
+  return { text: t };
+}
+
+// ---------------------------------------------------------------- acoes de admin (Discord + Painel Web)
+async function applyAction(env, cmd, opts) {
+  const cfg = await getConfig(env);
+  const save = () => saveConfig(env, cfg);
+
+  switch (cmd) {
+    case "manutencao":
+      cfg.maintenance = opts.ativo === true || opts.ativo === "true";
+      if (opts.mensagem) cfg.maintenanceMessage = clip(opts.mensagem, 160);
+      await save();
+      return cfg.maintenance ? `🔒 TempoHub PAUSADO. Mensagem: ${cfg.maintenanceMessage}` : "✅ TempoHub ONLINE novamente!";
+    case "anuncio":
+      cfg.announcement = clip(opts.texto, 160);
+      await save();
+      return `📢 Anuncio atualizado: ${cfg.announcement}`;
+    case "addwallpaper":
+      cfg.extraWallpapers.unshift({ name: clip(opts.nome, 40), url: String(opts.url || "").trim().slice(0, 300), desc: "Adicionado pelo Dono" });
+      cfg.extraWallpapers = cfg.extraWallpapers.slice(0, 20);
+      await save();
+      return `🖼️ Wallpaper ${clip(opts.nome, 40)} adicionado!`;
+    case "removerwallpaper": {
+      const before = cfg.extraWallpapers.length;
+      cfg.extraWallpapers = cfg.extraWallpapers.filter((w) => String(w.name).toLowerCase() !== String(opts.nome || "").toLowerCase());
+      await save();
+      return cfg.extraWallpapers.length < before ? "🗑️ Wallpaper removido." : "⚠️ Wallpaper nao encontrado.";
+    }
+    case "addmusica":
+      cfg.extraMusic.unshift({
+        title: clip(opts.titulo, 50),
+        source: String(opts.fonte || "").trim().slice(0, 300),
+        kind: String(opts.fonte || "").startsWith("http") ? "MP3 URL" : "Roblox",
+      });
+      cfg.extraMusic = cfg.extraMusic.slice(0, 40);
+      await save();
+      return `🎵 Musica ${clip(opts.titulo, 50)} adicionada!`;
+    case "removermusica": {
+      const before = cfg.extraMusic.length;
+      cfg.extraMusic = cfg.extraMusic.filter((m) => String(m.title).toLowerCase() !== String(opts.titulo || "").toLowerCase());
+      await save();
+      return cfg.extraMusic.length < before ? "🗑️ Musica removida." : "⚠️ Musica nao encontrada.";
+    }
+    case "banir":
+    case "mutar": {
+      const listName = cmd === "banir" ? "banned" : "muted";
+      const target = clip(opts.alvo, 100).trim().toLowerCase();
+      if (!target) return "⚠️ Informe o alvo.";
+      cfg[listName] = (cfg[listName] || []).filter((b) => String(b.target).toLowerCase() !== target);
+      cfg[listName].unshift({ target, reason: clip(opts.motivo || (cmd === "banir" ? "Violacao das regras." : "Comportamento no chat."), 140), at: new Date().toISOString() });
+      await save();
+      return cmd === "banir" ? `🚫 ${target} banido.` : `🔇 ${target} silenciado no chat.`;
+    }
+    case "desbanir":
+    case "desmutar": {
+      const listName = cmd === "desbanir" ? "banned" : "muted";
+      const target = clip(opts.alvo, 100).trim().toLowerCase();
+      const before = (cfg[listName] || []).length;
+      cfg[listName] = (cfg[listName] || []).filter((b) => String(b.target).toLowerCase() !== target);
+      await save();
+      return cfg[listName].length < before ? `✅ ${target} liberado.` : `⚠️ ${target} nao estava na lista.`;
+    }
+    case "versao":
+      cfg.minVersion = clip(opts.minima, 16);
+      if (opts.mensagem) cfg.updateMessage = clip(opts.mensagem, 160);
+      await save();
+      return `🚀 Versao minima: v${cfg.minVersion}`;
+    case "radio":
+      cfg.radio = { title: clip(opts.titulo, 60), source: String(opts.fonte || "").trim().slice(0, 300), updatedAt: Date.now() };
+      await save();
+      return `📻 Radio tocando: ${cfg.radio.title}`;
+    case "changelog":
+      cfg.changelog = [clip(opts.nota, 180), ...(cfg.changelog || [])].slice(0, 12);
+      await save();
+      return `📝 Changelog: ${cfg.changelog[0]}`;
+    case "enquete": {
+      const q = clip(opts.pergunta, 120).trim();
+      if (!q || /^(off|fechar)$/i.test(q)) {
+        cfg.poll = null;
+        await save();
+        return "📊 Enquete encerrada.";
+      }
+      cfg.poll = { id: String(Date.now()), question: q, op1: clip(opts.op1 || "Sim", 40), op2: clip(opts.op2 || "Nao", 40) };
+      await save();
+      return `📊 Enquete aberta: ${q} (1: ${cfg.poll.op1} | 2: ${cfg.poll.op2})`;
+    }
+    case "limparchat": {
+      const d = await db(env);
+      await d.prepare("DELETE FROM chat").run();
+      return "🧹 Chat limpo.";
+    }
+    case "online": {
+      const list = await onlineList(env, 15);
+      if (!list.length) return "👥 0 usuarios online nos ultimos 5 minutos.";
+      return `👥 Online agora (${list.length}):\n` + list.map((s, i) => {
+        const mins = Math.max(0, Math.floor((Date.now() - s.ts) / 60000));
+        return `${i + 1}. **${s.hub_user}** (${s.roblox}) • ${s.game} • ${s.executor} (${mins}m)`;
+      }).join("\n");
+    }
+    case "status": {
+      const online = await onlineCount(env);
+      const poll = await pollWithCounts(env, cfg.poll);
+      return [
+        "📊 **Status TempoHub v3.5**",
+        `• Manutencao: **${cfg.maintenance ? "ATIVADA" : "DESATIVADA"}**`,
+        `• Versao minima: **v${cfg.minVersion}**`,
+        `• Online (5m): **${online}**`,
+        `• Radio: **${cfg.radio?.title || "Desligada"}**`,
+        `• Enquete: **${poll ? `${poll.question} (${poll.votes1} x ${poll.votes2})` : "Nenhuma"}**`,
+        `• Banidos: **${(cfg.banned || []).length}** • Silenciados: **${(cfg.muted || []).length}**`,
+        `• Anuncio: ${cfg.announcement}`,
+      ].join("\n");
+    }
+    default:
+      return null;
+  }
+}
+
+// ---------------------------------------------------------------- Discord interactions
+function hexToBytes(hex) {
+  const out = new Uint8Array(hex.length / 2);
+  for (let i = 0; i < out.length; i++) out[i] = parseInt(hex.slice(i * 2, i * 2 + 2), 16);
+  return out;
+}
+async function verifyDiscord(request, bodyText, publicKeyHex) {
+  const sig = request.headers.get("X-Signature-Ed25519");
+  const ts = request.headers.get("X-Signature-Timestamp");
+  if (!publicKeyHex || !sig || !ts) return false;
+  try {
+    const key = await crypto.subtle.importKey("raw", hexToBytes(publicKeyHex), { name: "Ed25519" }, false, ["verify"]);
+    return await crypto.subtle.verify("Ed25519", key, hexToBytes(sig), enc(ts + bodyText));
+  } catch {
+    return false;
+  }
+}
+function discordReply(content, ephemeral = false) {
+  return json({ type: 4, data: { content: String(content).slice(0, 1900), flags: ephemeral ? 64 : 0, allowed_mentions: { parse: [] } } });
+}
+
+// ---------------------------------------------------------------- roteador
+export default {
+  async fetch(request, env, ctx) {
+    const url = new URL(request.url);
+    const path = url.pathname.replace(/\/+$/, "") || "/";
+    const ip = request.headers.get("CF-Connecting-IP") || "?";
+
+    if (request.method === "OPTIONS") return new Response(null, { status: 204, headers: CORS });
+
+    try {
+      // ---------- publico
+      if (request.method === "GET" && path === "/config") {
+        const cfg = await getConfig(env);
+        const { banned, muted, ...pub } = cfg;
+        pub.poll = await pollWithCounts(env, cfg.poll);
+        pub.onlineCount = await onlineCount(env);
+        return json(pub);
+      }
+
+      if (request.method === "GET" && path === "/ranking") {
+        const d = await db(env);
+        const top = async (col) => (await d.prepare(`SELECT user, ${col} AS v FROM stats WHERE ${col} > 0 ORDER BY ${col} DESC LIMIT 10`).all()).results || [];
+        return json({ minutes: await top("minutes"), songs: await top("songs"), msgs: await top("msgs"), votes: await top("votes") });
+      }
+
+      if (request.method === "GET" && path === "/status/history") {
+        const d = await db(env);
+        const since = Math.floor(Date.now() / 900_000) - 96;
+        const r = await d.prepare("SELECT bucket, online FROM status_hist WHERE bucket > ? ORDER BY bucket ASC").bind(since).all();
+        return json({ bucketMs: 900_000, points: r.results || [] });
+      }
+
+      // ---------- autenticacao
+      if (request.method === "POST" && path === "/auth/login") return handleAuth(request, env, ctx, "login");
+      if (request.method === "POST" && path === "/auth/register") return handleAuth(request, env, ctx, "register");
+
+      if (request.method === "POST" && path === "/auth/check") {
+        const d = await request.json().catch(() => ({}));
+        const u = await requireUser(env, d.auth);
+        if (!u) return json({ ok: false, error: "Sessao expirada. Faca login novamente." }, 401);
+        const cfg = await getConfig(env);
+        const ban = matchesList(cfg.banned, [u.user, u.hwid]);
+        if (ban && !u.isOwner) return json({ ok: false, error: "Bloqueado: " + (ban.reason || "acesso revogado.") }, 403);
+        if (cfg.maintenance && !u.isOwner) return json({ ok: false, error: cfg.maintenanceMessage, maintenance: true }, 503);
+        if (u.sessionid && u.ver) {
+          const chk = await kaCall(u.ver, { type: "check", sessionid: u.sessionid });
+          if (chk && chk.success === false) return json({ ok: false, error: String(chk.message || "Licenca revogada ou expirada.") }, 401);
+        }
+        const token = await signToken(env, { ...u.raw, e: Date.now() + TOKEN_TTL_MS });
+        return json({ ok: true, token });
+      }
+
+      // ---------- rotas que exigem login (token assinado)
+      if (request.method === "POST" && path === "/heartbeat") {
+        const d = await request.json().catch(() => ({}));
+        const u = await requireUser(env, d.auth);
+        if (!u) return json({ ok: false }, 401);
+        if (limited("hb:" + u.user, 4)) return json({ ok: true });
+        const dbc = await db(env);
+        const key = `${u.user}|${String(u.hwid).slice(0, 24)}`;
+        const prev = await dbc.prepare("SELECT ts FROM sessions WHERE key = ?").bind(key).first();
+        const now = Date.now();
+        await dbc
+          .prepare("INSERT INTO sessions (key, hub_user, roblox, game, executor, version, ts) VALUES (?, ?, ?, ?, ?, ?, ?) ON CONFLICT(key) DO UPDATE SET roblox = excluded.roblox, game = excluded.game, executor = excluded.executor, version = excluded.version, ts = excluded.ts")
+          .bind(key, u.user, clip(d.roblox, 40), clip(d.game, 50), clip(d.executor, 30), clip(d.version, 12), now)
+          .run();
+        if (prev && now - prev.ts > 60_000 && now - prev.ts < 10 * 60_000) {
+          await bumpStat(env, u.user, "minutes", Math.round(((now - prev.ts) / 60_000) * 10) / 10);
+        }
+        const count = await onlineCount(env);
+        await dbc
+          .prepare("INSERT INTO status_hist (bucket, online) VALUES (?, ?) ON CONFLICT(bucket) DO UPDATE SET online = MAX(online, excluded.online)")
+          .bind(Math.floor(now / 900_000), count)
+          .run();
+        if (Math.random() < 0.02) {
+          ctx.waitUntil(dbc.batch([
+            dbc.prepare("DELETE FROM sessions WHERE ts < ?").bind(now - 86_400_000),
+            dbc.prepare("DELETE FROM status_hist WHERE bucket < ?").bind(Math.floor(now / 900_000) - 700),
+            dbc.prepare("DELETE FROM chat WHERE id NOT IN (SELECT id FROM chat ORDER BY id DESC LIMIT 200)"),
+          ]));
+        }
+        return json({ ok: true, online: count });
+      }
+
+      if (request.method === "POST" && path === "/log") {
+        const d = await request.json().catch(() => ({}));
+        const u = await requireUser(env, d.auth);
+        if (!u) return json({ ok: false }, 401);
+        if (limited("log:" + u.user, 6)) return json({ ok: false, error: "Muitos logs." }, 429);
+        const isAlert = /ALERTA/i.test(String(d.event || ""));
+        ctx.waitUntil(sendLog(env, isAlert ? "🚨 " + clip(d.event, 80) : "📝 " + clip(d.event, 80), isAlert, [
+          { name: "Usuario / Plano", value: `${u.user} (${u.tier})` },
+          { name: "Detalhes", value: clip(d.extra, 300), inline: false },
+          ...clientFields({ ...d, hwid: u.hwid }),
+        ]));
+        return json({ ok: true });
+      }
+
+      if (path === "/chat") {
+        const d = request.method === "POST" ? await request.json().catch(() => ({})) : { auth: url.searchParams.get("auth") };
+        const u = await requireUser(env, d.auth);
+        if (!u) return json({ ok: false, error: "Faca login novamente." }, 401);
+        if (request.method === "GET") return json({ ok: true, messages: await chatList(env) });
+
+        const cfg = await getConfig(env);
+        const ban = matchesList(cfg.banned, [u.user, u.hwid]);
+        const mute = matchesList(cfg.muted, [u.user, u.hwid]);
+        if ((ban || mute) && !u.isOwner) return json({ ok: false, error: "Voce esta silenciado: " + ((ban || mute).reason || "") }, 403);
+        if (!u.isOwner && limited("chat:" + u.user, 1, 4000)) return json({ ok: false, error: "Aguarde alguns segundos entre mensagens." }, 429);
+
+        const mod = moderate(d.text);
+        if (mod.error) return json({ ok: false, error: mod.error }, 400);
+        const dbc = await db(env);
+        const last = await dbc.prepare("SELECT text FROM chat WHERE user = ? ORDER BY id DESC LIMIT 1").bind(u.user).first();
+        if (last && last.text === mod.text && !u.isOwner) return json({ ok: false, error: "Mensagem repetida." }, 400);
+        await dbc
+          .prepare("INSERT INTO chat (user, is_owner, is_vip, game, text, ts) VALUES (?, ?, ?, ?, ?, ?)")
+          .bind(u.user, u.isOwner ? 1 : 0, u.isPremium ? 1 : 0, clip(d.game, 32), mod.text, Date.now())
+          .run();
+        ctx.waitUntil(bumpStat(env, u.user, "msgs", 1));
+        return json({ ok: true, messages: await chatList(env) });
+      }
+
+      if (path === "/cloud") {
+        const d = request.method === "POST" ? await request.json().catch(() => ({})) : { auth: url.searchParams.get("auth") };
+        const u = await requireUser(env, d.auth);
+        if (!u) return json({ ok: false, error: "Faca login novamente." }, 401);
+        const dbc = await db(env);
+        const owner = u.user.toLowerCase();
+        if (request.method === "GET") {
+          const row = await dbc.prepare("SELECT data, ts FROM cloud WHERE user = ?").bind(owner).first();
+          if (!row) return json({ ok: false, error: "Nenhum backup salvo na nuvem." }, 404);
+          return json({ ok: true, data: JSON.parse(row.data), savedAt: row.ts });
+        }
+        if (limited("cloud:" + owner, 6)) return json({ ok: false, error: "Aguarde antes de salvar de novo." }, 429);
+        const serialized = JSON.stringify(d.data ?? null);
+        if (!d.data || serialized.length > 48_000) return json({ ok: false, error: "Backup vazio ou muito grande." }, 413);
+        await dbc
+          .prepare("INSERT INTO cloud (user, data, ts) VALUES (?, ?, ?) ON CONFLICT(user) DO UPDATE SET data = excluded.data, ts = excluded.ts")
+          .bind(owner, serialized, Date.now())
+          .run();
+        return json({ ok: true });
+      }
+
+      if (request.method === "POST" && path === "/poll/vote") {
+        const d = await request.json().catch(() => ({}));
+        const u = await requireUser(env, d.auth);
+        if (!u) return json({ ok: false, error: "Faca login novamente." }, 401);
+        const cfg = await getConfig(env);
+        if (!cfg.poll) return json({ ok: false, error: "Nenhuma enquete ativa." }, 404);
+        const choice = Number(d.choice);
+        if (choice !== 1 && choice !== 2) return json({ ok: false, error: "Opcao invalida." }, 400);
+        const dbc = await db(env);
+        const res = await dbc.prepare("INSERT OR IGNORE INTO votes (poll_id, user, choice) VALUES (?, ?, ?)").bind(String(cfg.poll.id), u.user.toLowerCase(), choice).run();
+        const poll = await pollWithCounts(env, cfg.poll);
+        if (!res.meta || res.meta.changes === 0) return json({ ok: false, error: "Voce ja votou nesta enquete!", poll });
+        ctx.waitUntil(bumpStat(env, u.user, "votes", 1));
+        return json({ ok: true, poll });
+      }
+
+      if (request.method === "POST" && path === "/stats/event") {
+        const d = await request.json().catch(() => ({}));
+        const u = await requireUser(env, d.auth);
+        if (!u) return json({ ok: false }, 401);
+        if (d.kind === "song" && !limited("song:" + u.user, 3)) await bumpStat(env, u.user, "songs", 1);
+        return json({ ok: true });
+      }
+
+      // ---------- Painel Admin Web (Authorization: Bearer ADMIN_PASSWORD)
+      if (request.method === "POST" && path.startsWith("/admin/")) {
+        if (limited("adminfail:" + ip, 5) && !safeEqual((request.headers.get("Authorization") || "").replace(/^Bearer\s+/i, ""), env.ADMIN_PASSWORD)) {
+          return json({ ok: false, error: "Muitas tentativas. Aguarde 1 minuto." }, 429);
+        }
+        const pass = (request.headers.get("Authorization") || "").replace(/^Bearer\s+/i, "");
+        if (!env.ADMIN_PASSWORD || !safeEqual(pass, env.ADMIN_PASSWORD)) return json({ ok: false, error: "Senha incorreta." }, 401);
+        buckets.delete("adminfail:" + ip);
+
+        if (path === "/admin/overview") {
+          const cfg = await getConfig(env);
+          return json({
+            ok: true,
+            config: { ...cfg, poll: await pollWithCounts(env, cfg.poll) },
+            online: await onlineList(env, 50),
+            chat: await chatList(env, 50),
+          });
+        }
+        if (path === "/admin/action") {
+          const d = await request.json().catch(() => ({}));
+          const msg = await applyAction(env, String(d.action || ""), d.opts || {});
+          if (msg === null) return json({ ok: false, error: "Acao desconhecida." }, 400);
+          ctx.waitUntil(sendLog(env, "🛠️ Acao pelo Painel Admin", false, [{ name: "Acao", value: String(d.action) }, { name: "Resultado", value: msg, inline: false }]));
+          return json({ ok: true, message: msg });
+        }
+        return json({ ok: false, error: "Rota admin invalida." }, 404);
+      }
+
+      // ---------- Discord slash commands
+      if (request.method === "POST" && path === "/discord") {
+        const bodyText = await request.text();
+        if (!(await verifyDiscord(request, bodyText, env.DISCORD_PUBLIC_KEY))) return new Response("invalid signature", { status: 401 });
+        const it = JSON.parse(bodyText);
+        if (it.type === 1) return json({ type: 1 });
+        if (it.type === 2) {
+          const caller = it.member?.user?.id || it.user?.id || "";
+          if (!env.OWNER_DISCORD_ID || caller !== env.OWNER_DISCORD_ID) return discordReply("Apenas o Dono pode usar os comandos do TempoHub.", true);
+          const opts = {};
+          for (const o of it.data?.options || []) opts[o.name] = o.value;
+          const msg = await applyAction(env, it.data?.name, opts);
+          return discordReply(msg ?? "Comando desconhecido.", msg === null);
+        }
+        return json({ type: 1 });
+      }
+
+      // ---------- legado (v3.4 e anteriores usavam token publico)
+      if (request.method === "POST" && path === "/") {
+        return json({ ok: false, error: "Versao antiga do TempoHub. Execute o Loader novamente." }, 410);
+      }
+
+      if (request.method === "GET" && path === "/") return new Response("TempoHub v3.5 relay online", { status: 200, headers: CORS });
+      return json({ ok: false, error: "Rota nao encontrada." }, 404);
+    } catch (err) {
+      return json({ ok: false, error: "Erro interno: " + String(err?.message || err).slice(0, 120) }, 500);
+    }
   },
 };

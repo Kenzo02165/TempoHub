@@ -72,6 +72,63 @@ Themes.Presets = {
         Danger = Color3.fromRGB(235, 85, 98),
         Snow = false,
         DefaultWallpaper = "TempoHub Banner"
+    },
+    ["Halloween"] = {
+        Name = "Halloween",
+        Bg = Color3.fromRGB(14, 10, 16),
+        Sidebar = Color3.fromRGB(11, 8, 13),
+        Card = Color3.fromRGB(22, 16, 26),
+        CardHover = Color3.fromRGB(32, 22, 38),
+        Input = Color3.fromRGB(17, 12, 20),
+        Border = Color3.fromRGB(112, 58, 28),
+        Text = Color3.fromRGB(248, 242, 238),
+        SubText = Color3.fromRGB(178, 158, 172),
+        Accent = Color3.fromRGB(255, 132, 42),
+        Accent2 = Color3.fromRGB(168, 92, 246),
+        Success = Color3.fromRGB(78, 205, 138),
+        Warn = Color3.fromRGB(255, 182, 66),
+        Danger = Color3.fromRGB(245, 82, 82),
+        Snow = false,
+        DefaultEffect = "Brasas",
+        DefaultWallpaper = "Tanjiro Flame"
+    },
+    ["Ano Novo"] = {
+        Name = "Ano Novo",
+        Bg = Color3.fromRGB(10, 12, 18),
+        Sidebar = Color3.fromRGB(8, 10, 15),
+        Card = Color3.fromRGB(18, 20, 28),
+        CardHover = Color3.fromRGB(26, 28, 40),
+        Input = Color3.fromRGB(13, 15, 22),
+        Border = Color3.fromRGB(118, 96, 44),
+        Text = Color3.fromRGB(250, 248, 240),
+        SubText = Color3.fromRGB(178, 174, 158),
+        Accent = Color3.fromRGB(250, 208, 72),
+        Accent2 = Color3.fromRGB(92, 188, 255),
+        Success = Color3.fromRGB(78, 205, 138),
+        Warn = Color3.fromRGB(250, 208, 72),
+        Danger = Color3.fromRGB(245, 88, 88),
+        Snow = false,
+        DefaultEffect = "Fogos",
+        DefaultWallpaper = "TempoHub Banner"
+    },
+    ["Carnaval"] = {
+        Name = "Carnaval",
+        Bg = Color3.fromRGB(12, 10, 18),
+        Sidebar = Color3.fromRGB(9, 8, 14),
+        Card = Color3.fromRGB(20, 17, 30),
+        CardHover = Color3.fromRGB(30, 24, 42),
+        Input = Color3.fromRGB(15, 13, 22),
+        Border = Color3.fromRGB(92, 58, 126),
+        Text = Color3.fromRGB(248, 246, 252),
+        SubText = Color3.fromRGB(172, 166, 192),
+        Accent = Color3.fromRGB(245, 88, 178),
+        Accent2 = Color3.fromRGB(64, 218, 168),
+        Success = Color3.fromRGB(74, 212, 142),
+        Warn = Color3.fromRGB(250, 206, 72),
+        Danger = Color3.fromRGB(245, 88, 98),
+        Snow = false,
+        DefaultEffect = "Fogos",
+        DefaultWallpaper = "TempoHub Banner"
     }
 }
 
@@ -87,8 +144,15 @@ Themes.Wallpapers = {
 
 function Themes.getDefault()
     local m = tonumber(os.date("%m")) or 1
-    if m == 12 then
+    local d = tonumber(os.date("%d")) or 1
+    if (m == 12 and d >= 30) or (m == 1 and d <= 3) then
+        return Themes.Presets["Ano Novo"]
+    elseif m == 12 then
         return Themes.Presets["Natal (Christmas)"]
+    elseif m == 10 then
+        return Themes.Presets["Halloween"]
+    elseif m == 2 then
+        return Themes.Presets["Carnaval"]
     end
     return Themes.Presets["Velych Dark"]
 end

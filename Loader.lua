@@ -1,5 +1,5 @@
 --[[
-    TempoHub v3.2 // Velych Glass Launcher & Multi-Game Suite
+    TempoHub v3.5 // Velych Glass Launcher & Multi-Game Suite
     Repositorio: https://github.com/Kenzo02165/TempoHub
 ]]
 
@@ -10,7 +10,7 @@ do
     end
 end
 
-local HUB_VERSION = "3.4"
+local HUB_VERSION = "3.5"
 local BASE_URL = "https://raw.githubusercontent.com/Kenzo02165/TempoHub/main/"
 local WORKER_CONFIG_URL = "https://tempohub-log.pvkis-pdc.workers.dev/config"
 
@@ -31,11 +31,12 @@ end
 
 local Util = import("Core/Util.lua")
 local Themes = import("UI/Themes.lua")
-local Auth = import("Core/Auth.lua")(Util, BASE_URL)
+local Auth = import("Core/Auth.lua")(Util, BASE_URL, HUB_VERSION)
 local ProfileMgr = import("Core/ProfileMgr.lua")(Util)
 local GameDetector = import("Core/GameDetector.lua")(Util)
 local Detected = GameDetector.detect()
 local PianoMod = import("Core/PianoEngine.lua")(Util)
+local PianoRecMod = import("Core/PianoRecorder.lua")(Util)
 local SongLibrary = import("Songs/Library.lua")
 local PlaylistMgr = import("Core/PlaylistMgr.lua")(Util, SongLibrary)
 local MusicMod = import("Core/MusicPlayer.lua")(Util)
@@ -45,8 +46,8 @@ local ToastMod = import("UI/Toast.lua")(Util)
 local MiniPlayerMod = import("UI/MiniPlayer.lua")(Util)
 local MacroMod = import("Core/MacroMgr.lua")(Util)
 local CloudMod = import("Core/CloudMod.lua")(Util)
+local StatsMod = import("Core/StatsMgr.lua")(Util)
 
--- Carrega configuracao ao vivo: 1) Cloudflare Worker (/config) -> 2) GitHub config.json
 local function fetchRemoteConfig()
     local sources = {
         WORKER_CONFIG_URL .. "?t=" .. tostring(os.time()),
@@ -61,7 +62,7 @@ local function fetchRemoteConfig()
             end
         end
     end
-    return { maintenance = false, extraWallpapers = {}, extraMusic = {}, banned = {} }
+    return { maintenance = false, extraWallpapers = {}, extraMusic = {} }
 end
 
 local RemoteConfig = fetchRemoteConfig()
@@ -87,6 +88,7 @@ local HubUI = import("UI/HubUI.lua")({
     GameDetector = GameDetector,
     Detected = Detected,
     PianoMod = PianoMod,
+    PianoRecMod = PianoRecMod,
     SongLibrary = SongLibrary,
     PlaylistMgr = PlaylistMgr,
     MusicMod = MusicMod,
@@ -96,6 +98,7 @@ local HubUI = import("UI/HubUI.lua")({
     MiniPlayerMod = MiniPlayerMod,
     MacroMod = MacroMod,
     CloudMod = CloudMod,
+    StatsMod = StatsMod,
     RemoteConfig = RemoteConfig,
     FetchConfig = fetchRemoteConfig,
     ImportFn = import

@@ -8,6 +8,7 @@ return function(ctx)
     local GameDetector = ctx.GameDetector
     local Detected = ctx.Detected
     local PianoMod = ctx.PianoMod
+    local PianoRecMod = ctx.PianoRecMod
     local SongLibrary = ctx.SongLibrary
     local PlaylistMgr = ctx.PlaylistMgr
     local MusicMod = ctx.MusicMod
@@ -17,6 +18,7 @@ return function(ctx)
     local MiniPlayerMod = ctx.MiniPlayerMod
     local MacroMod = ctx.MacroMod
     local CloudMod = ctx.CloudMod
+    local StatsMod = ctx.StatsMod
     local RemoteConfig = ctx.RemoteConfig or {}
     local FetchConfig = ctx.FetchConfig
     local ImportFn = ctx.ImportFn
@@ -141,6 +143,24 @@ return function(ctx)
                             BackgroundTransparency = 1
                         }, Enum.EasingStyle.Sine)
                         task.delay(dur + 0.1, function() if f and f.Parent then f:Destroy() end end)
+                    elseif mode == "Fogos" then
+                        local sy = math.random(12, 75) / 100
+                        local palette = {
+                            Color3.fromRGB(255, 210, 72), Color3.fromRGB(245, 88, 178),
+                            Color3.fromRGB(78, 218, 158), Color3.fromRGB(92, 182, 255)
+                        }
+                        f.Size = UDim2.new(0, math.random(3, 5), 0, math.random(3, 5))
+                        f.Position = UDim2.new(sx, 0, sy, 0)
+                        f.BackgroundColor3 = palette[math.random(1, #palette)]
+                        f.BackgroundTransparency = 0.08
+                        local ang = math.rad(math.random(0, 359))
+                        local dist = math.random(28, 72)
+                        local dur = math.random(8, 15) / 10
+                        Util.tween(f, dur, {
+                            Position = UDim2.new(sx, math.floor(math.cos(ang) * dist), sy, math.floor(math.sin(ang) * dist)),
+                            BackgroundTransparency = 1
+                        }, Enum.EasingStyle.Quad)
+                        task.delay(dur + 0.1, function() if f and f.Parent then f:Destroy() end end)
                     elseif mode == "Estrelas" then
                         local sy = math.random(6, 94) / 100
                         f.Size = UDim2.new(0, math.random(2, 3), 0, math.random(2, 3))
@@ -195,9 +215,11 @@ return function(ctx)
         local glassDim = 0.50
         local snowEnabled = (THEME.Snow == true)
 
-        -- Toasts
+        local stats = StatsMod and StatsMod.new() or nil
+        -- Toasts + Central de Notificacoes
         local toastMgr = ToastMod and ToastMod.create(screenGui, THEME) or nil
         local function notify(title, msg, kind)
+            if stats then stats:pushNotification(title, msg, kind) end
             if toastMgr then
                 toastMgr.show(title, msg, kind, 3.6)
             end
@@ -830,7 +852,54 @@ return function(ctx)
                     Util.tween(win, 0.2, { Size = UDim2.new(0, 620, 0, 380), BackgroundTransparency = 1 })
                     task.delay(0.2, function()
                         if win and win.Parent then win:Destroy() end
-                        launchMainMenu(account, selectedScriptTab, openPianoOnInject)
+                        -- Tela de Boas-Vindas (Splash animado)
+                        local splash = Instance.new("Frame")
+                        splash.Size = UDim2.new(0, 340, 0, 112)
+                        splash.Position = UDim2.new(0.5, -170, 0.5, -56)
+                        splash.BackgroundColor3 = THEME.Bg
+                        splash.BackgroundTransparency = 0.08
+                        splash.ZIndex = 95
+                        splash.Parent = screenGui
+                        Util.corner(splash, 12)
+                        Util.stroke(splash, THEME.Accent, 1.6)
+
+                        local sTitle = Instance.new("TextLabel")
+                        sTitle.Size = UDim2.new(1, -24, 0, 26)
+                        sTitle.Position = UDim2.new(0, 12, 0, 18)
+                        sTitle.BackgroundTransparency = 1
+                        sTitle.Text = "Bem-vindo, " .. tostring(account.username) .. "!"
+                        sTitle.Font = Enum.Font.GothamBold
+                        sTitle.TextSize = 16
+                        sTitle.TextColor3 = THEME.Text
+                        sTitle.ZIndex = 96
+                        sTitle.Parent = splash
+
+                        local lvl = stats and select(1, stats:getLevel()) or 1
+                        local sSub = Instance.new("TextLabel")
+                        sSub.Size = UDim2.new(1, -24, 0, 20)
+                        sSub.Position = UDim2.new(0, 12, 0, 48)
+                        sSub.BackgroundTransparency = 1
+                        sSub.Text = "Nivel " .. tostring(lvl) .. "  •  " .. Detected.gameName
+                        sSub.Font = Enum.Font.GothamMedium
+                        sSub.TextSize = 12
+                        sSub.TextColor3 = THEME.Accent
+                        sSub.ZIndex = 96
+                        sSub.Parent = splash
+
+                        local sBar = Instance.new("Frame")
+                        sBar.Size = UDim2.new(0, 0, 0, 3)
+                        sBar.Position = UDim2.new(0, 18, 1, -18)
+                        sBar.BackgroundColor3 = THEME.Accent
+                        sBar.BorderSizePixel = 0
+                        sBar.ZIndex = 96
+                        sBar.Parent = splash
+                        Util.corner(sBar, 2)
+                        Util.tween(sBar, 0.85, { Size = UDim2.new(1, -36, 0, 3) })
+
+                        task.delay(0.95, function()
+                            if splash and splash.Parent then splash:Destroy() end
+                            launchMainMenu(account, selectedScriptTab, openPianoOnInject)
+                        end)
                     end)
                 end)
             end)
@@ -841,10 +910,16 @@ return function(ctx)
         -- =================================================================
         launchMainMenu = function(account, initialTab, forcePiano)
             local engine = PianoMod.PianoEngine.new()
+            local pianoRec = PianoRecMod and PianoRecMod.new() or nil
             local playlists = PlaylistMgr.new()
             local universal = UniversalMod.new()
             local macro = MacroMod and MacroMod.new() or nil
             universal:setNotify(notify)
+            if stats then
+                stats:recordLogin(function(ach)
+                    notify("Conquista Desbloqueada!", ach.name .. " • " .. ach.desc, "ok")
+                end)
+            end
 
             local profiles = ProfileMgrMod.new()
             local gameProf = profiles:getGameProfile(game.PlaceId)
@@ -2004,6 +2079,9 @@ return function(ctx)
                         local okS, dec, err = CloudMod.sendChat(account, Detected, txt)
                         if okS and dec and type(dec.messages) == "table" then
                             renderChatMsgs(dec.messages)
+                            if stats then
+                                stats:recordChat(function(ach) notify("Conquista!", ach.name, "ok") end)
+                            end
                         else
                             notify("Chat", tostring(err or "Falha ao enviar."), "err")
                         end
@@ -2019,7 +2097,7 @@ return function(ctx)
                         doSendChat()
                     elseif CloudMod then
                         task.spawn(function()
-                            renderChatMsgs(CloudMod.fetchChat())
+                            renderChatMsgs(CloudMod.fetchChat(account))
                             if FetchConfig then
                                 local lc = FetchConfig()
                                 if lc then renderPoll(lc.poll) end
@@ -2030,12 +2108,12 @@ return function(ctx)
 
                 if CloudMod then
                     task.spawn(function()
-                        renderChatMsgs(CloudMod.fetchChat())
+                        renderChatMsgs(CloudMod.fetchChat(account))
                         while hubAlive do
                             task.wait(8)
                             if not hubAlive then break end
                             if pageChat.Visible then
-                                renderChatMsgs(CloudMod.fetchChat())
+                                renderChatMsgs(CloudMod.fetchChat(account))
                             end
                         end
                     end)
@@ -2460,7 +2538,7 @@ return function(ctx)
                 UIBuilder.addActionCard(pageSoon, "Macro Recorder Studio", "Grave e reproduza sequencias personalizadas de teclas", "EM BREVE", function() notify("Em Breve", "Em desenvolvimento!", "ok") end)
             end
 
-            -- ABA PERFIL
+            -- ABA PERFIL (XP, NIVEL, CONQUISTAS, CARTAO E CENTRAL DE NOTIFICACOES)
             do
                 local lp = Util.Services.Players.LocalPlayer
                 local isStr = (profiles.data.streamerMode == true)
@@ -2475,6 +2553,26 @@ return function(ctx)
                 UIBuilder.addActionCard(pageProfile, "Key Vinculada: " .. masked, "HWID: " .. dispHwid, "GUARD", function()
                     if not isStr and setclipboard then pcall(setclipboard, Util.getHwid()) notify("HWID", "Copiado!", "ok") end
                 end)
+
+                if stats then
+                    local lvl, curXp, needXp = stats:getLevel()
+                    UIBuilder.addActionCard(pageProfile, "Nivel " .. tostring(lvl) .. "  (" .. tostring(curXp) .. "/" .. tostring(needXp) .. " XP)", "Musicas tocadas: " .. tostring(stats.data.songsPlayed or 0) .. " • Mensagens: " .. tostring(stats.data.chatMsgs or 0), "Copiar Card", function()
+                        local cardTxt = stats:buildShareCard(account, Detected)
+                        if setclipboard then pcall(setclipboard, cardTxt) end
+                        notify("Perfil", "Cartao de perfil copiado!", "ok")
+                    end)
+                    for _, ach in ipairs(stats:getAchievementsList()) do
+                        UIBuilder.addActionCard(pageProfile, (ach.done and "★ " or "○ ") .. ach.name, ach.desc, ach.done and "CONCLUIDA" or "BLOQUEADA", function() end)
+                    end
+                    UIBuilder.addActionCard(pageProfile, "Central de Notificacoes (" .. tostring(#stats.notifications) .. ")", "Mostra os ultimos avisos, anuncios e radio recebidos", "Ver >", function()
+                        local top = stats.notifications[1]
+                        if top then
+                            notify("Ultimo Aviso (" .. top.time .. ")", top.title .. ": " .. top.msg, "ok")
+                        else
+                            notify("Central", "Nenhuma notificacao registrada ainda.", "ok")
+                        end
+                    end)
+                end
             end
 
             -- ABA WALLPAPERS, TEMAS, PRIVACIDADE & ATALHOS (KEYBINDS)
@@ -2501,8 +2599,8 @@ return function(ctx)
                     profiles:save()
                     Util.playSfx("toggle", v)
                 end)
-                UIBuilder.addActionCard(pageSettings, "Efeito de Fundo: " .. bgEffect, "Alterna entre Neve, Brasas (Fogo), Estrelas ou Nenhum", "Trocar >", function()
-                    local order = { "Neve", "Brasas", "Estrelas", "Nenhum" }
+                UIBuilder.addActionCard(pageSettings, "Efeito de Fundo: " .. bgEffect, "Alterna entre Neve, Brasas, Estrelas, Fogos ou Nenhum", "Trocar >", function()
+                    local order = { "Neve", "Brasas", "Estrelas", "Fogos", "Nenhum" }
                     local nextIdx = 1
                     for i, m in ipairs(order) do
                         if m == bgEffect then nextIdx = (i % #order) + 1 break end
@@ -2663,11 +2761,18 @@ return function(ctx)
                     end)
                 end
 
-                for _, tName in ipairs({ "Natal (Christmas)", "Velych Dark", "Crimson Flame", "Obsidian Gold" }) do
+                for _, tName in ipairs({ "Natal (Christmas)", "Velych Dark", "Crimson Flame", "Obsidian Gold", "Halloween", "Ano Novo", "Carnaval" }) do
                     local preset = Themes.Presets[tName]
                     UIBuilder.addActionCard(pageSettings, "Tema: " .. tName, "Altera bordas, acento e paleta do vidro", "Usar >", function()
                         for k, v in pairs(preset) do THEME[k] = v end
-                        snowEnabled = (preset.Snow == true)
+                        snowEnabled = (preset.Snow == true) or (preset.DefaultEffect ~= nil)
+                        if preset.DefaultEffect then
+                            bgEffect = preset.DefaultEffect
+                            profiles.data.bgEffect = bgEffect
+                            profiles:save()
+                        elseif preset.Snow then
+                            bgEffect = "Neve"
+                        end
                         if preset.DefaultWallpaper then
                             currentWallpaper = preset.DefaultWallpaper
                             auth.savedWallpaper = currentWallpaper
@@ -2749,6 +2854,8 @@ return function(ctx)
                     engine:play(song)
                     nowTitle.Text = song.title
                     nowSub.Text = song.artist .. " • " .. tostring(song.bpm) .. " BPM"
+                    if auth and auth.reportEvent then auth:reportEvent("song") end
+                    if stats then stats:recordSong(function(ach) notify("Conquista!", ach.name, "ok") end) end
                     notify("Piano", song.title, "ok")
                 end
 
@@ -2818,6 +2925,59 @@ return function(ctx)
                     cTitle.Text = ""
                     cSheet.Text = ""
                     playSong(s)
+                end)
+
+                -- Gravador de Piano (toca no teclado -> gera VP Sheet!)
+                if pianoRec then
+                    UIBuilder.addActionCard(pageCustom, "Modo Gravacao de Piano (Gravar / Parar)", "Toque no teclado para gravar e gerar uma VP Sheet pronta", "Gravar >", function()
+                        if pianoRec.recording then
+                            local sheet, count = pianoRec:stop()
+                            if sheet ~= "" then
+                                cSheet.Text = sheet
+                                if setclipboard then pcall(setclipboard, sheet) end
+                                notify("Gravador Piano", "Gravadas " .. tostring(count) .. " notas! Sheet colocada acima e copiada.", "ok")
+                            else
+                                notify("Gravador Piano", "Nenhuma tecla de piano gravada.", "warn")
+                            end
+                        else
+                            pianoRec:start()
+                            notify("Gravador Piano", "Gravando teclas! Toque no teclado e clique aqui novamente para finalizar.", "warn")
+                        end
+                    end)
+                end
+
+                -- Importar Partitura por Link (Pastebin Raw / GitHub Raw)
+                local urlBox = Instance.new("TextBox")
+                urlBox.Size = UDim2.new(1, 0, 0, 32)
+                urlBox.BackgroundColor3 = THEME.Input
+                urlBox.PlaceholderText = "Link direto de partitura (Pastebin raw / GitHub raw)..."
+                urlBox.Text = ""
+                urlBox.Font = Enum.Font.Gotham
+                urlBox.TextSize = 11
+                urlBox.TextColor3 = THEME.Text
+                urlBox.PlaceholderColor3 = THEME.SubText
+                urlBox.ZIndex = 7
+                urlBox.Parent = pageCustom
+                Util.corner(urlBox, 6)
+                Util.stroke(urlBox, THEME.Border, 1)
+                Util.pad(urlBox, 0, 10, 0, 10)
+
+                UIBuilder.addActionCard(pageCustom, "Importar Partitura por Link", "Baixa a VP Sheet do link acima e toca na hora", "Importar >", function()
+                    local u = urlBox.Text:gsub("^%s+", ""):gsub("%s+$", "")
+                    if u == "" or not (u:sub(1, 8) == "https://" or u:sub(1, 7) == "http://") then
+                        notify("Importar", "Informe um link https:// valido.", "warn")
+                        return
+                    end
+                    task.spawn(function()
+                        local ok, raw = pcall(function() return game:HttpGet(u) end)
+                        if ok and type(raw) == "string" and #raw > 3 then
+                            local s = playlists:addCustomSong(cTitle.Text ~= "" and cTitle.Text or "Importada", "Link", 110, raw, "vp")
+                            urlBox.Text = ""
+                            playSong(s)
+                        else
+                            notify("Importar", "Falha ao baixar partitura do link.", "err")
+                        end
+                    end)
                 end)
 
                 local function fmtT(sec)
@@ -2925,6 +3085,7 @@ return function(ctx)
                 if miniPlayer then miniPlayer.destroy() end
                 if toastMgr then toastMgr.destroy() end
                 if macro then macro:destroy() end
+                if pianoRec then pianoRec:destroy() end
                 universal:stopSpectate()
                 engine:stop()
                 music:destroy()

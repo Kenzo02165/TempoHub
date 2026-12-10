@@ -100,6 +100,41 @@ return function(Util)
             placeId = 6872265039,
             category = "Arena",
             features = "Modo Baixa Latencia (FPS Boost), Fullbright e Anti-AFK"
+        },
+        {
+            id = "GROW_A_GARDEN",
+            name = "Grow a Garden",
+            placeId = 126884695634066,
+            category = "Simulador",
+            features = "Anti-AFK Colheita, Velocidade, Fullbright e FPS Boost"
+        },
+        {
+            id = "NIGHTS_FOREST",
+            name = "99 Nights in the Forest",
+            placeId = 79546208627805,
+            category = "Terror",
+            features = "Visao Noturna (Fullbright), Anti-AFK e FPS Boost Floresta"
+        },
+        {
+            id = "DEAD_RAILS",
+            name = "Dead Rails",
+            placeId = 116495829188952,
+            category = "Sobrevivencia",
+            features = "Fullbright Deserto/Noite, Anti-AFK Trem e FPS Boost"
+        },
+        {
+            id = "ANIME_VANGUARDS",
+            name = "Anime Vanguards",
+            placeId = 16146832113,
+            category = "Tower Defense",
+            features = "Anti-AFK Waves, FPS Boost de Skills e Fullbright"
+        },
+        {
+            id = "RIVALS",
+            name = "Rivals",
+            placeId = 17625359962,
+            category = "Arena",
+            features = "FPS Boost Competitivo, Fullbright Arena e Server Hop"
         }
     }
 
@@ -207,6 +242,46 @@ return function(Util)
             badge = "BedWars • Arena",
             placeIds = { [6872265039] = true, [8560631822] = true },
             gameIds = { [2619619496] = true }
+        },
+        {
+            id = "GROW_A_GARDEN",
+            modulePath = "Games/GrowAGarden.lua",
+            tabName = "Grow a Garden",
+            badge = "Grow a Garden • Jardim",
+            placeIds = { [126884695634066] = true },
+            gameIds = { [7436755782] = true }
+        },
+        {
+            id = "NIGHTS_FOREST",
+            modulePath = "Games/NightsForest.lua",
+            tabName = "99 Nights",
+            badge = "99 Nights • Floresta",
+            placeIds = { [79546208627805] = true },
+            gameIds = { [7326934954] = true }
+        },
+        {
+            id = "DEAD_RAILS",
+            modulePath = "Games/DeadRails.lua",
+            tabName = "Dead Rails",
+            badge = "Dead Rails • Trilhos",
+            placeIds = { [116495829188952] = true },
+            gameIds = { [7018190066] = true }
+        },
+        {
+            id = "ANIME_VANGUARDS",
+            modulePath = "Games/AnimeVanguards.lua",
+            tabName = "Anime Vanguards",
+            badge = "Anime Vanguards • TD",
+            placeIds = { [16146832113] = true },
+            gameIds = { [5578556129] = true }
+        },
+        {
+            id = "RIVALS",
+            modulePath = "Games/Rivals.lua",
+            tabName = "Rivals",
+            badge = "Rivals • Arena",
+            placeIds = { [17625359962] = true },
+            gameIds = { [6035872082] = true }
         },
         {
             id = "PIANO_GAME",

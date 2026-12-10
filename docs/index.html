@@ -314,10 +314,11 @@
 
       <div class="nav-links">
         <a href="#simulador">Simulador</a>
+        <a href="#partituras">Partituras</a>
         <a href="#jogos">Jogos</a>
-        <a href="#planos">Planos</a>
-        <a href="#changelog">Novidades</a>
-        <a href="#faq">FAQ</a>
+        <a href="#ranking">Ranking</a>
+        <a href="instalar.html">Instalar</a>
+        <a href="admin.html">Admin</a>
       </div>
 
       <div class="nav-right">
@@ -363,7 +364,7 @@
       </div>
       <div class="stat-card">
         <div class="stat-label">Jogos Suportados</div>
-        <div class="stat-val">14+ Módulos</div>
+        <div class="stat-val">19+ Módulos</div>
       </div>
     </div>
 
@@ -513,6 +514,19 @@
     </section>
 
     <!-- GAMES CATALOG -->
+    <section id="partituras">
+      <div class="sec-head">
+        <div>
+          <h2>Biblioteca de Partituras Online</h2>
+          <p>Pesquise músicas da biblioteca do Auto-Piano e clique em <b>Ouvir Prévia</b> para testar direto no navegador.</p>
+        </div>
+      </div>
+      <div class="catalog-controls">
+        <input type="text" class="search-in" id="sheetSearch" placeholder="Buscar partitura (ex: Jingle Bells, Gravity Falls, River Flows, Minecraft)..." />
+      </div>
+      <div class="games-grid" id="sheetsGrid"></div>
+    </section>
+
     <section id="jogos">
       <div class="sec-head">
         <div>
@@ -572,6 +586,36 @@
     </section>
 
     <!-- CHANGELOG -->
+    <section id="ranking">
+      <div class="sec-head">
+        <div>
+          <h2>Ranking da Comunidade &amp; Status 24h</h2>
+          <p>Dados em tempo real do servidor TempoHub (D1 + Cloudflare Worker).</p>
+        </div>
+      </div>
+      <div class="plans-grid" style="margin-bottom:16px;">
+        <div class="plan-card">
+          <h3>🏆 Mais Tempo Online</h3>
+          <div id="rankMins" style="display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--muted);">Carregando...</div>
+        </div>
+        <div class="plan-card">
+          <h3>🎹 Mais Músicas Tocadas</h3>
+          <div id="rankSongs" style="display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--muted);">Carregando...</div>
+        </div>
+        <div class="plan-card">
+          <h3>💬 Mais Ativos no Chat</h3>
+          <div id="rankMsgs" style="display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--muted);">Carregando...</div>
+        </div>
+      </div>
+      <div class="changelog-box">
+        <div class="sec-head" style="margin-bottom:10px;">
+          <h3 style="font-size:15px;">📈 Histórico de Usuários Online (24h)</h3>
+          <span class="pill" id="histPeak">Pico: --</span>
+        </div>
+        <canvas id="histChart" height="90" style="width:100%;display:block;"></canvas>
+      </div>
+    </section>
+
     <section id="changelog">
       <div class="changelog-box">
         <div class="sec-head" style="margin-bottom:6px;">
@@ -871,7 +915,12 @@
       { name: 'Adopt Me!', cat: 'Roleplay', id: 920587237, desc: 'Teleportes (Centro, Hospital, Escola, Berçário) e Anti-AFK.' },
       { name: 'Prison Life', cat: 'Ação', id: 155615604, desc: 'Teleportes (Armaria, Pátio, Cidade, Telhado), ESP e Noclip.' },
       { name: 'Natural Disaster Survival', cat: 'Sobrevivência', id: 189707, desc: 'Anti-Queda, Alerta de Desastre Atual e Teleporte Torre.' },
-      { name: 'Tower of Hell', cat: 'Parkour', id: 1962086868, desc: 'Pulo Infinito, Teleporte Topo da Torre e Fullbright.' }
+      { name: 'Tower of Hell', cat: 'Parkour', id: 1962086868, desc: 'Pulo Infinito, Teleporte Topo da Torre e Fullbright.' },
+      { name: 'Grow a Garden', cat: 'Simulador', id: 126884695634066, desc: 'Anti-AFK Colheita, Velocidade, Fullbright e FPS Boost.' },
+      { name: '99 Nights in the Forest', cat: 'Terror', id: 79546208627805, desc: 'Visão Noturna (Fullbright), Anti-AFK e FPS Boost Floresta.' },
+      { name: 'Dead Rails', cat: 'Sobrevivência', id: 116495829188952, desc: 'Fullbright Deserto/Noite, Anti-AFK Trem e FPS Boost.' },
+      { name: 'Anime Vanguards', cat: 'Tower Defense', id: 16146832113, desc: 'Anti-AFK Waves, FPS Boost de Skills e Fullbright.' },
+      { name: 'Rivals', cat: 'Arena', id: 17625359962, desc: 'FPS Boost Competitivo, Fullbright Arena e Server Hop.' }
     ];
     let curCat = 'Todos';
     const cats = ['Todos', ...new Set(GAMES.map(g => g.cat))];
@@ -915,6 +964,72 @@
     document.querySelectorAll('.faq-q').forEach(btn => {
       btn.addEventListener('click', () => btn.parentElement.classList.toggle('open'));
     });
+
+    // Biblioteca de Partituras Online com Previa Web Audio
+    const SHEETS = [
+      { t: 'Jingle Bells (Jazz Piano)', cls: 'Natal', bpm: 132, seq: [['E5',200],['E5',200],['E5',380],['E5',200],['E5',200],['E5',380],['E5',200],['G5',200],['C5',280],['D5',140],['E5',460]] },
+      { t: 'Carol of the Bells', cls: 'Natal', bpm: 150, seq: [['A4',180],['G#4',120],['A4',140],['F#4',220],['A4',180],['G#4',120],['A4',140],['F#4',220]] },
+      { t: 'Gravity Falls - Main Theme', cls: 'Desenhos', bpm: 160, seq: [['D4',180],['E4',180],['F4',220],['A4',220],['G4',180],['A4',180],['C5',360]] },
+      { t: 'Steven Universe - Love Like You', cls: 'Desenhos', bpm: 92, seq: [['G4',320],['F4',220],['E4',280],['C4',320],['D4',240],['E4',360]] },
+      { t: 'River Flows in You', cls: 'Melancólicas', bpm: 74, seq: [['A5',200],['G#5',200],['A5',200],['G#5',200],['A5',200],['E5',220],['A5',220],['D5',360]] },
+      { t: 'Married Life (Up)', cls: 'Melancólicas', bpm: 138, seq: [['F4',220],['A4',220],['C5',220],['E5',240],['D5',220],['C5',220],['A4',360]] },
+      { t: 'Minecraft - Sweden', cls: 'Melancólicas', bpm: 68, seq: [['C4',380],['G4',380],['A4',380],['E4',420],['F4',380],['C5',460]] },
+      { t: 'Giorno Theme (JoJo)', cls: 'Anime & Jogos', bpm: 135, seq: [['B4',160],['D5',160],['B4',160],['A4',160],['B4',220],['F#5',260],['E5',220],['D5',260]] }
+    ];
+    const sheetsGrid = document.getElementById('sheetsGrid');
+    const sheetSearch = document.getElementById('sheetSearch');
+    function renderSheets() {
+      const q = sheetSearch.value.trim().toLowerCase();
+      sheetsGrid.innerHTML = '';
+      SHEETS.filter(s => !q || s.t.toLowerCase().includes(q) || s.cls.toLowerCase().includes(q)).forEach(s => {
+        const c = document.createElement('div');
+        c.className = 'game-card';
+        c.innerHTML = `<div><span class="game-tag">${s.cls} • ${s.bpm} BPM</span><h3>${s.t}</h3></div>`;
+        const b = document.createElement('button');
+        b.className = 'btn btn-sm btn-ghost';
+        b.textContent = '▶ Ouvir Prévia';
+        b.addEventListener('click', () => playDemo(s.seq, s.t));
+        c.appendChild(b);
+        sheetsGrid.appendChild(c);
+      });
+    }
+    sheetSearch.addEventListener('input', renderSheets);
+    renderSheets();
+
+    // Live Ranking + Status 24h Chart
+    const API_BASE = 'https://tempohub-log.pvkis-pdc.workers.dev';
+    fetch(API_BASE + '/ranking').then(r => r.json()).then(d => {
+      const fill = (id, arr, suf) => {
+        const el = document.getElementById(id);
+        el.innerHTML = (arr && arr.length)
+          ? arr.slice(0, 5).map((r, i) => `<div><b>#${i + 1} ${r.user}</b> — ${Math.round(r.v)} ${suf}</div>`).join('')
+          : '<div>Nenhum registro ainda.</div>';
+      };
+      fill('rankMins', d.minutes, 'min');
+      fill('rankSongs', d.songs, 'músicas');
+      fill('rankMsgs', d.msgs, 'msgs');
+    }).catch(() => {});
+
+    fetch(API_BASE + '/status/history').then(r => r.json()).then(d => {
+      const pts = (d.points || []).map(p => Number(p.online || 0));
+      const c = document.getElementById('histChart');
+      const g = c.getContext('2d');
+      c.width = c.clientWidth || 600;
+      const peak = pts.length ? Math.max(...pts) : 0;
+      document.getElementById('histPeak').textContent = 'Pico 24h: ' + peak;
+      if (pts.length < 2) return;
+      const maxV = Math.max(1, peak);
+      g.clearRect(0, 0, c.width, c.height);
+      g.strokeStyle = getComputedStyle(document.documentElement).getPropertyValue('--accent').trim() || '#eb4c56';
+      g.lineWidth = 2.5;
+      g.beginPath();
+      pts.forEach((v, i) => {
+        const x = (i / (pts.length - 1)) * c.width;
+        const y = c.height - 8 - ((v / maxV) * (c.height - 18));
+        if (i === 0) g.moveTo(x, y); else g.lineTo(x, y);
+      });
+      g.stroke();
+    }).catch(() => {});
 
     // Live Fetch from Cloudflare Worker
     fetch(WORKER).then(r => r.json()).then(cfg => {

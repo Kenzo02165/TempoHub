@@ -1,4 +1,6 @@
-# Rode este script no PowerShell para registrar os 11 Slash Commands no seu Bot do Discord
+# NAO cole este arquivo no PowerShell. Rode apenas a linha:
+# powershell -ExecutionPolicy Bypass -File "CAMINHO\register_commands.ps1" -AppId "1580147083489316896" -BotToken "SEU_TOKEN" -GuildId "ID_DO_SERVIDOR"
+# Registra os 17 Slash Commands do TempoHub v3.5
 param(
     [Parameter(Mandatory=$true)][string]$AppId,
     [Parameter(Mandatory=$true)][string]$BotToken,
@@ -98,6 +100,21 @@ $commands = @(
             @{ name = "pergunta"; description = "Pergunta da enquete (ou 'off' para fechar)"; type = 3; required = $true },
             @{ name = "op1"; description = "Opcao 1 (ex: Sim)"; type = 3; required = $false },
             @{ name = "op2"; description = "Opcao 2 (ex: Nao)"; type = 3; required = $false }
+        )
+    },
+    @{
+        name = "mutar"
+        description = "Silencia um usuario no Chat Privado do TempoHub"
+        options = @(
+            @{ name = "alvo"; description = "Usuario KeyAuth ou HWID"; type = 3; required = $true },
+            @{ name = "motivo"; description = "Motivo"; type = 3; required = $false }
+        )
+    },
+    @{
+        name = "desmutar"
+        description = "Libera um usuario silenciado no chat"
+        options = @(
+            @{ name = "alvo"; description = "Usuario KeyAuth ou HWID"; type = 3; required = $true }
         )
     },
     @{
