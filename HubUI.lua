@@ -1,0 +1,2087 @@
+-- TempoHub v4.0 // Velych Ultra-Animated Glass Redesign (Sidebar Enxuta + Sub-Abas + Grid 2 Colunas + Logo + Radar de Itens)
+return function(ctx)
+    local HubVersion = ctx.Version or "4.0"
+    local Util = ctx.Util
+    local BaseUrl = ctx.BaseUrl
+    local Themes = ctx.Themes
+    local Auth = ctx.Auth
+    local ProfileMgrMod = ctx.ProfileMgr
+    local GameDetector = ctx.GameDetector
+    local Detected = ctx.Detected
+    local PianoMod = ctx.PianoMod
+    local PianoRecMod = ctx.PianoRecMod
+    local SongLibrary = ctx.SongLibrary
+    local PlaylistMgr = ctx.PlaylistMgr
+    local MusicMod = ctx.MusicMod
+    local UniversalMod = ctx.UniversalMod
+    local WatermarkMod = ctx.WatermarkMod
+    local ToastMod = ctx.ToastMod
+    local MiniPlayerMod = ctx.MiniPlayerMod
+    local MacroMod = ctx.MacroMod
+    local CloudMod = ctx.CloudMod
+    local StatsMod = ctx.StatsMod
+    local VisualsMod = ctx.VisualsMod
+    local ComponentsMod = ctx.ComponentsMod
+    local RemoteConfig = ctx.RemoteConfig or {}
+    local FetchConfig = ctx.FetchConfig
+    local ImportFn = ctx.ImportFn
+
+    local HubUI = {}
+
+    local function createScreen()
+        local sg = Instance.new("ScreenGui")
+        sg.Name = "TempoHub_Velych_V4"
+        sg.ResetOnSpawn = false
+        sg.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+        sg.Parent = Util.getGuiParent()
+        return sg
+    end
+
+    local function makeDraggable(handle, target)
+        local dragging, dragStart, startPos
+        handle.InputBegan:Connect(function(inp)
+            if inp.UserInputType == Enum.UserInputType.MouseButton1 or inp.UserInputType == Enum.UserInputType.Touch then
+                dragging = true
+                dragStart = inp.Position
+                startPos = target.Position
+            end
+        end)
+        Util.Services.UserInputService.InputChanged:Connect(function(inp)
+            if dragging and (inp.UserInputType == Enum.UserInputType.MouseMovement or inp.UserInputType == Enum.UserInputType.Touch) then
+                local d = inp.Position - dragStart
+                target.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + d.X, startPos.Y.Scale, startPos.Y.Offset + d.Y)
+            end
+        end)
+        Util.Services.UserInputService.InputEnded:Connect(function(inp)
+            if inp.UserInputType == Enum.UserInputType.MouseButton1 or inp.UserInputType == Enum.UserInputType.Touch then
+                dragging = false
+            end
+        end)
+    end
+
+    local function resolveWallpaperUri(wpName)
+        local fallback = (game.PlaceId and game.PlaceId > 0) and ("rbxthumb://type=GameIcon&id=" .. tostring(game.PlaceId) .. "&w=512&h=512") or ""
+        for _, wp in ipairs(Themes.Wallpapers) do
+            if wp.name == wpName then
+                if wp.path == "NONE" then return "" end
+                if wp.path == nil then return fallback end
+                return Util.loadRemoteAsset(wp.path, BaseUrl, fallback)
+            end
+        end
+        return fallback
+    end
+
+    local function buildGlassBackdrop(parent, THEME, getWpName, getGlassDim)
+        local layer = Instance.new("Frame")
+        layer.Size = UDim2.new(1, 0, 1, 0)
+        layer.BackgroundColor3 = THEME.Bg
+        layer.ClipsDescendants = true
+        layer.ZIndex = 1
+        layer.Parent = parent
+
+        local img = Instance.new("ImageLabel")
+        img.Size = UDim2.new(1, 0, 1, 0)
+        img.BackgroundTransparency = 1
+        img.ScaleType = Enum.ScaleType.Crop
+        img.ImageTransparency = 0
+        img.ZIndex = 1
+        img.Parent = layer
+
+        local dim = Instance.new("Frame")
+        dim.Size = UDim2.new(1, 0, 1, 0)
+        dim.BackgroundColor3 = THEME.Bg
+        dim.BackgroundTransparency = getGlassDim()
+        dim.BorderSizePixel = 0
+        dim.ZIndex = 2
+        dim.Parent = layer
+
+        local function refresh()
+            layer.BackgroundColor3 = THEME.Bg
+            dim.BackgroundColor3 = THEME.Bg
+            dim.BackgroundTransparency = getGlassDim()
+            local wp = getWpName()
+            task.spawn(function()
+                local uri = resolveWallpaperUri(wp)
+                if img and img.Parent then
+                    img.Image = uri
+                    img.Visible = (uri ~= "")
+                end
+            end)
+        end
+        refresh()
+        return layer, refresh
+    end
+
+    local function attachEffect(parent, isOnFn, isAliveFn, getModeFn)
+        local layer = Instance.new("Frame")
+        layer.Size = UDim2.new(1, 0, 1, 0)
+        layer.BackgroundTransparency = 1
+        layer.ClipsDescendants = true
+        layer.ZIndex = 25
+        layer.Parent = parent
+
+        task.spawn(function()
+            while isAliveFn() do
+                local mode = getModeFn and getModeFn() or (isOnFn() and "Neve" or "Nenhum")
+                layer.Visible = (mode ~= "Nenhum") and isOnFn()
+                if layer.Visible and parent.Visible then
+                    local f = Instance.new("Frame")
+                    local sz = math.random(2, 5)
+                    local sx = math.random(4, 96) / 100
+                    f.Size = UDim2.new(0, sz, 0, sz)
+                    f.BorderSizePixel = 0
+                    f.ZIndex = 25
+                    f.Parent = layer
+                    Util.corner(f, sz)
+
+                    if mode == "Brasas" then
+                        f.Position = UDim2.new(sx, 0, 1, 8)
+                        f.BackgroundColor3 = (math.random(1, 2) == 1) and Color3.fromRGB(255, 118, 52) or Color3.fromRGB(255, 195, 74)
+                        f.BackgroundTransparency = math.random(10, 35) / 100
+                        local dur = math.random(24, 46) / 10
+                        Util.tween(f, dur, { Position = UDim2.new(sx, math.random(-55, 55), 0, -12), BackgroundTransparency = 1 }, Enum.EasingStyle.Sine)
+                        task.delay(dur + 0.1, function() if f and f.Parent then f:Destroy() end end)
+                    elseif mode == "Fogos" then
+                        local sy = math.random(12, 75) / 100
+                        local pal = { Color3.fromRGB(255, 210, 72), Color3.fromRGB(245, 88, 178), Color3.fromRGB(78, 218, 158), Color3.fromRGB(92, 182, 255) }
+                        f.Position = UDim2.new(sx, 0, sy, 0)
+                        f.BackgroundColor3 = pal[math.random(1, #pal)]
+                        f.BackgroundTransparency = 0.08
+                        local ang = math.rad(math.random(0, 359))
+                        local dist = math.random(28, 72)
+                        local dur = math.random(8, 15) / 10
+                        Util.tween(f, dur, { Position = UDim2.new(sx, math.floor(math.cos(ang) * dist), sy, math.floor(math.sin(ang) * dist)), BackgroundTransparency = 1 }, Enum.EasingStyle.Quad)
+                        task.delay(dur + 0.1, function() if f and f.Parent then f:Destroy() end end)
+                    elseif mode == "Estrelas" then
+                        f.Size = UDim2.new(0, math.random(2, 3), 0, math.random(2, 3))
+                        f.Position = UDim2.new(sx, 0, math.random(6, 94) / 100, 0)
+                        f.BackgroundColor3 = (math.random(1, 3) == 1) and Color3.fromRGB(130, 195, 255) or Color3.fromRGB(245, 248, 255)
+                        f.BackgroundTransparency = 0.9
+                        local dur = math.random(14, 28) / 10
+                        Util.tween(f, dur * 0.5, { BackgroundTransparency = 0.15 }, Enum.EasingStyle.Sine)
+                        task.delay(dur * 0.5, function() if f and f.Parent then Util.tween(f, dur * 0.5, { BackgroundTransparency = 1 }, Enum.EasingStyle.Sine) end end)
+                        task.delay(dur + 0.1, function() if f and f.Parent then f:Destroy() end end)
+                    else
+                        f.Position = UDim2.new(sx, 0, 0, -8)
+                        f.BackgroundColor3 = Color3.fromRGB(245, 250, 255)
+                        f.BackgroundTransparency = math.random(20, 50) / 100
+                        local dur = math.random(30, 55) / 10
+                        Util.tween(f, dur, { Position = UDim2.new(sx, math.random(-40, 40), 1, 12), BackgroundTransparency = 1 }, Enum.EasingStyle.Linear)
+                        task.delay(dur + 0.1, function() if f and f.Parent then f:Destroy() end end)
+                    end
+                end
+                task.wait(0.16)
+            end
+        end)
+        return layer
+    end
+
+    function HubUI.start()
+        local screenGui = createScreen()
+        local auth = Auth.new()
+        local music = MusicMod.new()
+        if type(RemoteConfig.extraMusic) == "table" then
+            for _, m in ipairs(RemoteConfig.extraMusic) do
+                if type(m) == "table" and m.title and m.source then
+                    table.insert(music.tracks, 1, { title = tostring(m.title), source = tostring(m.source), kind = tostring(m.kind or "Remoto"), category = "Online / Custom" })
+                end
+            end
+        end
+
+        local themeName = (auth.savedTheme and Themes.Presets[auth.savedTheme]) and auth.savedTheme or Themes.getDefault().Name
+        local THEME = {}
+        for k, v in pairs(Themes.Presets[themeName]) do THEME[k] = v end
+        local currentWallpaper = auth.savedWallpaper or THEME.DefaultWallpaper or "Christmas Snow"
+        local glassDim = 0.48
+        local snowEnabled = (THEME.Snow == true) or (THEME.DefaultEffect ~= nil)
+
+        local stats = StatsMod and StatsMod.new() or nil
+        local toastMgr = ToastMod and ToastMod.create(screenGui, THEME) or nil
+        local function notify(title, msg, kind)
+            if stats then stats:pushNotification(title, msg, kind) end
+            if toastMgr then toastMgr.show(title, msg, kind, 3.6) end
+        end
+
+        local function makeLogoBadge(parent, sz, pos)
+            local box = Instance.new("Frame")
+            box.Size = UDim2.new(0, sz, 0, sz)
+            box.Position = pos
+            box.BackgroundColor3 = THEME.Card
+            box.ClipsDescendants = true
+            box.ZIndex = 9
+            box.Parent = parent
+            Util.corner(box, math.floor(sz * 0.26))
+            local st = Util.stroke(box, THEME.Accent, 1.4)
+
+            local ft = Instance.new("TextLabel")
+            ft.Size = UDim2.new(1, 0, 1, 0)
+            ft.BackgroundTransparency = 1
+            ft.Text = "TH"
+            ft.Font = Enum.Font.GothamBlack
+            ft.TextSize = math.max(9, math.floor(sz * 0.42))
+            ft.TextColor3 = THEME.Accent
+            ft.ZIndex = 9
+            ft.Parent = box
+
+            local img = Instance.new("ImageLabel")
+            img.Size = UDim2.new(1, 0, 1, 0)
+            img.BackgroundTransparency = 1
+            img.ScaleType = Enum.ScaleType.Crop
+            img.ZIndex = 10
+            img.Parent = box
+            Util.corner(img, math.floor(sz * 0.26))
+            task.spawn(function()
+                local uri = Util.loadRemoteAsset("Assets/logo_tempohub.jpg", BaseUrl, "")
+                if uri ~= "" and img and img.Parent then img.Image = uri ft.Visible = false end
+            end)
+            return box, st
+        end
+
+        local showLauncherStage
+        local launchMainMenu
+
+        -- =================================================================
+        -- ETAPA 1: LOGIN / REGISTRO GLASS + LOGO + ANIMACAO
+        -- =================================================================
+        local function showAuthStage()
+            local alive = true
+            local win = Instance.new("Frame")
+            win.Size = UDim2.new(0, 360, 0, 350)
+            win.Position = UDim2.new(0.5, -205, 0.5, -200)
+            win.BackgroundColor3 = THEME.Bg
+            win.ClipsDescendants = true
+            win.Active = true
+            win.Parent = screenGui
+            Util.corner(win, 12)
+            Util.stroke(win, THEME.Accent, 1.6, 0.25)
+            makeDraggable(win, win)
+            Util.tween(win, 0.3, { Size = UDim2.new(0, 410, 0, 404) }, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+
+            buildGlassBackdrop(win, THEME, function() return currentWallpaper end, function() return 0.36 end)
+            attachEffect(win, function() return snowEnabled end, function() return alive and win.Parent ~= nil end, function() return THEME.DefaultEffect or "Neve" end)
+
+            local panel = Instance.new("Frame")
+            panel.Size = UDim2.new(1, -28, 1, -28)
+            panel.Position = UDim2.new(0, 14, 0, 14)
+            panel.BackgroundColor3 = THEME.Sidebar
+            panel.BackgroundTransparency = 0.22
+            panel.ZIndex = 5
+            panel.Parent = win
+            Util.corner(panel, 10)
+            Util.stroke(panel, THEME.Border, 1.2, 0.2)
+
+            makeLogoBadge(panel, 30, UDim2.new(0, 16, 0, 14))
+
+            local hTitle = Instance.new("TextLabel")
+            hTitle.Size = UDim2.new(1, -92, 0, 18)
+            hTitle.Position = UDim2.new(0, 54, 0, 14)
+            hTitle.BackgroundTransparency = 1
+            hTitle.Text = "VELYCH // TEMPOHUB v" .. HubVersion
+            hTitle.Font = Enum.Font.GothamBold
+            hTitle.TextSize = 14
+            hTitle.TextColor3 = THEME.Text
+            hTitle.TextXAlignment = Enum.TextXAlignment.Left
+            hTitle.ZIndex = 7
+            hTitle.Parent = panel
+
+            local hSub = Instance.new("TextLabel")
+            hSub.Size = UDim2.new(1, -92, 0, 14)
+            hSub.Position = UDim2.new(0, 54, 0, 32)
+            hSub.BackgroundTransparency = 1
+            hSub.Text = Detected.gameName .. " • Login Seguro"
+            hSub.Font = Enum.Font.Gotham
+            hSub.TextSize = 10
+            hSub.TextColor3 = THEME.SubText
+            hSub.TextXAlignment = Enum.TextXAlignment.Left
+            hSub.TextTruncate = Enum.TextTruncate.AtEnd
+            hSub.ZIndex = 7
+            hSub.Parent = panel
+
+            local closeB = Instance.new("TextButton")
+            closeB.Size = UDim2.new(0, 26, 0, 26)
+            closeB.Position = UDim2.new(1, -34, 0, 10)
+            closeB.BackgroundTransparency = 1
+            closeB.Text = "×"
+            closeB.Font = Enum.Font.Gotham
+            closeB.TextSize = 18
+            closeB.TextColor3 = THEME.SubText
+            closeB.ZIndex = 8
+            closeB.Parent = panel
+            closeB.MouseButton1Click:Connect(function() alive = false screenGui:Destroy() end)
+
+            local seg = Instance.new("Frame")
+            seg.Size = UDim2.new(1, -32, 0, 32)
+            seg.Position = UDim2.new(0, 16, 0, 62)
+            seg.BackgroundColor3 = THEME.Input
+            seg.BackgroundTransparency = 0.16
+            seg.ZIndex = 7
+            seg.Parent = panel
+            Util.corner(seg, 7)
+            Util.stroke(seg, THEME.Border, 1, 0.3)
+
+            local segPill = Instance.new("Frame")
+            segPill.Size = UDim2.new(0.5, -4, 1, -6)
+            segPill.Position = UDim2.new(0, 3, 0, 3)
+            segPill.BackgroundColor3 = THEME.Accent
+            segPill.BackgroundTransparency = 0.2
+            segPill.ZIndex = 7
+            segPill.Parent = seg
+            Util.corner(segPill, 5)
+
+            local function mkTab(txt, xS)
+                local b = Instance.new("TextButton")
+                b.Size = UDim2.new(0.5, 0, 1, 0)
+                b.Position = UDim2.new(xS, 0, 0, 0)
+                b.BackgroundTransparency = 1
+                b.Text = txt
+                b.Font = Enum.Font.GothamBold
+                b.TextSize = 11
+                b.TextColor3 = THEME.Text
+                b.ZIndex = 8
+                b.Parent = seg
+                return b
+            end
+            local tabLogin = mkTab("Entrar", 0)
+            local tabReg = mkTab("Registrar (1° Acesso)", 0.5)
+
+            local function mkBox(ph, y)
+                local b = Instance.new("TextBox")
+                b.Size = UDim2.new(1, -32, 0, 36)
+                b.Position = UDim2.new(0, 16, 0, y)
+                b.BackgroundColor3 = THEME.Input
+                b.BackgroundTransparency = 0.14
+                b.PlaceholderText = ph
+                b.Text = ""
+                b.Font = Enum.Font.Gotham
+                b.TextSize = 12
+                b.TextColor3 = THEME.Text
+                b.PlaceholderColor3 = THEME.SubText
+                b.ClearTextOnFocus = false
+                b.ZIndex = 7
+                b.Parent = panel
+                Util.corner(b, 7)
+                local st = Util.stroke(b, THEME.Border, 1, 0.25)
+                Util.pad(b, 0, 12, 0, 12)
+                b.Focused:Connect(function() Util.tween(st, 0.14, { Color = THEME.Accent, Transparency = 0 }) end)
+                b.FocusLost:Connect(function() Util.tween(st, 0.14, { Color = THEME.Border, Transparency = 0.25 }) end)
+                return b
+            end
+            local userIn = mkBox("Usuario", 108)
+            if auth.lastUser ~= "" then userIn.Text = auth.lastUser end
+            local passIn = mkBox("Senha", 152)
+            local keyIn = mkBox("Key de Ativacao (KeyAuth)", 196)
+
+            local statusLbl = Instance.new("TextLabel")
+            statusLbl.Size = UDim2.new(1, -32, 0, 20)
+            statusLbl.Position = UDim2.new(0, 16, 0, 240)
+            statusLbl.BackgroundTransparency = 1
+            statusLbl.Text = ""
+            statusLbl.Font = Enum.Font.GothamMedium
+            statusLbl.TextSize = 11
+            statusLbl.TextColor3 = THEME.Danger
+            statusLbl.TextXAlignment = Enum.TextXAlignment.Left
+            statusLbl.TextTruncate = Enum.TextTruncate.AtEnd
+            statusLbl.ZIndex = 7
+            statusLbl.Parent = panel
+
+            local submitB = Instance.new("TextButton")
+            submitB.Size = UDim2.new(1, -32, 0, 40)
+            submitB.Position = UDim2.new(0, 16, 1, -54)
+            submitB.BackgroundColor3 = THEME.Accent
+            submitB.Text = "Entrar no Launcher"
+            submitB.Font = Enum.Font.GothamBold
+            submitB.TextSize = 12
+            submitB.TextColor3 = Color3.fromRGB(12, 14, 20)
+            submitB.ZIndex = 7
+            submitB.Parent = panel
+            Util.corner(submitB, 8)
+
+            local mode = auth:hasRegisteredAccount() and "login" or "register"
+            local function setMode(m)
+                mode = m
+                statusLbl.Text = ""
+                if mode == "login" then
+                    Util.tween(segPill, 0.24, { Position = UDim2.new(0, 3, 0, 3) }, Enum.EasingStyle.Back)
+                    keyIn.Visible = false
+                    submitB.Text = "Avancar para o Launcher"
+                    Util.tween(statusLbl, 0.2, { Position = UDim2.new(0, 16, 0, 198) })
+                else
+                    Util.tween(segPill, 0.24, { Position = UDim2.new(0.5, 1, 0, 3) }, Enum.EasingStyle.Back)
+                    keyIn.Visible = true
+                    submitB.Text = "Registrar e Abrir Launcher"
+                    Util.tween(statusLbl, 0.2, { Position = UDim2.new(0, 16, 0, 240) })
+                end
+            end
+            tabLogin.MouseButton1Click:Connect(function() setMode("login") end)
+            tabReg.MouseButton1Click:Connect(function() setMode("register") end)
+            setMode(mode)
+
+            local busy = false
+            submitB.MouseButton1Click:Connect(function()
+                if busy then return end
+                busy = true
+                statusLbl.TextColor3 = THEME.Accent
+                statusLbl.Text = "Validando licenca..."
+                submitB.Text = "Autenticando..."
+                task.spawn(function()
+                    local ok, res
+                    if mode == "login" then
+                        ok, res = auth:login(userIn.Text, passIn.Text, Detected)
+                    else
+                        ok, res = auth:register(userIn.Text, passIn.Text, keyIn.Text, Detected)
+                    end
+                    if ok then
+                        alive = false
+                        passIn.Text = ""
+                        keyIn.Text = ""
+                        statusLbl.TextColor3 = THEME.Success
+                        statusLbl.Text = "Acesso liberado!"
+                        Util.tween(win, 0.22, { Size = UDim2.new(0, 350, 0, 330), BackgroundTransparency = 1 })
+                        task.delay(0.22, function()
+                            if win and win.Parent then win:Destroy() end
+                            showLauncherStage(res)
+                        end)
+                    else
+                        busy = false
+                        submitB.Text = (mode == "login") and "Avancar para o Launcher" or "Registrar e Abrir Launcher"
+                        statusLbl.TextColor3 = THEME.Danger
+                        statusLbl.Text = tostring(res)
+                        local orig = win.Position
+                        Util.tween(win, 0.05, { Position = orig + UDim2.new(0, -7, 0, 0) })
+                        task.delay(0.05, function() Util.tween(win, 0.05, { Position = orig + UDim2.new(0, 7, 0, 0) }) end)
+                        task.delay(0.10, function() Util.tween(win, 0.06, { Position = orig }) end)
+                    end
+                end)
+            end)
+        end
+
+        -- =================================================================
+        -- ETAPA 2: LAUNCHER / PRE-INJECAO 95% -> BOTAO INJETAR (100%)
+        -- =================================================================
+        showLauncherStage = function(account)
+            account = account or { username = "Usuario", tier = "Standard", isOwner = false, isPremium = false }
+            local alive = true
+            local selectedScriptTab = Detected.isPiano and "Piano" or Detected.tabName
+            local openPianoOnInject = Detected.isPiano
+
+            local win = Instance.new("Frame")
+            win.Size = UDim2.new(0, 600, 0, 380)
+            win.Position = UDim2.new(0.5, -330, 0.5, -210)
+            win.BackgroundColor3 = THEME.Bg
+            win.ClipsDescendants = true
+            win.Active = true
+            win.Parent = screenGui
+            Util.corner(win, 12)
+            Util.stroke(win, THEME.Accent, 1.6, 0.25)
+            makeDraggable(win, win)
+            Util.tween(win, 0.28, { Size = UDim2.new(0, 660, 0, 420) }, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+
+            local _, refreshWp = buildGlassBackdrop(win, THEME, function() return currentWallpaper end, function() return 0.42 end)
+            attachEffect(win, function() return snowEnabled end, function() return alive and win.Parent ~= nil end, function() return THEME.DefaultEffect or "Neve" end)
+
+            local hdr = Instance.new("Frame")
+            hdr.Size = UDim2.new(1, 0, 0, 46)
+            hdr.BackgroundColor3 = THEME.Sidebar
+            hdr.BackgroundTransparency = 0.22
+            hdr.BorderSizePixel = 0
+            hdr.ZIndex = 6
+            hdr.Parent = win
+            makeLogoBadge(hdr, 26, UDim2.new(0, 12, 0.5, -13))
+
+            local hl = Instance.new("TextLabel")
+            hl.Size = UDim2.new(1, -180, 1, 0)
+            hl.Position = UDim2.new(0, 46, 0, 0)
+            hl.BackgroundTransparency = 1
+            hl.Text = "VELYCH LAUNCHER v" .. HubVersion .. "  •  " .. account.username .. " [" .. account.tier .. "]"
+            hl.Font = Enum.Font.GothamBold
+            hl.TextSize = 12
+            hl.TextColor3 = THEME.Text
+            hl.TextXAlignment = Enum.TextXAlignment.Left
+            hl.ZIndex = 7
+            hl.Parent = hdr
+
+            local bodyScroll = Instance.new("ScrollingFrame")
+            bodyScroll.Size = UDim2.new(1, -24, 1, -118)
+            bodyScroll.Position = UDim2.new(0, 12, 0, 54)
+            bodyScroll.BackgroundTransparency = 1
+            bodyScroll.BorderSizePixel = 0
+            bodyScroll.ScrollBarThickness = 2
+            bodyScroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
+            bodyScroll.CanvasSize = UDim2.new(0, 0, 0, 0)
+            bodyScroll.ZIndex = 6
+            bodyScroll.Parent = win
+            local bLay = Instance.new("UIListLayout")
+            bLay.Padding = UDim.new(0, 7)
+            bLay.Parent = bodyScroll
+
+            local function addLCard(title, sub, bdg, active, cb)
+                local c = Instance.new("TextButton")
+                c.Size = UDim2.new(1, 0, 0, 50)
+                c.BackgroundColor3 = THEME.Card
+                c.BackgroundTransparency = active and 0.18 or 0.38
+                c.Text = ""
+                c.AutoButtonColor = false
+                c.ZIndex = 7
+                c.Parent = bodyScroll
+                Util.corner(c, 8)
+                local st = Util.stroke(c, active and THEME.Accent or THEME.Border, active and 1.5 or 1)
+                local tl = Instance.new("TextLabel")
+                tl.Size = UDim2.new(1, -110, 0, 18)
+                tl.Position = UDim2.new(0, 14, 0, 8)
+                tl.BackgroundTransparency = 1
+                tl.Text = title
+                tl.Font = Enum.Font.GothamBold
+                tl.TextSize = 12
+                tl.TextColor3 = THEME.Text
+                tl.TextXAlignment = Enum.TextXAlignment.Left
+                tl.ZIndex = 8
+                tl.Parent = c
+                local sl = Instance.new("TextLabel")
+                sl.Size = UDim2.new(1, -110, 0, 15)
+                sl.Position = UDim2.new(0, 14, 0, 27)
+                sl.BackgroundTransparency = 1
+                sl.Text = sub
+                sl.Font = Enum.Font.Gotham
+                sl.TextSize = 10
+                sl.TextColor3 = THEME.SubText
+                sl.TextXAlignment = Enum.TextXAlignment.Left
+                sl.TextTruncate = Enum.TextTruncate.AtEnd
+                sl.ZIndex = 8
+                sl.Parent = c
+                local bl = Instance.new("TextLabel")
+                bl.Size = UDim2.new(0, 88, 0, 24)
+                bl.Position = UDim2.new(1, -98, 0.5, -12)
+                bl.BackgroundColor3 = active and THEME.Accent or THEME.Input
+                bl.Text = bdg
+                bl.Font = Enum.Font.GothamBold
+                bl.TextSize = 10
+                bl.TextColor3 = active and Color3.fromRGB(12, 14, 20) or THEME.SubText
+                bl.ZIndex = 8
+                bl.Parent = c
+                Util.corner(bl, 6)
+                c.MouseEnter:Connect(function() Util.tween(st, 0.14, { Color = THEME.Accent }) end)
+                c.MouseLeave:Connect(function() if not active then Util.tween(st, 0.14, { Color = THEME.Border }) end end)
+                c.MouseButton1Click:Connect(function() if cb then cb() end end)
+            end
+
+            addLCard("Script Detectado: " .. Detected.tabName, "Otimizado para " .. Detected.gameName, "PRONTO", true, function()
+                selectedScriptTab = Detected.tabName
+                openPianoOnInject = Detected.isPiano
+            end)
+            addLCard("Suite Visuais v4.0 (ESP + Chapeu Chines + Itens)", "Box 2D, Esqueleto R15/R6, Radar de Itens e Cosmeticos 3D", "NOVO", false, function()
+                selectedScriptTab = "Visuais"
+            end)
+            addLCard("Auto-Piano 61 Teclas & Player Online", "Natal, Desenhos, Melancolicas, Gravador de Piano e Audius MP3", "MUSICA", false, function()
+                selectedScriptTab = "Piano"
+                openPianoOnInject = true
+            end)
+            if type(RemoteConfig.changelog) == "table" and RemoteConfig.changelog[1] then
+                addLCard("Ultima Novidade", tostring(RemoteConfig.changelog[1]), "v" .. HubVersion, false)
+            end
+
+            local foot = Instance.new("Frame")
+            foot.Size = UDim2.new(1, -24, 0, 48)
+            foot.Position = UDim2.new(0, 12, 1, -56)
+            foot.BackgroundColor3 = THEME.Sidebar
+            foot.BackgroundTransparency = 0.2
+            foot.ZIndex = 6
+            foot.Parent = win
+            Util.corner(foot, 8)
+            Util.stroke(foot, THEME.Border, 1.2)
+
+            local pctLbl = Instance.new("TextLabel")
+            pctLbl.Size = UDim2.new(1, -180, 0, 18)
+            pctLbl.Position = UDim2.new(0, 12, 0, 6)
+            pctLbl.BackgroundTransparency = 1
+            pctLbl.Text = "Pre-carregando modulos... 0%"
+            pctLbl.Font = Enum.Font.GothamMedium
+            pctLbl.TextSize = 11
+            pctLbl.TextColor3 = THEME.Text
+            pctLbl.TextXAlignment = Enum.TextXAlignment.Left
+            pctLbl.ZIndex = 7
+            pctLbl.Parent = foot
+
+            local barBg = Instance.new("Frame")
+            barBg.Size = UDim2.new(1, -184, 0, 5)
+            barBg.Position = UDim2.new(0, 12, 0, 30)
+            barBg.BackgroundColor3 = THEME.Input
+            barBg.ZIndex = 7
+            barBg.Parent = foot
+            Util.corner(barBg, 3)
+
+            local barFill = Instance.new("Frame")
+            barFill.Size = UDim2.new(0, 0, 1, 0)
+            barFill.BackgroundColor3 = THEME.Accent
+            barFill.BorderSizePixel = 0
+            barFill.ZIndex = 8
+            barFill.Parent = barBg
+            Util.corner(barFill, 3)
+
+            local injectBtn = Instance.new("TextButton")
+            injectBtn.Size = UDim2.new(0, 152, 0, 34)
+            injectBtn.Position = UDim2.new(1, -162, 0.5, -17)
+            injectBtn.BackgroundColor3 = THEME.Input
+            injectBtn.Text = "Aguarde..."
+            injectBtn.Font = Enum.Font.GothamBold
+            injectBtn.TextSize = 12
+            injectBtn.TextColor3 = THEME.SubText
+            injectBtn.ZIndex = 8
+            injectBtn.Parent = foot
+            Util.corner(injectBtn, 7)
+
+            local ready = false
+            task.spawn(function()
+                for p = 15, 95, 20 do
+                    if not alive then return end
+                    pctLbl.Text = "Pre-carregando modulos... " .. tostring(p) .. "%"
+                    Util.tween(barFill, 0.16, { Size = UDim2.new(p / 100, 0, 1, 0) })
+                    task.wait(0.18)
+                end
+                ready = true
+                pctLbl.Text = "Pronto (95%) — Clique para concluir a injecao"
+                Util.tween(injectBtn, 0.2, { BackgroundColor3 = THEME.Accent, TextColor3 = Color3.fromRGB(12, 14, 20) })
+                injectBtn.Text = "INJETAR (100%)"
+            end)
+
+            local clicked = false
+            injectBtn.MouseButton1Click:Connect(function()
+                if not ready or clicked then return end
+                clicked = true
+                injectBtn.Text = "Injetando..."
+                Util.tween(barFill, 0.28, { Size = UDim2.new(1, 0, 1, 0), BackgroundColor3 = THEME.Success })
+                task.delay(0.32, function()
+                    alive = false
+                    Util.tween(win, 0.2, { Size = UDim2.new(0, 580, 0, 360), BackgroundTransparency = 1 })
+                    task.delay(0.2, function()
+                        if win and win.Parent then win:Destroy() end
+                        launchMainMenu(account, selectedScriptTab, openPianoOnInject)
+                    end)
+                end)
+            end)
+        end
+
+        -- =================================================================
+        -- ETAPA 3: MENU IN-GAME v4.0 ULTRA-ANIMADO + SIDEBAR ENXUTA + SUB-ABAS
+        -- =================================================================
+        launchMainMenu = function(account, initialTab, forcePiano)
+            local engine = PianoMod.PianoEngine.new()
+            local pianoRec = PianoRecMod and PianoRecMod.new() or nil
+            local visuals = VisualsMod and VisualsMod.new() or nil
+            local playlists = PlaylistMgr.new()
+            local universal = UniversalMod.new()
+            local macro = MacroMod and MacroMod.new() or nil
+            universal:setNotify(notify)
+
+            local profiles = ProfileMgrMod.new()
+            local gameProf = profiles:getGameProfile(game.PlaceId)
+            universal.walkSpeed = gameProf.walkSpeed or 16
+            universal.jumpPower = gameProf.jumpPower or 50
+            universal.flySpeed = gameProf.flySpeed or 60
+            universal.autoClickCps = gameProf.autoClickCps or 18
+            universal.autoReinject = (profiles.data.autoReinject ~= false)
+            local bgEffect = profiles.data.bgEffect or THEME.DefaultEffect or "Neve"
+
+            if stats then
+                stats:recordLogin(function(ach) notify("Conquista!", ach.name .. " • " .. ach.desc, "ok") end)
+            end
+
+            local gameCleanup = {}
+            local hubAlive = true
+            local pianoVisible = forcePiano or Detected.isPiano
+            local previewFreeMode = false
+
+            local watermark = WatermarkMod.create(screenGui, THEME, account, universal, function() return hubAlive end, function() return profiles.data.streamerMode == true end)
+            watermark.setVisible(profiles.data.watermark ~= false)
+            local miniPlayer = MiniPlayerMod and MiniPlayerMod.create(screenGui, THEME, music) or nil
+            if miniPlayer then miniPlayer.setVisible(profiles.data.miniPlayer ~= false) end
+
+            local function hasPremium()
+                if previewFreeMode then return false end
+                return (account.isOwner == true) or (account.isPremium == true)
+            end
+            local function playSfx(k) Util.playSfx(k, profiles.data.uiSfx ~= false) end
+
+            local NORMAL_SIZE = UDim2.new(0, 810, 0, 530)
+            local EXPANDED_SIZE = UDim2.new(0, 950, 0, 610)
+            local isExpanded, isMinimized = false, false
+
+            local main = Instance.new("Frame")
+            main.Size = UDim2.new(0, 720, 0, 460)
+            main.Position = UDim2.new(0.5, -405, 0.5, -265)
+            main.BackgroundColor3 = THEME.Bg
+            main.ClipsDescendants = true
+            main.Active = true
+            main.Parent = screenGui
+            Util.corner(main, 12)
+            local mainStroke = Util.stroke(main, THEME.Accent, 1.6, 0.25)
+            Util.tween(main, 0.3, { Size = NORMAL_SIZE }, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+
+            local _, refreshWallpaper = buildGlassBackdrop(main, THEME, function() return currentWallpaper end, function() return glassDim end)
+            attachEffect(main, function() return (bgEffect ~= "Nenhum") and not isMinimized end, function() return hubAlive end, function() return bgEffect end)
+
+            -- Topbar limpa
+            local topbar = Instance.new("Frame")
+            topbar.Size = UDim2.new(1, 0, 0, 44)
+            topbar.BackgroundColor3 = THEME.Sidebar
+            topbar.BackgroundTransparency = 0.22
+            topbar.BorderSizePixel = 0
+            topbar.ZIndex = 6
+            topbar.Parent = main
+            makeDraggable(topbar, main)
+
+            local topDiv = Instance.new("Frame")
+            topDiv.Size = UDim2.new(1, 0, 0, 1)
+            topDiv.Position = UDim2.new(0, 0, 1, -1)
+            topDiv.BackgroundColor3 = THEME.Border
+            topDiv.BackgroundTransparency = 0.35
+            topDiv.BorderSizePixel = 0
+            topDiv.ZIndex = 7
+            topDiv.Parent = topbar
+
+            local _, logoStroke = makeLogoBadge(topbar, 26, UDim2.new(0, 12, 0.5, -13))
+
+            local titleLbl = Instance.new("TextLabel")
+            titleLbl.Size = UDim2.new(1, -350, 1, 0)
+            titleLbl.Position = UDim2.new(0, 46, 0, 0)
+            titleLbl.BackgroundTransparency = 1
+            titleLbl.RichText = true
+            titleLbl.Text = string.format("VELYCH // TEMPOHUB v%s  <font color='#98A2B8'>•  %s</font>", HubVersion, Detected.gameName)
+            titleLbl.Font = Enum.Font.GothamBold
+            titleLbl.TextSize = 12
+            titleLbl.TextColor3 = THEME.Text
+            titleLbl.TextXAlignment = Enum.TextXAlignment.Left
+            titleLbl.TextTruncate = Enum.TextTruncate.AtEnd
+            titleLbl.ZIndex = 7
+            titleLbl.Parent = topbar
+
+            local quickSearch = Instance.new("TextBox")
+            quickSearch.Size = UDim2.new(0, 168, 0, 26)
+            quickSearch.Position = UDim2.new(1, -286, 0.5, -13)
+            quickSearch.BackgroundColor3 = THEME.Input
+            quickSearch.BackgroundTransparency = 0.22
+            quickSearch.PlaceholderText = "Buscar aba..."
+            quickSearch.Text = ""
+            quickSearch.Font = Enum.Font.Gotham
+            quickSearch.TextSize = 10
+            quickSearch.TextColor3 = THEME.Text
+            quickSearch.PlaceholderColor3 = THEME.SubText
+            quickSearch.ClearTextOnFocus = false
+            quickSearch.ZIndex = 8
+            quickSearch.Parent = topbar
+            Util.corner(quickSearch, 7)
+            Util.stroke(quickSearch, THEME.Border, 1, 0.3)
+            Util.pad(quickSearch, 0, 9, 0, 9)
+
+            local function mkWinB(txt, off, isClose)
+                local b = Instance.new("TextButton")
+                b.Size = UDim2.new(0, 30, 0, 26)
+                b.Position = UDim2.new(1, off, 0.5, -13)
+                b.BackgroundColor3 = isClose and THEME.Danger or THEME.Card
+                b.BackgroundTransparency = 1
+                b.Text = txt
+                b.Font = Enum.Font.Gotham
+                b.TextSize = 14
+                b.TextColor3 = THEME.SubText
+                b.ZIndex = 8
+                b.Parent = topbar
+                Util.corner(b, 6)
+                b.MouseEnter:Connect(function() Util.tween(b, 0.12, { BackgroundTransparency = isClose and 0.15 or 0.45, TextColor3 = THEME.Text }) end)
+                b.MouseLeave:Connect(function() Util.tween(b, 0.12, { BackgroundTransparency = 1, TextColor3 = THEME.SubText }) end)
+                return b
+            end
+            local btnMin = mkWinB("—", -104, false)
+            local btnMax = mkWinB("□", -70, false)
+            local btnClose = mkWinB("×", -36, true)
+
+            -- Body
+            local body = Instance.new("Frame")
+            body.Size = UDim2.new(1, 0, 1, -44)
+            body.Position = UDim2.new(0, 0, 0, 44)
+            body.BackgroundTransparency = 1
+            body.ZIndex = 5
+            body.Parent = main
+
+            -- Sidebar Enxuta & Categorizada
+            local sideWrap = Instance.new("Frame")
+            sideWrap.Size = UDim2.new(0, 182, 1, 0)
+            sideWrap.BackgroundColor3 = THEME.Sidebar
+            sideWrap.BackgroundTransparency = 0.36
+            sideWrap.BorderSizePixel = 0
+            sideWrap.ZIndex = 6
+            sideWrap.Parent = body
+
+            local sideDiv = Instance.new("Frame")
+            sideDiv.Size = UDim2.new(0, 1, 1, 0)
+            sideDiv.Position = UDim2.new(1, -1, 0, 0)
+            sideDiv.BackgroundColor3 = THEME.Border
+            sideDiv.BackgroundTransparency = 0.35
+            sideDiv.BorderSizePixel = 0
+            sideDiv.ZIndex = 7
+            sideDiv.Parent = sideWrap
+
+            local sideScroll = Instance.new("ScrollingFrame")
+            sideScroll.Size = UDim2.new(1, 0, 1, -60)
+            sideScroll.BackgroundTransparency = 1
+            sideScroll.BorderSizePixel = 0
+            sideScroll.ScrollBarThickness = 2
+            sideScroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
+            sideScroll.CanvasSize = UDim2.new(0, 0, 0, 0)
+            sideScroll.ZIndex = 7
+            sideScroll.Parent = sideWrap
+            Util.pad(sideScroll, 10, 10, 10, 10)
+
+            local sideList = Instance.new("Frame")
+            sideList.Size = UDim2.new(1, 0, 0, 0)
+            sideList.AutomaticSize = Enum.AutomaticSize.Y
+            sideList.BackgroundTransparency = 1
+            sideList.ZIndex = 7
+            sideList.Parent = sideScroll
+            local sLay = Instance.new("UIListLayout")
+            sLay.Padding = UDim.new(0, 4)
+            sLay.Parent = sideList
+
+            local activePill = Instance.new("Frame")
+            activePill.Size = UDim2.new(0, 3, 0, 18)
+            activePill.Position = UDim2.new(0, 3, 0, 12)
+            activePill.BackgroundColor3 = THEME.Accent
+            activePill.BorderSizePixel = 0
+            activePill.ZIndex = 10
+            activePill.Parent = sideScroll
+            Util.corner(activePill, 2)
+
+            -- Mini Perfil no rodape da Sidebar
+            do
+                local lp = Util.Services.Players.LocalPlayer
+                local mini = Instance.new("Frame")
+                mini.Size = UDim2.new(1, -16, 0, 46)
+                mini.Position = UDim2.new(0, 8, 1, -54)
+                mini.BackgroundColor3 = THEME.Card
+                mini.BackgroundTransparency = 0.25
+                mini.ZIndex = 7
+                mini.Parent = sideWrap
+                Util.corner(mini, 8)
+                Util.stroke(mini, THEME.Border, 1, 0.25)
+
+                local av = Instance.new("ImageLabel")
+                av.Size = UDim2.new(0, 30, 0, 30)
+                av.Position = UDim2.new(0, 8, 0.5, -15)
+                av.BackgroundColor3 = THEME.Input
+                av.ZIndex = 8
+                av.Parent = mini
+                Util.corner(av, 15)
+                Util.stroke(av, THEME.Accent, 1.2)
+                task.spawn(function()
+                    pcall(function() av.Image = Util.Services.Players:GetUserThumbnailAsync(lp.UserId, Enum.ThumbnailType.HeadShot, Enum.ThumbnailSize.Size100x100) end)
+                end)
+
+                local un = Instance.new("TextLabel")
+                un.Size = UDim2.new(1, -46, 0, 15)
+                un.Position = UDim2.new(0, 44, 0, 7)
+                un.BackgroundTransparency = 1
+                un.Text = (profiles.data.streamerMode == true) and "STREAMER" or account.username
+                un.Font = Enum.Font.GothamBold
+                un.TextSize = 11
+                un.TextColor3 = THEME.Text
+                un.TextXAlignment = Enum.TextXAlignment.Left
+                un.TextTruncate = Enum.TextTruncate.AtEnd
+                un.ZIndex = 8
+                un.Parent = mini
+
+                local tr = Instance.new("TextLabel")
+                tr.Size = UDim2.new(1, -46, 0, 13)
+                tr.Position = UDim2.new(0, 44, 0, 23)
+                tr.BackgroundTransparency = 1
+                tr.Text = account.tier
+                tr.Font = Enum.Font.GothamMedium
+                tr.TextSize = 10
+                tr.TextColor3 = THEME.Accent
+                tr.TextXAlignment = Enum.TextXAlignment.Left
+                tr.TextTruncate = Enum.TextTruncate.AtEnd
+                tr.ZIndex = 8
+                tr.Parent = mini
+            end
+
+            -- Area de Conteudo Principal
+            local contentArea = Instance.new("Frame")
+            contentArea.Size = UDim2.new(1, -182, 1, 0)
+            contentArea.Position = UDim2.new(0, 182, 0, 0)
+            contentArea.BackgroundTransparency = 1
+            contentArea.ClipsDescendants = true
+            contentArea.ZIndex = 6
+            contentArea.Parent = body
+
+            local themeHooks = {}
+            local function hookTheme(fn) table.insert(themeHooks, fn) end
+            hookTheme(function()
+                main.BackgroundColor3 = THEME.Bg
+                mainStroke.Color = THEME.Accent
+                logoStroke.Color = THEME.Accent
+                topbar.BackgroundColor3 = THEME.Sidebar
+                sideWrap.BackgroundColor3 = THEME.Sidebar
+                activePill.BackgroundColor3 = THEME.Accent
+                if watermark then watermark.refreshTheme(THEME) end
+                if miniPlayer then miniPlayer.refreshTheme(THEME) end
+                if toastMgr then toastMgr.refreshTheme(THEME) end
+                refreshWallpaper()
+            end)
+
+            local UI = ComponentsMod.create(THEME, hookTheme, hasPremium, notify, playSfx)
+
+            -- Gerenciador de Paginas com Slide-In Suave
+            local pages, navButtons = {}, {}
+            local currentTab = nil
+            local pianoNavBtn = nil
+
+            local function createPage(name, heading, subtitle)
+                local sc = Instance.new("ScrollingFrame")
+                sc.Size = UDim2.new(1, 0, 1, 0)
+                sc.BackgroundTransparency = 1
+                sc.BorderSizePixel = 0
+                sc.ScrollBarThickness = 3
+                sc.AutomaticCanvasSize = Enum.AutomaticSize.Y
+                sc.CanvasSize = UDim2.new(0, 0, 0, 0)
+                sc.Visible = false
+                sc.ZIndex = 7
+                sc.Parent = contentArea
+                Util.pad(sc, 14, 16, 16, 16)
+
+                local lay = Instance.new("UIListLayout")
+                lay.Padding = UDim.new(0, 8)
+                lay.Parent = sc
+
+                local hWrap = Instance.new("Frame")
+                hWrap.Size = UDim2.new(1, 0, 0, 38)
+                hWrap.BackgroundTransparency = 1
+                hWrap.ZIndex = 7
+                hWrap.Parent = sc
+
+                local hLbl = Instance.new("TextLabel")
+                hLbl.Size = UDim2.new(1, 0, 0, 20)
+                hLbl.BackgroundTransparency = 1
+                hLbl.Text = heading
+                hLbl.Font = Enum.Font.GothamBold
+                hLbl.TextSize = 15
+                hLbl.TextColor3 = THEME.Text
+                hLbl.TextXAlignment = Enum.TextXAlignment.Left
+                hLbl.ZIndex = 8
+                hLbl.Parent = hWrap
+
+                local sLbl = Instance.new("TextLabel")
+                sLbl.Size = UDim2.new(1, 0, 0, 14)
+                sLbl.Position = UDim2.new(0, 0, 0, 21)
+                sLbl.BackgroundTransparency = 1
+                sLbl.Text = subtitle or ""
+                sLbl.Font = Enum.Font.Gotham
+                sLbl.TextSize = 10
+                sLbl.TextColor3 = THEME.SubText
+                sLbl.TextXAlignment = Enum.TextXAlignment.Left
+                sLbl.ZIndex = 8
+                sLbl.Parent = hWrap
+
+                pages[name] = sc
+                return sc
+            end
+
+            local function switchTab(name)
+                if not pages[name] then return end
+                currentTab = name
+                for n, pg in pairs(pages) do
+                    local isAct = (n == name)
+                    pg.Visible = isAct
+                    if isAct then
+                        pg.Position = UDim2.new(0, 18, 0, 0)
+                        Util.tween(pg, 0.24, { Position = UDim2.new(0, 0, 0, 0) }, Enum.EasingStyle.Quint)
+                    end
+                end
+                for n, nav in pairs(navButtons) do
+                    local isAct = (n == name)
+                    Util.tween(nav.btn, 0.18, { BackgroundTransparency = isAct and 0.22 or 1 })
+                    Util.tween(nav.lbl, 0.18, { TextColor3 = isAct and THEME.Text or THEME.SubText })
+                    if isAct then
+                        local relY = nav.btn.AbsolutePosition.Y - sideScroll.AbsolutePosition.Y + sideScroll.CanvasPosition.Y
+                        Util.tween(activePill, 0.22, { Position = UDim2.new(0, 3, 0, relY + 8) }, Enum.EasingStyle.Quint)
+                    end
+                end
+            end
+
+            local function addSideCategory(label)
+                local l = Instance.new("TextLabel")
+                l.Size = UDim2.new(1, 0, 0, 18)
+                l.BackgroundTransparency = 1
+                l.Text = label
+                l.Font = Enum.Font.GothamBold
+                l.TextSize = 9
+                l.TextColor3 = THEME.SubText
+                l.TextXAlignment = Enum.TextXAlignment.Left
+                l.ZIndex = 8
+                l.Parent = sideList
+                Util.pad(l, 4, 0, 0, 8)
+            end
+
+            local function addNav(name, iconAsset, dotColor)
+                local b = Instance.new("TextButton")
+                b.Size = UDim2.new(1, 0, 0, 34)
+                b.BackgroundColor3 = THEME.Card
+                b.BackgroundTransparency = 1
+                b.Text = ""
+                b.AutoButtonColor = false
+                b.ZIndex = 8
+                b.Parent = sideList
+                Util.corner(b, 7)
+
+                local ic = Instance.new("ImageLabel")
+                ic.Size = UDim2.new(0, 15, 0, 15)
+                ic.Position = UDim2.new(0, 11, 0.5, -7)
+                ic.BackgroundTransparency = 1
+                ic.Image = iconAsset
+                ic.ImageColor3 = Color3.new(1, 1, 1)
+                ic.ImageTransparency = 0.25
+                ic.ZIndex = 8
+                ic.Parent = b
+
+                local lb = Instance.new("TextLabel")
+                lb.Size = UDim2.new(1, -40, 1, 0)
+                lb.Position = UDim2.new(0, 34, 0, 0)
+                lb.BackgroundTransparency = 1
+                lb.Text = name
+                lb.Font = Enum.Font.GothamSemibold
+                lb.TextSize = 11
+                lb.TextColor3 = THEME.SubText
+                lb.TextXAlignment = Enum.TextXAlignment.Left
+                lb.TextTruncate = Enum.TextTruncate.AtEnd
+                lb.ZIndex = 8
+                lb.Parent = b
+
+                if dotColor then
+                    local dot = Instance.new("Frame")
+                    dot.Size = UDim2.new(0, 5, 0, 5)
+                    dot.Position = UDim2.new(1, -11, 0.5, -2)
+                    dot.BackgroundColor3 = dotColor
+                    dot.BorderSizePixel = 0
+                    dot.ZIndex = 8
+                    dot.Parent = b
+                    Util.corner(dot, 3)
+                end
+
+                b.MouseEnter:Connect(function() if currentTab ~= name then Util.tween(b, 0.12, { BackgroundTransparency = 0.55 }) end end)
+                b.MouseLeave:Connect(function() if currentTab ~= name then Util.tween(b, 0.14, { BackgroundTransparency = 1 }) end end)
+                b.MouseButton1Click:Connect(function() playSfx("click") switchTab(name) end)
+                navButtons[name] = { btn = b, lbl = lb }
+                return b
+            end
+
+            -- Criacao das Abas Limpas + Favoritos + Piano + Admin
+            local pageFav = createPage("Favoritos", "Acesso Rapido", "Ligue suas funcoes mais usadas em 1 clique")
+            local pageGame = createPage(Detected.tabName, Detected.tabName, "Modulo dedicado para " .. Detected.gameName)
+            local pageVisuals = createPage("Visuais", "Visuais & Radar", "ESP de alta precisao, Radar de Itens, Cosmeticos 3D e Camera")
+            local pageUniversal = createPage("Universal", "Suite Universal", "Movimento, Waypoints salvos, Gravador de Macros e Servidor")
+            local pageMusic = createPage("Musica", "Player de Musica", "Catalogo Roblox por categoria, Busca Online Audius MP3 e Radio Discord")
+            local pagePiano = createPage("Piano", "Piano Studio 61-Key", "Auto-Piano profissional, Teclado ao vivo, Gravador e Partituras")
+            local pageComm = createPage("Comunidade", "Comunidade & Portal", "Chat Privado cross-game, Enquetes ao vivo e Portal de Servidores")
+            local pageProfile = createPage("Perfil", "Seu Perfil", "Nivel, XP, Conquistas, Cartao e Central de Notificacoes")
+            local pageConfig = createPage("Config", "Aparencia & Config", "Wallpapers, Temas, Cores, Atalhos e Backup na Nuvem")
+            local pageAdmin = account.isOwner and createPage("Admin", "Painel do Dono", "Controles administrativos exclusivos") or nil
+
+            addSideCategory("JOGO")
+            addNav("Favoritos", Util.Icons.Crown, THEME.Warn)
+            addNav(Detected.tabName, Util.Icons.Gamepad, THEME.Success)
+            addNav("Visuais", Util.Icons.Crown, THEME.Accent)
+            addNav("Universal", Util.Icons.Shield, nil)
+
+            addSideCategory("MIDIA & SOCIAL")
+            addNav("Musica", Util.Icons.Music, nil)
+            pianoNavBtn = addNav("Piano", Util.Icons.Music, THEME.Warn)
+            pianoNavBtn.Visible = pianoVisible
+            addNav("Comunidade", Util.Icons.Globe, THEME.Success)
+
+            addSideCategory("CONTA")
+            addNav("Perfil", Util.Icons.User, nil)
+            addNav("Config", Util.Icons.Settings, nil)
+            if account.isOwner then addNav("Admin", Util.Icons.Crown, THEME.Warn) end
+
+            quickSearch:GetPropertyChangedSignal("Text"):Connect(function()
+                local q = quickSearch.Text:lower():gsub("^%s+", ""):gsub("%s+$", "")
+                for n, nav in pairs(navButtons) do
+                    local allowed = (n ~= "Piano") or pianoVisible
+                    nav.btn.Visible = allowed and (q == "" or n:lower():find(q, 1, true) ~= nil)
+                end
+            end)
+            quickSearch.FocusLost:Connect(function(enter)
+                if enter then
+                    local q = quickSearch.Text:lower():gsub("^%s+", ""):gsub("%s+$", "")
+                    if q ~= "" then
+                        for n, nav in pairs(navButtons) do
+                            if nav.btn.Visible and n:lower():find(q, 1, true) then switchTab(n) break end
+                        end
+                    end
+                end
+            end)
+
+            -- 0. ABA FAVORITOS (ACESSO RAPIDO 1-CLIQUE)
+            do
+                if visuals then
+                    UI.addToggle(pageFav, "ESP Master (Box + Nome + Esqueleto)", "Ativa rapidamente o conjunto completo de ESP", false, function(v)
+                        visuals.cfg.enabled = v
+                        if v then visuals.cfg.box = true visuals.cfg.name = true visuals.cfg.skeleton = true end
+                    end)
+                    UI.addToggle(pageFav, "Chapeu Chines 3D (China Hat)", "Cone luminoso RGB girando acima da cabeca", false, function(v) visuals.cfg.chinaHat = v end)
+                    UI.addToggle(pageFav, "Radar de Itens / Coletaveis", "Destaca moedas, frutas, baus, chaves e drops", false, function(v) visuals:setItemRadar(v) end)
+                end
+                UI.addToggle(pageFav, "Auto Clicker Universal", "Cliques automaticos rapidos (" .. tostring(universal.autoClickCps) .. " CPS)", false, function(v) universal:setAutoClick(v) end)
+                UI.addToggle(pageFav, "Fly Livre [VIP]", "Voo pela camera (WASD + Space/Ctrl)", false, function(v) universal:setFly(v) end, { premium = true })
+                UI.addToggle(pageFav, "Auto-Reinject ao Trocar de Servidor", "Reabre o TempoHub sozinho no Portal / Server Hop", profiles.data.autoReinject ~= false, function(v)
+                    profiles.data.autoReinject = v universal.autoReinject = v profiles:save()
+                end)
+                UI.addActionCard(pageFav, "FPS Boost Instantaneo", "Reduz lag e particulas pesadas em 1 clique", "Otimizar >", function() universal:applyFpsBoost() end)
+            end
+
+            -- 1. ABA JOGO DETECTADO
+            do
+                if Detected.modulePath then
+                    local okMod, modFn = pcall(ImportFn, Detected.modulePath)
+                    if okMod and type(modFn) == "function" then
+                        modFn({ Util = Util, UI = UI, Page = pageGame, Notify = notify, Engine = engine, Universal = universal, HasPremium = hasPremium, Cleanup = gameCleanup, Alive = function() return hubAlive end })
+                    end
+                else
+                    UI.addActionCard(pageGame, Detected.gameName, "Use Universal ou Portal de Jogos", "Portal >", function() switchTab("Comunidade") end)
+                end
+            end
+
+            -- 2. ABA VISUAIS (SUB-ABAS: ESP | ITENS | COSMETICOS 3D | CAMERA)
+            if visuals then
+                do
+                    local subs = UI.createSubTabs(pageVisuals, { "ESP", "Itens", "Cosmeticos 3D", "Camera" })
+
+                    -- Sub: ESP
+                    UI.addToggle(subs["ESP"], "Ativar ESP Master", "Liga/desliga o motor de ESP de alta precisao", false, function(v) visuals.cfg.enabled = v end)
+                    UI.addToggle(subs["ESP"], "Box 2D Precisa", "Bounding box projetada nos 8 cantos com borda", false, function(v) visuals.cfg.box = v end)
+                    UI.addToggle(subs["ESP"], "Esqueleto (Skeleton)", "Linhas anatomicas R15 e R6 em tempo real", false, function(v) visuals.cfg.skeleton = v end)
+                    UI.addToggle(subs["ESP"], "Nome + Distancia", "Nome e distancia em metros acima da cabeca", false, function(v) visuals.cfg.name = v end)
+                    UI.addToggle(subs["ESP"], "Barra de Vida", "Barra vertical dinamica (verde -> vermelho)", false, function(v) visuals.cfg.health = v end)
+                    UI.addToggle(subs["ESP"], "Tracers (Linhas)", "Linhas da base da tela ate cada jogador", false, function(v) visuals.cfg.tracer = v end)
+                    UI.addToggle(subs["ESP"], "Chams 3D (Brilho)", "Highlight colorido no corpo dos jogadores", false, function(v) visuals.cfg.chams = v end)
+                    UI.addToggle(subs["ESP"], "Team Check", "Ignora jogadores do mesmo time", false, function(v) visuals.cfg.teamCheck = v end)
+                    UI.addToggle(subs["ESP"], "Modo Rainbow RGB", "Alterna suavemente todas as cores do ESP", false, function(v) visuals.cfg.rainbow = v end)
+                    UI.addSlider(subs["ESP"], "Distancia Maxima", 100, 2500, 1200, 50, "m", function(v) visuals.cfg.maxDist = v end)
+
+                    -- Sub: Radar de Itens
+                    UI.addToggle(subs["Itens"], "Ativar Radar de Itens / Coletaveis", "Destaca moedas, frutas, baus, chaves, celulares e drops no mapa", false, function(v) visuals:setItemRadar(v) end)
+                    local itemFiltIn = UI.addInput(subs["Itens"], "Filtrar item especifico (ex: fruit, coin, key, chest) — vazio = todos...")
+                    itemFiltIn:GetPropertyChangedSignal("Text"):Connect(function() visuals.cfg.itemFilter = itemFiltIn.Text end)
+                    UI.addSlider(subs["Itens"], "Alcance do Radar de Itens", 100, 3000, 1500, 100, "m", function(v) visuals.cfg.itemMaxDist = v end)
+
+                    local itemListWrap = Instance.new("Frame")
+                    itemListWrap.Size = UDim2.new(1, 0, 0, 0)
+                    itemListWrap.AutomaticSize = Enum.AutomaticSize.Y
+                    itemListWrap.BackgroundTransparency = 1
+                    itemListWrap.ZIndex = 7
+                    itemListWrap.Parent = subs["Itens"]
+                    local ilLay = Instance.new("UIListLayout")
+                    ilLay.Padding = UDim.new(0, 6)
+                    ilLay.Parent = itemListWrap
+
+                    UI.addActionCard(subs["Itens"], "Listar Itens Encontrados Agora", "Mostra os itens detectados com botao de Teleporte direto", "Buscar >", function()
+                        for _, c in ipairs(itemListWrap:GetChildren()) do if c:IsA("TextButton") then c:Destroy() end end
+                        local items = visuals:getNearbyItems()
+                        if #items == 0 then notify("Radar de Itens", "Nenhum item encontrado por perto (ative o radar acima).", "warn") return end
+                        for i = 1, math.min(12, #items) do
+                            local it = items[i]
+                            UI.addActionCard(itemListWrap, "★ " .. it.name, "Distancia: " .. tostring(it.dist) .. " metros", "TP >", function()
+                                universal:teleportTo(it.pos + Vector3.new(0, 3, 0))
+                            end)
+                        end
+                    end)
+
+                    -- Sub: Cosmeticos 3D
+                    UI.addToggle(subs["Cosmeticos 3D"], "Chapeu Chines 3D (China Hat)", "Cone luminoso girando acima da sua cabeca", false, function(v) visuals.cfg.chinaHat = v end)
+                    UI.addToggle(subs["Cosmeticos 3D"], "Anel Neon 3D nos Pes", "Circulo luminoso pulsante girando no chao", false, function(v) visuals.cfg.footRing = v end)
+                    UI.addToggle(subs["Cosmeticos 3D"], "Rastro Luminoso (Trail)", "Trilha neon ao correr pelo mapa", false, function(v) visuals:setTrail(v) end)
+                    UI.addToggle(subs["Cosmeticos 3D"], "Rainbow RGB nos Cosmeticos", "Cores RGB dinamicas no Chapeu, Anel e Rastro", true, function(v) visuals.cfg.hatRainbow = v end)
+                    local vGrid = UI.createGrid(subs["Cosmeticos 3D"], 44)
+                    for _, item in ipairs({
+                        { n = "Vermelho", c = Color3.fromRGB(242, 78, 94) }, { n = "Ciano", c = Color3.fromRGB(72, 205, 255) },
+                        { n = "Esmeralda", c = Color3.fromRGB(70, 214, 142) }, { n = "Ouro", c = Color3.fromRGB(248, 202, 78) },
+                        { n = "Violeta", c = Color3.fromRGB(168, 107, 255) }, { n = "Branco", c = Color3.fromRGB(244, 248, 255) }
+                    }) do
+                        UI.addGridCard(vGrid, "Cor: " .. item.n, "Aplica no ESP e Cosmeticos 3D", "USAR", false, function()
+                            visuals.cfg.color = item.c
+                            visuals.cfg.hatColor = item.c
+                            visuals.cfg.rainbow = false
+                            visuals.cfg.hatRainbow = false
+                            notify("Visuais", "Cor " .. item.n .. " aplicada!", "ok")
+                        end)
+                    end
+
+                    -- Sub: Camera & Mundo
+                    UI.addToggle(subs["Camera"], "Travar FOV da Camera", "Mantem o campo de visao escolhido", false, function(v) visuals.cfg.lockFov = v end)
+                    UI.addSlider(subs["Camera"], "Campo de Visao (FOV)", 70, 120, 70, 2, "°", function(v)
+                        visuals.cfg.fov = v
+                        if visuals.cfg.lockFov and workspace.CurrentCamera then workspace.CurrentCamera.FieldOfView = v end
+                    end)
+                    UI.addSlider(subs["Camera"], "Horario do Dia (Ceu)", 0, 24, 14, 1, "h", function(v) visuals:setClockTime(v) end)
+                    UI.addToggle(subs["Camera"], "Remover Neblina (No Fog)", "Horizonte totalmente limpo", false, function(v) visuals:setNoFog(v) end)
+                    UI.addToggle(subs["Camera"], "Fullbright", "Remove escuridao dos mapas", false, function(v) universal:setFullbright(v) end)
+                end
+            end
+
+            -- 3. ABA UNIVERSAL (SUB-ABAS: MOVIMENTO | WAYPOINTS | MACROS | SERVIDOR)
+            do
+                local subs = UI.createSubTabs(pageUniversal, { "Movimento", "Waypoints", "Macros", "Servidor" })
+
+                -- Sub: Movimento
+                UI.addToggle(subs["Movimento"], "Auto Clicker Universal", "Atalho personalizavel em Config > Atalhos", false, function(v) universal:setAutoClick(v) end)
+                UI.addSlider(subs["Movimento"], "Velocidade Auto Click", 1, 60, universal.autoClickCps, 1, " CPS", function(v)
+                    universal.autoClickCps = v profiles:setGameSetting(game.PlaceId, "autoClickCps", v)
+                end)
+                UI.addToggle(subs["Movimento"], "Travar WalkSpeed", "Mantem a velocidade escolhida", false, function(v) universal.lockSpeed = v end)
+                UI.addSlider(subs["Movimento"], "WalkSpeed", 16, 120, universal.walkSpeed, 1, "", function(v)
+                    universal.walkSpeed = v profiles:setGameSetting(game.PlaceId, "walkSpeed", v)
+                end)
+                UI.addToggle(subs["Movimento"], "Travar JumpPower", "Mantem a forca de salto", false, function(v) universal.lockJump = v end)
+                UI.addSlider(subs["Movimento"], "JumpPower", 50, 200, universal.jumpPower, 5, "", function(v)
+                    universal.jumpPower = v profiles:setGameSetting(game.PlaceId, "jumpPower", v)
+                end)
+                UI.addToggle(subs["Movimento"], "Fly (WASD + Space/Ctrl)", "Voo livre pela camera", false, function(v) universal:setFly(v) end, { premium = true })
+                UI.addSlider(subs["Movimento"], "Velocidade Fly", 20, 150, universal.flySpeed, 5, "", function(v)
+                    universal.flySpeed = v profiles:setGameSetting(game.PlaceId, "flySpeed", v)
+                end, { premium = true })
+                UI.addToggle(subs["Movimento"], "Pulo Infinito", "Pular no ar", false, function(v) universal.infJump = v end)
+                UI.addToggle(subs["Movimento"], "Noclip", "Atravessar paredes", false, function(v) universal.noclip = v end, { premium = true })
+                UI.addToggle(subs["Movimento"], "Anti-AFK", "Evita kick por inatividade", true, function(v) universal.antiAfk = v end)
+                UI.addActionCard(subs["Movimento"], "FPS Boost", "Reduz particulas e sombras pesadas", "Otimizar >", function() universal:applyFpsBoost() end)
+
+                -- Sub: Waypoints
+                local wpNameIn = UI.addInput(subs["Waypoints"], "Nome do Waypoint (ex: Boss, Farm, Base)...")
+                local wpWrap = Instance.new("Frame")
+                wpWrap.Size = UDim2.new(1, 0, 0, 0)
+                wpWrap.AutomaticSize = Enum.AutomaticSize.Y
+                wpWrap.BackgroundTransparency = 1
+                wpWrap.ZIndex = 7
+                wpWrap.Parent = subs["Waypoints"]
+                local wpLay = Instance.new("UIListLayout")
+                wpLay.Padding = UDim.new(0, 6)
+                wpLay.Parent = wpWrap
+
+                local function renderWaypoints()
+                    for _, c in ipairs(wpWrap:GetChildren()) do if c:IsA("TextButton") then c:Destroy() end end
+                    local prof = profiles:getGameProfile(game.PlaceId)
+                    for idx, wp in ipairs(prof.waypoints) do
+                        UI.addActionCard(wpWrap, wp.name, string.format("Coords: %.0f, %.0f, %.0f (clique para TP)", wp.x, wp.y, wp.z), "TP >", function()
+                            universal:teleportTo(Vector3.new(wp.x, wp.y, wp.z))
+                        end)
+                    end
+                end
+                UI.addActionCard(subs["Waypoints"], "Salvar Posicao Atual", "Guarda suas coordenadas para este jogo", "+ Salvar", function()
+                    local lp = Util.Services.Players.LocalPlayer
+                    local hrp = lp and lp.Character and lp.Character:FindFirstChild("HumanoidRootPart")
+                    if hrp then
+                        local w = profiles:addWaypoint(game.PlaceId, wpNameIn.Text, hrp.Position)
+                        wpNameIn.Text = ""
+                        renderWaypoints()
+                        notify("Waypoints", "Salvo: " .. w.name, "ok")
+                    end
+                end)
+                renderWaypoints()
+
+                -- Sub: Macros
+                if macro then
+                    UI.addActionCard(subs["Macros"], "Iniciar / Parar Gravacao", "Grava teclas e cliques do mouse em tempo real", "Gravar >", function()
+                        if macro.recording then
+                            local cnt = macro:stopRecording()
+                            notify("Macros", "Gravada (" .. tostring(cnt) .. " eventos)!", "ok")
+                        else
+                            macro:startRecording()
+                            notify("Macros", "Gravando teclas e cliques...", "warn")
+                        end
+                    end)
+                    UI.addActionCard(subs["Macros"], "Reproduzir / Parar Macro", "Executa a sequencia gravada automaticamente", "Play >", function()
+                        if macro.playing then
+                            macro:stopPlayback()
+                            notify("Macros", "Macro parada.", "warn")
+                        else
+                            local okM, errM = macro:startPlayback()
+                            notify("Macros", okM and "Reproduzindo macro!" or tostring(errM), okM and "ok" or "err")
+                        end
+                    end)
+                    UI.addToggle(subs["Macros"], "Repetir em Loop", "Reinicia a macro ao terminar", true, function(v) macro.loop = v end)
+                    UI.addSlider(subs["Macros"], "Velocidade da Macro", 0.5, 3.0, 1.0, 0.1, "x", function(v) macro.speed = v end)
+                    UI.addActionCard(subs["Macros"], "Limpar Macro", "Apaga a gravacao atual", "Limpar", function() macro:clear() notify("Macros", "Limpa.", "ok") end)
+                end
+
+                -- Sub: Servidor
+                UI.addActionCard(subs["Servidor"], "Copiar JobId", "JobId: " .. tostring(game.JobId or "Local"):sub(1, 24) .. "...", "Copiar >", function()
+                    if setclipboard then pcall(setclipboard, tostring(game.JobId)) end
+                    notify("Servidor", "JobId copiado!", "ok")
+                end)
+                UI.addActionCard(subs["Servidor"], "Server Hop: Quase Vazio", "Entra em um servidor com poucos jogadores", "Ir >", function() universal:serverHop("low") end)
+                UI.addActionCard(subs["Servidor"], "Server Hop: Mais Cheio", "Entra em um servidor movimentado", "Ir >", function() universal:serverHop("full") end)
+                UI.addActionCard(subs["Servidor"], "Rejoin Servidor", "Reconecta na instancia atual", "Rejoin >", function() universal:rejoin() end)
+                UI.addActionCard(subs["Servidor"], "Restaurar Minha Camera", "Para de espectar outro jogador", "Voltar >", function() universal:stopSpectate() end)
+
+                local plrWrap = Instance.new("Frame")
+                plrWrap.Size = UDim2.new(1, 0, 0, 0)
+                plrWrap.AutomaticSize = Enum.AutomaticSize.Y
+                plrWrap.BackgroundTransparency = 1
+                plrWrap.ZIndex = 7
+                plrWrap.Parent = subs["Servidor"]
+                local pLay = Instance.new("UIListLayout")
+                pLay.Padding = UDim.new(0, 6)
+                pLay.Parent = plrWrap
+
+                local function renderPlayers()
+                    for _, c in ipairs(plrWrap:GetChildren()) do if c:IsA("TextButton") then c:Destroy() end end
+                    local lp = Util.Services.Players.LocalPlayer
+                    for _, plr in ipairs(Util.Services.Players:GetPlayers()) do
+                        if plr ~= lp then
+                            UI.addActionCard(plrWrap, plr.DisplayName .. " (@" .. plr.Name .. ")", "Clique para espectar camera (ou use Waypoints/Admin)", "Ver >", function()
+                                universal:spectatePlayer(plr)
+                            end)
+                        end
+                    end
+                end
+                UI.addActionCard(subs["Servidor"], "Atualizar Lista de Jogadores", "Recarrega jogadores no servidor atual", "Atualizar >", renderPlayers)
+                renderPlayers()
+            end
+
+            -- 4. ABA MUSICA
+            do
+                local playingLbl = Instance.new("TextLabel")
+                playingLbl.Size = UDim2.new(1, 0, 0, 20)
+                playingLbl.BackgroundTransparency = 1
+                playingLbl.Text = "Tocando: Nenhuma faixa (somente voce escuta)"
+                playingLbl.Font = Enum.Font.GothamSemibold
+                playingLbl.TextSize = 11
+                playingLbl.TextColor3 = THEME.Accent
+                playingLbl.TextXAlignment = Enum.TextXAlignment.Left
+                playingLbl.ZIndex = 7
+                playingLbl.Parent = pageMusic
+
+                music.onChanged = function(track, isPlay)
+                    playingLbl.Text = track and ((isPlay and "▶ Tocando: " or "⏸ Pausada: ") .. track.title .. " [" .. (track.kind or "Audio") .. "]") or "Parado"
+                    if miniPlayer then miniPlayer.update(track, isPlay) end
+                end
+
+                local ctrl = Instance.new("Frame")
+                ctrl.Size = UDim2.new(1, 0, 0, 32)
+                ctrl.BackgroundTransparency = 1
+                ctrl.ZIndex = 7
+                ctrl.Parent = pageMusic
+                local cL = Instance.new("UIListLayout")
+                cL.FillDirection = Enum.FillDirection.Horizontal
+                cL.Padding = UDim.new(0, 6)
+                cL.Parent = ctrl
+                for _, bDef in ipairs({ { "|< Ant", 66, function() music:prev() end }, { "Play / Pause", 96, function() music:togglePause() end }, { "Stop", 56, function() music:stop() end }, { "Prox >|", 66, function() music:next() end } }) do
+                    local b = Instance.new("TextButton")
+                    b.Size = UDim2.new(0, bDef[2], 1, 0)
+                    b.BackgroundColor3 = THEME.Card
+                    b.BackgroundTransparency = 0.22
+                    b.Text = bDef[1]
+                    b.Font = Enum.Font.GothamBold
+                    b.TextSize = 11
+                    b.TextColor3 = THEME.Text
+                    b.ZIndex = 8
+                    b.Parent = ctrl
+                    Util.corner(b, 7)
+                    Util.stroke(b, THEME.Border, 1, 0.3)
+                    b.MouseButton1Click:Connect(function() playSfx("click") bDef[3]() end)
+                end
+
+                UI.addSlider(pageMusic, "Volume da Musica", 0, 100, 55, 5, "%", function(v) music:setVolume(v / 100) end)
+                UI.addToggle(pageMusic, "Modo Radio TempoHub (/painel Discord)", "Sincroniza com a musica escolhida pelo Dono", profiles.data.radioSync == true, function(v)
+                    profiles.data.radioSync = v profiles:save()
+                    if v and type(RemoteConfig.radio) == "table" and RemoteConfig.radio.source and RemoteConfig.radio.source ~= "" then
+                        music:playTrackObject({ title = RemoteConfig.radio.title or "Radio", source = RemoteConfig.radio.source, kind = "Radio" })
+                    end
+                end)
+
+                local audiusIn = UI.addInput(pageMusic, "Buscar musica online (Audius MP3 completo - ex: phonk, lofi, anime)...")
+                local onlineWrap = Instance.new("Frame")
+                onlineWrap.Size = UDim2.new(1, 0, 0, 0)
+                onlineWrap.AutomaticSize = Enum.AutomaticSize.Y
+                onlineWrap.BackgroundTransparency = 1
+                onlineWrap.ZIndex = 7
+                onlineWrap.Parent = pageMusic
+                local oLay = Instance.new("UIListLayout")
+                oLay.Padding = UDim.new(0, 6)
+                oLay.Parent = onlineWrap
+
+                UI.addActionCard(pageMusic, "Pesquisar Musica Online (MP3 Completo)", "Busca no catalogo aberto Audius sem precisar de ID", "Buscar >", function()
+                    if audiusIn.Text:gsub("%s+", "") == "" then return end
+                    for _, c in ipairs(onlineWrap:GetChildren()) do if c:IsA("TextButton") then c:Destroy() end end
+                    notify("Busca Online", "Procurando '" .. audiusIn.Text .. "'...", "ok")
+                    task.spawn(function()
+                        local res, err = music:searchAudius(audiusIn.Text)
+                        if err or #res == 0 then notify("Busca Online", tostring(err or "Nada encontrado."), "warn") return end
+                        for _, tr in ipairs(res) do
+                            UI.addActionCard(onlineWrap, tr.title, tr.artist .. " • Audius MP3", "Tocar >", function()
+                                task.spawn(function()
+                                    local okP, pErr = music:playTrackObject(tr)
+                                    if not okP then notify("Musica", tostring(pErr), "err") end
+                                end)
+                            end)
+                        end
+                    end)
+                end)
+
+                UI.addSection(pageMusic, "Catalogo Pronto do Roblox (Sem precisar de ID)")
+                local tGrid = UI.createGrid(pageMusic, 52)
+                for idx, tr in ipairs(music.tracks) do
+                    UI.addGridCard(tGrid, tr.title, (tr.category or "Roblox") .. " • " .. (tr.artist or tr.kind), "PLAY", false, function()
+                        local ok, err = music:playIndex(idx)
+                        if not ok then notify("Musica", tostring(err), "err") end
+                    end)
+                end
+            end
+
+            -- 5. ABA PIANO (SUB-ABAS HORIZONTAIS — ZERO POLUICAO NA SIDEBAR!)
+            do
+                local pSubs = UI.createSubTabs(pagePiano, { "Studio", "Natal", "Desenhos", "Melancolicas", "Anime", "Classicas", "Custom" })
+
+                -- Teclado Visual Ao Vivo
+                local kbWrap = Instance.new("Frame")
+                kbWrap.Size = UDim2.new(1, 0, 0, 74)
+                kbWrap.BackgroundColor3 = THEME.Card
+                kbWrap.BackgroundTransparency = 0.25
+                kbWrap.ClipsDescendants = true
+                kbWrap.ZIndex = 7
+                kbWrap.Parent = pSubs["Studio"]
+                Util.corner(kbWrap, 8)
+                Util.stroke(kbWrap, THEME.Border, 1)
+
+                local whiteKeys, blackKeys = {}, {}
+                local whiteNotes = { 0, 2, 4, 5, 7, 9, 11 }
+                local blackOffsets = { [1] = 0.68, [3] = 1.68, [6] = 3.68, [8] = 4.68, [10] = 5.68 }
+                for oct = 0, 1 do
+                    for wi, semi in ipairs(whiteNotes) do
+                        local k = Instance.new("Frame")
+                        k.Size = UDim2.new(1 / 14, -2, 1, -8)
+                        k.Position = UDim2.new((oct * 7 + wi - 1) / 14, 1, 0, 4)
+                        k.BackgroundColor3 = Color3.fromRGB(238, 241, 248)
+                        k.BorderSizePixel = 0
+                        k.ZIndex = 8
+                        k.Parent = kbWrap
+                        Util.corner(k, 3)
+                        whiteKeys[oct * 12 + semi] = k
+                    end
+                    for semi, off in pairs(blackOffsets) do
+                        local k = Instance.new("Frame")
+                        k.Size = UDim2.new((1 / 14) * 0.64, 0, 0.58, 0)
+                        k.Position = UDim2.new(((oct * 7) + off) / 14, 0, 0, 4)
+                        k.BackgroundColor3 = Color3.fromRGB(20, 22, 30)
+                        k.BorderSizePixel = 0
+                        k.ZIndex = 9
+                        k.Parent = kbWrap
+                        Util.corner(k, 3)
+                        blackKeys[oct * 12 + semi] = k
+                    end
+                end
+                engine.onNoteHit = function(ki)
+                    if not ki or not ki.midi then return end
+                    local s = (ki.midi - 48) % 24
+                    if whiteKeys[s] then whiteKeys[s].BackgroundColor3 = THEME.Accent end
+                    if blackKeys[s] then blackKeys[s].BackgroundColor3 = THEME.Accent end
+                end
+                engine.onNoteRelease = function(ki)
+                    if not ki or not ki.midi then return end
+                    local s = (ki.midi - 48) % 24
+                    if whiteKeys[s] then whiteKeys[s].BackgroundColor3 = Color3.fromRGB(238, 241, 248) end
+                    if blackKeys[s] then blackKeys[s].BackgroundColor3 = Color3.fromRGB(20, 22, 30) end
+                end
+
+                local function playSong(song)
+                    playlists:recordHistory(song.id)
+                    engine:play(song)
+                    if auth and auth.reportEvent then auth:reportEvent("song") end
+                    if stats then stats:recordSong(function(ach) notify("Conquista!", ach.name, "ok") end) end
+                    notify("Piano", "Tocando: " .. song.title, "ok")
+                end
+
+                UI.addActionCard(pSubs["Studio"], "Play / Pause / Parar Piano", "Controla a musica atual do Auto-Piano", "Pause/Play", function()
+                    if engine.isPlaying then engine:pause()
+                    elseif engine.currentSong then engine:play()
+                    elseif #SongLibrary.Songs > 0 then playSong(SongLibrary.Songs[1]) end
+                end)
+                UI.addActionCard(pSubs["Studio"], "Parar Piano (Stop)", "Interrompe a execucao imediatamente", "Stop", function() engine:stop() end)
+
+                -- Modo Treino no Piano (acende a proxima tecla e espera voce apertar!)
+                local trainActive = false
+                local trainConn = nil
+                UI.addToggle(pSubs["Studio"], "Modo Treino (Teclado Guia)", "Acende a proxima tecla no teclado visual e espera voce apertar", false, function(v)
+                    trainActive = v
+                    if trainConn then trainConn:Disconnect() trainConn = nil end
+                    if not v then return end
+                    local song = engine.currentSong or SongLibrary.Songs[1]
+                    if not song then notify("Modo Treino", "Escolha uma musica primeiro.", "warn") return end
+                    engine:stop()
+                    local evs = PianoMod.SheetParser.compileSong(song)
+                    if not evs or #evs == 0 then return end
+                    local idx = 1
+                    local targetKc = nil
+                    local function showNext()
+                        if idx > #evs then
+                            notify("Modo Treino", "Parabens! Voce concluiu " .. song.title .. "!", "ok")
+                            trainActive = false
+                            if trainConn then trainConn:Disconnect() trainConn = nil end
+                            return
+                        end
+                        local n = evs[idx].notes and evs[idx].notes[1]
+                        local ki = n and PianoMod.NoteMapper.midiToKeyInfo(n.midi + engine.transpose)
+                        if ki then
+                            targetKc = ki.keyCode
+                            local s = (ki.midi - 48) % 24
+                            for _, k in pairs(whiteKeys) do k.BackgroundColor3 = Color3.fromRGB(238, 241, 248) end
+                            for _, k in pairs(blackKeys) do k.BackgroundColor3 = Color3.fromRGB(20, 22, 30) end
+                            if whiteKeys[s] then whiteKeys[s].BackgroundColor3 = THEME.Success end
+                            if blackKeys[s] then blackKeys[s].BackgroundColor3 = THEME.Success end
+                        else
+                            idx = idx + 1
+                            showNext()
+                        end
+                    end
+                    showNext()
+                    notify("Modo Treino", "Treinando: " .. song.title .. " — aperte a tecla verde!", "ok")
+                    trainConn = Util.Services.UserInputService.InputBegan:Connect(function(inp, gp)
+                        if not trainActive or gp or inp.UserInputType ~= Enum.UserInputType.Keyboard then return end
+                        if targetKc and inp.KeyCode == targetKc then
+                            idx = idx + 1
+                            showNext()
+                        end
+                    end)
+                end)
+                UI.addSlider(pSubs["Studio"], "Velocidade", 0.4, 2.5, 1.0, 0.1, "x", function(v) engine.speed = v end)
+                UI.addSlider(pSubs["Studio"], "Transposicao", -12, 12, 0, 1, " st", function(v) engine.transpose = v end)
+                UI.addSlider(pSubs["Studio"], "Sustain", 30, 130, 92, 5, "%", function(v) engine.sustainScale = v / 100 end)
+
+                local function popSongs(target, cls)
+                    for _, s in ipairs(SongLibrary.Songs) do
+                        if s.class == cls then
+                            UI.addActionCard(target, s.title, s.artist .. " • " .. tostring(s.bpm) .. " BPM", "Tocar >", function() playSong(s) end)
+                        end
+                    end
+                end
+                popSongs(pSubs["Natal"], "Natal")
+                popSongs(pSubs["Desenhos"], "Desenhos")
+                popSongs(pSubs["Melancolicas"], "Melancólicas")
+                popSongs(pSubs["Anime"], "Anime & Jogos")
+                popSongs(pSubs["Classicas"], "Clássicas")
+
+                local cTitle = UI.addInput(pSubs["Custom"], "Titulo da partitura...")
+                local cSheet = UI.addInput(pSubs["Custom"], "Cole sua VP Sheet ([tuo] a s - [ypd])...", true)
+                UI.addActionCard(pSubs["Custom"], "Salvar e Tocar VP Sheet", "Adiciona na biblioteca e toca na hora", "Tocar >", function()
+                    if cSheet.Text:gsub("%s+", "") == "" then return end
+                    local s = playlists:addCustomSong(cTitle.Text ~= "" and cTitle.Text or "Custom", account.username, 110, cSheet.Text, "vp")
+                    cTitle.Text = "" cSheet.Text = ""
+                    playSong(s)
+                end)
+                if pianoRec then
+                    UI.addActionCard(pSubs["Custom"], "Gravador de Piano (Gravar / Parar)", "Toque no teclado para gerar uma VP Sheet pronta", "Gravar >", function()
+                        if pianoRec.recording then
+                            local sh, cnt = pianoRec:stop()
+                            if sh ~= "" then cSheet.Text = sh if setclipboard then pcall(setclipboard, sh) end notify("Gravador", tostring(cnt) .. " notas gravadas!", "ok") end
+                        else
+                            pianoRec:start()
+                            notify("Gravador", "Gravando teclas do piano...", "warn")
+                        end
+                    end)
+                end
+            end
+
+            -- 6. ABA COMUNIDADE (SUB-ABAS: CHAT & ENQUETE | PORTAL DE JOGOS)
+            do
+                local cSubs = UI.createSubTabs(pageComm, { "Chat & Enquete", "Portal de Jogos" })
+
+                -- Sub: Chat & Enquete
+                local pollWrap = Instance.new("Frame")
+                pollWrap.Size = UDim2.new(1, 0, 0, 0)
+                pollWrap.AutomaticSize = Enum.AutomaticSize.Y
+                pollWrap.BackgroundTransparency = 1
+                pollWrap.ZIndex = 7
+                pollWrap.Parent = cSubs["Chat & Enquete"]
+                local plLay = Instance.new("UIListLayout")
+                plLay.Padding = UDim.new(0, 6)
+                plLay.Parent = pollWrap
+
+                local function renderPoll(pd)
+                    for _, c in ipairs(pollWrap:GetChildren()) do if c:IsA("GuiObject") then c:Destroy() end end
+                    if type(pd) ~= "table" or not pd.question then return end
+                    local v1, v2 = tonumber(pd.votes1) or 0, tonumber(pd.votes2) or 0
+                    local tot = math.max(1, v1 + v2)
+                    UI.addSection(pollWrap, "Enquete ao Vivo: " .. tostring(pd.question))
+                    UI.addActionCard(pollWrap, "1. " .. tostring(pd.op1 or "Sim"), string.format("%d votos (%d%%)", v1, math.floor((v1 / tot) * 100 + 0.5)), "Votar >", function()
+                        task.spawn(function() local okV, dec, err = CloudMod.votePoll(account, 1) if dec and dec.poll then renderPoll(dec.poll) end notify("Enquete", okV and "Voto registrado!" or tostring(err), okV and "ok" or "warn") end)
+                    end)
+                    UI.addActionCard(pollWrap, "2. " .. tostring(pd.op2 or "Nao"), string.format("%d votos (%d%%)", v2, math.floor((v2 / tot) * 100 + 0.5)), "Votar >", function()
+                        task.spawn(function() local okV, dec, err = CloudMod.votePoll(account, 2) if dec and dec.poll then renderPoll(dec.poll) end notify("Enquete", okV and "Voto registrado!" or tostring(err), okV and "ok" or "warn") end)
+                    end)
+                end
+                renderPoll(RemoteConfig.poll)
+
+                local chatIn = UI.addInput(cSubs["Chat & Enquete"], "Mensagem no Chat Privado TempoHub (Enter para enviar)...")
+                local feedWrap = Instance.new("Frame")
+                feedWrap.Size = UDim2.new(1, 0, 0, 0)
+                feedWrap.AutomaticSize = Enum.AutomaticSize.Y
+                feedWrap.BackgroundTransparency = 1
+                feedWrap.ZIndex = 7
+                feedWrap.Parent = cSubs["Chat & Enquete"]
+                local fLay = Instance.new("UIListLayout")
+                fLay.Padding = UDim.new(0, 5)
+                fLay.Parent = feedWrap
+
+                local function renderChat(msgs)
+                    for _, c in ipairs(feedWrap:GetChildren()) do if c:IsA("TextButton") then c:Destroy() end end
+                    for i = #msgs, math.max(1, #msgs - 15), -1 do
+                        local m = msgs[i]
+                        UI.addActionCard(feedWrap, (m.isOwner and "[DONO] " or "") .. tostring(m.user or "?") .. " • " .. tostring(m.game or "Roblox"), tostring(m.text or ""), m.isOwner and "DONO" or "CHAT", function() end)
+                    end
+                end
+                local function sendMsg()
+                    if not CloudMod then return end
+                    local txt = chatIn.Text:gsub("^%s+", ""):gsub("%s+$", "")
+                    if txt == "" then return end
+                    chatIn.Text = ""
+                    task.spawn(function()
+                        local okS, dec, err = CloudMod.sendChat(account, Detected, txt)
+                        if okS and dec and type(dec.messages) == "table" then
+                            renderChat(dec.messages)
+                            if stats then stats:recordChat(function(a) notify("Conquista!", a.name, "ok") end) end
+                        else
+                            notify("Chat", tostring(err or "Erro ao enviar."), "err")
+                        end
+                    end)
+                end
+                chatIn.FocusLost:Connect(function(e) if e then sendMsg() end end)
+                UI.addActionCard(cSubs["Chat & Enquete"], "Enviar / Atualizar Chat", "Converse entre jogos com outros usuarios TempoHub", "Enviar >", function()
+                    if chatIn.Text:gsub("%s+", "") ~= "" then sendMsg() elseif CloudMod then task.spawn(function() renderChat(CloudMod.fetchChat(account)) end) end
+                end)
+                if CloudMod then
+                    task.spawn(function()
+                        renderChat(CloudMod.fetchChat(account))
+                        while hubAlive do
+                            task.wait(8)
+                            if not hubAlive then break end
+                            if pageComm.Visible then renderChat(CloudMod.fetchChat(account)) end
+                        end
+                    end)
+                end
+
+                -- Sub: Portal de Jogos (Grid 2 colunas!)
+                local pGrid = UI.createGrid(cSubs["Portal de Jogos"], 56)
+                for _, item in ipairs(GameDetector.Catalog) do
+                    local isHere = (game.PlaceId == item.placeId) or (Detected.profile == item.id)
+                    UI.addGridCard(pGrid, item.name, item.category .. " • " .. item.features, isHere and "AQUI" or "IR >", isHere, function()
+                        if isHere then switchTab(Detected.tabName) else universal:joinPlace(item.placeId, item.name) end
+                    end)
+                end
+            end
+
+            -- 7. ABA PERFIL (CARTAO PREMIUM COM AVATAR + BARRA DE XP ANIMADA + GRID DE CONQUISTAS)
+            do
+                local lp = Util.Services.Players.LocalPlayer
+                local isStr = (profiles.data.streamerMode == true)
+                local lvl, curXp, needXp = stats and stats:getLevel() or 1, 0, 100
+                if stats then lvl, curXp, needXp = stats:getLevel() end
+
+                local hero = Instance.new("Frame")
+                hero.Size = UDim2.new(1, 0, 0, 96)
+                hero.BackgroundColor3 = THEME.Card
+                hero.BackgroundTransparency = 0.24
+                hero.ZIndex = 7
+                hero.Parent = pageProfile
+                Util.corner(hero, 10)
+                Util.stroke(hero, THEME.Accent, 1.4, 0.25)
+
+                local av = Instance.new("ImageLabel")
+                av.Size = UDim2.new(0, 62, 0, 62)
+                av.Position = UDim2.new(0, 16, 0.5, -31)
+                av.BackgroundColor3 = THEME.Input
+                av.ZIndex = 8
+                av.Parent = hero
+                Util.corner(av, 31)
+                Util.stroke(av, THEME.Accent, 2)
+                task.spawn(function()
+                    pcall(function() av.Image = Util.Services.Players:GetUserThumbnailAsync(lp.UserId, Enum.ThumbnailType.HeadShot, Enum.ThumbnailSize.Size150x150) end)
+                end)
+
+                local nameL = Instance.new("TextLabel")
+                nameL.Size = UDim2.new(1, -100, 0, 20)
+                nameL.Position = UDim2.new(0, 92, 0, 14)
+                nameL.BackgroundTransparency = 1
+                nameL.Text = (isStr and "STREAMER" or account.username) .. "  •  " .. account.tier
+                nameL.Font = Enum.Font.GothamBold
+                nameL.TextSize = 14
+                nameL.TextColor3 = THEME.Text
+                nameL.TextXAlignment = Enum.TextXAlignment.Left
+                nameL.ZIndex = 8
+                nameL.Parent = hero
+
+                local subL = Instance.new("TextLabel")
+                subL.Size = UDim2.new(1, -100, 0, 15)
+                subL.Position = UDim2.new(0, 92, 0, 36)
+                subL.BackgroundTransparency = 1
+                subL.Text = "Nivel " .. tostring(lvl) .. " (" .. tostring(curXp) .. "/" .. tostring(needXp) .. " XP)  •  Licenca: " .. Util.formatRemaining(account.expiresAt)
+                subL.Font = Enum.Font.Gotham
+                subL.TextSize = 10
+                subL.TextColor3 = THEME.SubText
+                subL.TextXAlignment = Enum.TextXAlignment.Left
+                subL.ZIndex = 8
+                subL.Parent = hero
+
+                local xpBg = Instance.new("Frame")
+                xpBg.Size = UDim2.new(1, -110, 0, 7)
+                xpBg.Position = UDim2.new(0, 92, 0, 64)
+                xpBg.BackgroundColor3 = THEME.Input
+                xpBg.ZIndex = 8
+                xpBg.Parent = hero
+                Util.corner(xpBg, 4)
+
+                local xpFill = Instance.new("Frame")
+                xpFill.Size = UDim2.new(0, 0, 1, 0)
+                xpFill.BackgroundColor3 = THEME.Accent
+                xpFill.BorderSizePixel = 0
+                xpFill.ZIndex = 9
+                xpFill.Parent = xpBg
+                Util.corner(xpFill, 4)
+                Util.tween(xpFill, 0.7, { Size = UDim2.new(math.clamp(curXp / math.max(1, needXp), 0.04, 1), 0, 1, 0) })
+
+                if stats then
+                    UI.addActionCard(pageProfile, "Copiar Cartao de Perfil", "Compartilhe seu Nivel, XP e Conquistas no Discord", "Copiar >", function()
+                        if setclipboard then pcall(setclipboard, stats:buildShareCard(account, Detected)) end
+                        notify("Perfil", "Cartao copiado!", "ok")
+                    end)
+                    UI.addSection(pageProfile, "Conquistas")
+                    local aGrid = UI.createGrid(pageProfile, 54)
+                    for _, ach in ipairs(stats:getAchievementsList()) do
+                        UI.addGridCard(aGrid, (ach.done and "★ " or "○ ") .. ach.name, ach.desc, ach.done and "OK" or "LOCK", ach.done, function() end)
+                    end
+                end
+            end
+
+            -- 8. ABA CONFIG (SUB-ABAS: APARENCIA | ATALHOS | NUVEM)
+            local capturingBind = nil
+            do
+                local cfgSubs = UI.createSubTabs(pageConfig, { "Aparencia", "Atalhos", "Nuvem" })
+
+                -- Sub: Aparencia (Grid 2 colunas para Wallpapers, Temas e Cores!)
+                UI.addToggle(cfgSubs["Aparencia"], "HUD Flutuante (FPS / Ping)", "Barra discreta no topo da tela", profiles.data.watermark ~= false, function(v)
+                    profiles.data.watermark = v profiles:save() if watermark then watermark.setVisible(v) end
+                end)
+                UI.addToggle(cfgSubs["Aparencia"], "Mini-Player Flutuante", "Barra compacta de musica no canto", profiles.data.miniPlayer ~= false, function(v)
+                    profiles.data.miniPlayer = v profiles:save() if miniPlayer then miniPlayer.setVisible(v) end
+                end)
+                UI.addToggle(cfgSubs["Aparencia"], "Modo Streamer (Privacidade)", "Oculta Nick, Key e HWID", profiles.data.streamerMode == true, function(v)
+                    profiles.data.streamerMode = v profiles:save() notify("Privacidade", v and "Modo Streamer ATIVADO!" or "Desativado.", "ok")
+                end)
+                UI.addToggle(cfgSubs["Aparencia"], "Modo Piano Universal", "Mostra/oculta a aba Piano em qualquer jogo", pianoVisible, function(v)
+                    pianoVisible = v if pianoNavBtn then pianoNavBtn.Visible = v end
+                end)
+                UI.addToggle(cfgSubs["Aparencia"], "Sons de Interface (UI SFX)", "Cliques sutis nos botoes", profiles.data.uiSfx ~= false, function(v)
+                    profiles.data.uiSfx = v profiles:save()
+                end)
+                UI.addActionCard(cfgSubs["Aparencia"], "Efeito de Fundo: " .. bgEffect, "Alterna Neve / Brasas / Estrelas / Fogos / Nenhum", "Trocar >", function()
+                    local order = { "Neve", "Brasas", "Estrelas", "Fogos", "Nenhum" }
+                    local ni = 1
+                    for i, m in ipairs(order) do if m == bgEffect then ni = (i % #order) + 1 break end end
+                    bgEffect = order[ni] profiles.data.bgEffect = bgEffect profiles:save()
+                    notify("Efeito", "Ativo: " .. bgEffect, "ok")
+                end)
+                UI.addSlider(cfgSubs["Aparencia"], "Transparencia do Wallpaper", 25, 85, 48, 2, "%", function(v)
+                    glassDim = v / 100 refreshWallpaper()
+                end)
+
+                UI.addSection(cfgSubs["Aparencia"], "Wallpapers")
+                local wpGrid = UI.createGrid(cfgSubs["Aparencia"], 52)
+                for _, wp in ipairs(Themes.Wallpapers) do
+                    UI.addGridCard(wpGrid, wp.name, wp.desc, (currentWallpaper == wp.name) and "ATIVO" or "USAR", currentWallpaper == wp.name, function()
+                        currentWallpaper = wp.name auth.savedWallpaper = wp.name auth:save() refreshWallpaper()
+                        notify("Wallpaper", wp.name .. " aplicado!", "ok")
+                    end)
+                end
+
+                UI.addSection(cfgSubs["Aparencia"], "Temas Completos")
+                local thGrid = UI.createGrid(cfgSubs["Aparencia"], 52)
+                for _, tName in ipairs({ "Natal (Christmas)", "Velych Dark", "Crimson Flame", "Obsidian Gold", "Cyber Violet", "Halloween", "Ano Novo", "Carnaval" }) do
+                    local preset = Themes.Presets[tName]
+                    UI.addGridCard(thGrid, tName, "Paleta + borda + efeito", "USAR", auth.savedTheme == tName, function()
+                        for k, v in pairs(preset) do THEME[k] = v end
+                        if preset.DefaultEffect then bgEffect = preset.DefaultEffect profiles.data.bgEffect = bgEffect profiles:save() end
+                        if preset.DefaultWallpaper then currentWallpaper = preset.DefaultWallpaper auth.savedWallpaper = currentWallpaper end
+                        auth.savedTheme = tName auth:save()
+                        for _, fn in ipairs(themeHooks) do pcall(fn) end
+                        notify("Tema", tName .. " aplicado!", "ok")
+                    end)
+                end
+
+                -- Sub: Atalhos
+                for _, bd in ipairs({
+                    { id = "ToggleMenu", label = "Ocultar / Exibir Menu" },
+                    { id = "AutoClick", label = "Auto Clicker" },
+                    { id = "Fly", label = "Fly [VIP]" },
+                    { id = "Noclip", label = "Noclip [VIP]" },
+                    { id = "PlayerEsp", label = "ESP Master" }
+                }) do
+                    local _, curN = profiles:getKeybind(bd.id)
+                    UI.addActionCard(cfgSubs["Atalhos"], "Atalho: " .. bd.label, "Clique e pressione a nova tecla", "[" .. curN .. "]", function()
+                        capturingBind = bd.id notify("Keybind", "Pressione uma tecla para " .. bd.id .. "...", "warn")
+                    end)
+                end
+
+                -- Sub: Nuvem & Backup
+                if CloudMod then
+                    UI.addActionCard(cfgSubs["Nuvem"], "Backup na Nuvem: Salvar", "Salva suas configs na sua conta (Cloudflare D1)", "Salvar >", function()
+                        task.spawn(function()
+                            local okC, errC = CloudMod.saveCloudConfig(account, { profile = profiles.data, theme = auth.savedTheme, wallpaper = currentWallpaper })
+                            notify("Nuvem", okC and "Backup salvo na nuvem!" or tostring(errC), okC and "ok" or "err")
+                        end)
+                    end)
+                    UI.addActionCard(cfgSubs["Nuvem"], "Backup na Nuvem: Carregar", "Restaura suas configs de outro PC ou celular", "Carregar >", function()
+                        task.spawn(function()
+                            local okC, data, errC = CloudMod.loadCloudConfig(account)
+                            if okC and type(data) == "table" then
+                                if type(data.profile) == "table" then for k, v in pairs(data.profile) do profiles.data[k] = v end profiles:save() end
+                                if data.wallpaper then currentWallpaper = data.wallpaper auth.savedWallpaper = data.wallpaper auth:save() refreshWallpaper() end
+                                if data.profile and data.profile.bgEffect then bgEffect = data.profile.bgEffect end
+                                notify("Nuvem", "Configuracoes restauradas!", "ok")
+                            else
+                                notify("Nuvem", tostring(errC or "Sem backup."), "warn")
+                            end
+                        end)
+                    end)
+                end
+                local cfgBox = UI.addInput(cfgSubs["Nuvem"], "Codigo VELYCH1-... para importar/exportar...")
+                UI.addActionCard(cfgSubs["Nuvem"], "Exportar Codigo Local", "Copia codigo VELYCH1-... para compartilhar", "Copiar >", function()
+                    local code = profiles:exportCode({ theme = auth.savedTheme, wallpaper = currentWallpaper })
+                    cfgBox.Text = code if setclipboard then pcall(setclipboard, code) end
+                    notify("Config", "Codigo copiado!", "ok")
+                end)
+                UI.addActionCard(cfgSubs["Nuvem"], "Importar Codigo Local", "Aplica o codigo colado acima (suporta temas criados no Site!)", "Importar >", function()
+                    local okI, meta = profiles:importCode(cfgBox.Text)
+                    if okI then
+                        if type(meta) == "table" then
+                            if meta.wallpaper then currentWallpaper = meta.wallpaper refreshWallpaper() end
+                            if type(meta.customTheme) == "table" then
+                                local ct = meta.customTheme
+                                local function toC3(arr) return (type(arr) == "table" and #arr == 3) and Color3.fromRGB(arr[1], arr[2], arr[3]) or nil end
+                                if toC3(ct.Bg) then THEME.Bg = toC3(ct.Bg) end
+                                if toC3(ct.Sidebar) then THEME.Sidebar = toC3(ct.Sidebar) end
+                                if toC3(ct.Card) then THEME.Card = toC3(ct.Card) end
+                                if toC3(ct.Border) then THEME.Border = toC3(ct.Border) end
+                                if toC3(ct.Accent) then THEME.Accent = toC3(ct.Accent) end
+                                if ct.glassDim then glassDim = tonumber(ct.glassDim) or glassDim end
+                                for _, fn in ipairs(themeHooks) do pcall(fn) end
+                            end
+                        end
+                        notify("Config", "Restaurada com sucesso!", "ok")
+                    else notify("Erro", tostring(meta), "err") end
+                end)
+            end
+
+            -- 9. ABA ADMIN COMPLETA IN-GAME (EXCLUSIVA DO DONO — CONECTADA AO WORKER)
+            if pageAdmin and account.isOwner then
+                do
+                    local aSubs = UI.createSubTabs(pageAdmin, { "Controle", "Online", "Moderacao" })
+
+                    UI.addToggle(aSubs["Controle"], "Simular Modo Free (Preview)", "Testa bloqueios [VIP]", false, function(v) previewFreeMode = v end)
+                    local annIn = UI.addInput(aSubs["Controle"], "Texto do novo anuncio ao vivo...")
+                    UI.addActionCard(aSubs["Controle"], "Enviar Anuncio Global", "Exibe Toast ao vivo para todos os usuarios", "Enviar >", function()
+                        if not CloudMod or annIn.Text:gsub("%s+", "") == "" then return end
+                        task.spawn(function()
+                            local ok, dec, err = CloudMod.ownerAction(account, "anuncio", { texto = annIn.Text })
+                            annIn.Text = ""
+                            notify("Admin", ok and tostring(dec.message) or tostring(err), ok and "ok" or "err")
+                        end)
+                    end)
+                    local radT = UI.addInput(aSubs["Controle"], "Nome da musica na Radio...")
+                    local radS = UI.addInput(aSubs["Controle"], "Roblox Audio ID ou link .mp3...")
+                    UI.addActionCard(aSubs["Controle"], "Atualizar Radio TempoHub", "Toca a faixa para todos em Modo Radio", "Tocar >", function()
+                        if not CloudMod or radS.Text:gsub("%s+", "") == "" then return end
+                        task.spawn(function()
+                            local ok, dec, err = CloudMod.ownerAction(account, "radio", { titulo = radT.Text ~= "" and radT.Text or "Radio", fonte = radS.Text })
+                            notify("Radio", ok and tostring(dec.message) or tostring(err), ok and "ok" or "err")
+                        end)
+                    end)
+                    UI.addActionCard(aSubs["Controle"], "Pausar Hub (Manutencao ON)", "Trava acesso de usuarios comuns", "Pausar", function()
+                        task.spawn(function()
+                            local ok, dec, err = CloudMod.ownerAction(account, "manutencao", { ativo = true })
+                            notify("Admin", ok and tostring(dec.message) or tostring(err), ok and "warn" or "err")
+                        end)
+                    end)
+                    UI.addActionCard(aSubs["Controle"], "Liberar Hub (Manutencao OFF)", "Reativa o TempoHub para todos", "Liberar", function()
+                        task.spawn(function()
+                            local ok, dec, err = CloudMod.ownerAction(account, "manutencao", { ativo = false })
+                            notify("Admin", ok and tostring(dec.message) or tostring(err), ok and "ok" or "err")
+                        end)
+                    end)
+
+                    -- Sub: Online Agora
+                    local onWrap = Instance.new("Frame")
+                    onWrap.Size = UDim2.new(1, 0, 0, 0)
+                    onWrap.AutomaticSize = Enum.AutomaticSize.Y
+                    onWrap.BackgroundTransparency = 1
+                    onWrap.ZIndex = 7
+                    onWrap.Parent = aSubs["Online"]
+                    local onLay = Instance.new("UIListLayout")
+                    onLay.Padding = UDim.new(0, 6)
+                    onLay.Parent = onWrap
+
+                    UI.addActionCard(aSubs["Online"], "Atualizar Lista de Usuarios Online", "Busca quem esta com o TempoHub aberto agora", "Atualizar >", function()
+                        if not CloudMod then return end
+                        task.spawn(function()
+                            local ok, dec, err = CloudMod.ownerOverview(account)
+                            for _, c in ipairs(onWrap:GetChildren()) do if c:IsA("TextButton") then c:Destroy() end end
+                            if not ok or not dec then notify("Admin", tostring(err or "Erro"), "err") return end
+                            local list = dec.online or {}
+                            if #list == 0 then notify("Online", "0 usuarios ativos nos ultimos 5 min.", "ok") return end
+                            for _, s in ipairs(list) do
+                                UI.addActionCard(onWrap, tostring(s.hub_user) .. " (" .. tostring(s.roblox) .. ")", tostring(s.game) .. " • " .. tostring(s.executor), "v" .. tostring(s.version or "?"), function() end)
+                            end
+                        end)
+                    end)
+
+                    -- Sub: Moderacao & JobId
+                    local modTarget = UI.addInput(aSubs["Moderacao"], "Usuario KeyAuth ou HWID para banir/mutar...")
+                    UI.addActionCard(aSubs["Moderacao"], "Banir Usuario / HWID", "Adiciona a Blacklist global imediatamente", "Banir", function()
+                        if not CloudMod or modTarget.Text:gsub("%s+", "") == "" then return end
+                        task.spawn(function()
+                            local ok, dec, err = CloudMod.ownerAction(account, "banir", { alvo = modTarget.Text })
+                            notify("Moderacao", ok and tostring(dec.message) or tostring(err), ok and "warn" or "err")
+                        end)
+                    end)
+                    UI.addActionCard(aSubs["Moderacao"], "Desbanir Usuario / HWID", "Remove da Blacklist", "Desbanir", function()
+                        if not CloudMod or modTarget.Text:gsub("%s+", "") == "" then return end
+                        task.spawn(function()
+                            local ok, dec, err = CloudMod.ownerAction(account, "desbanir", { alvo = modTarget.Text })
+                            notify("Moderacao", ok and tostring(dec.message) or tostring(err), ok and "ok" or "err")
+                        end)
+                    end)
+                    UI.addActionCard(aSubs["Moderacao"], "Limpar Chat Privado", "Apaga todas as mensagens do Chat TempoHub", "Limpar", function()
+                        task.spawn(function()
+                            local ok, dec, err = CloudMod.ownerAction(account, "limparchat", {})
+                            notify("Chat", ok and tostring(dec.message) or tostring(err), ok and "ok" or "err")
+                        end)
+                    end)
+                    local jidIn = UI.addInput(aSubs["Moderacao"], "Cole um JobId para entrar no servidor...")
+                    UI.addActionCard(aSubs["Moderacao"], "Entrar no Servidor (JobId)", "Teleporta para a instancia informada", "Entrar >", function()
+                        local j = jidIn.Text:gsub("%s+", "")
+                        if j ~= "" and Util.Services.TeleportService then pcall(function() Util.Services.TeleportService:TeleportToPlaceInstance(game.PlaceId, j, Util.Services.Players.LocalPlayer) end) end
+                    end)
+                end
+            end
+
+            -- Controles da Janela com Animacoes Fluidas
+            btnMin.MouseButton1Click:Connect(function()
+                isMinimized = not isMinimized
+                body.Visible = not isMinimized
+                Util.tween(main, 0.24, { Size = isMinimized and UDim2.new(0, 340, 0, 44) or (isExpanded and EXPANDED_SIZE or NORMAL_SIZE) }, Enum.EasingStyle.Quint)
+            end)
+            btnMax.MouseButton1Click:Connect(function()
+                if isMinimized then isMinimized = false body.Visible = true end
+                isExpanded = not isExpanded
+                Util.tween(main, 0.24, { Size = isExpanded and EXPANDED_SIZE or NORMAL_SIZE }, Enum.EasingStyle.Quint)
+            end)
+
+            local keyConn
+            local function fullCleanup()
+                hubAlive = false
+                if keyConn then keyConn:Disconnect() keyConn = nil end
+                if watermark then watermark.destroy() end
+                if miniPlayer then miniPlayer.destroy() end
+                if toastMgr then toastMgr.destroy() end
+                if macro then macro:destroy() end
+                if pianoRec then pianoRec:destroy() end
+                if visuals then visuals:destroy() end
+                universal:stopSpectate()
+                engine:stop()
+                music:destroy()
+                universal:destroy()
+                for _, fn in ipairs(gameCleanup) do pcall(fn) end
+                if screenGui and screenGui.Parent then screenGui:Destroy() end
+            end
+
+            btnClose.MouseButton1Click:Connect(function()
+                local tw = Util.tween(main, 0.2, { Size = UDim2.new(0, 700, 0, 440), BackgroundTransparency = 1 })
+                if tw then tw.Completed:Wait() end
+                fullCleanup()
+            end)
+
+            keyConn = Util.Services.UserInputService.InputBegan:Connect(function(inp, gp)
+                if gp or inp.UserInputType ~= Enum.UserInputType.Keyboard then return end
+                if capturingBind then
+                    local t = capturingBind capturingBind = nil
+                    profiles:setKeybind(t, inp.KeyCode)
+                    notify("Keybind", t .. " -> " .. inp.KeyCode.Name, "ok")
+                    return
+                end
+                local kc = inp.KeyCode
+                if kc == profiles:getKeybind("ToggleMenu") then
+                    if main.Visible then
+                        Util.tween(main, 0.16, { Size = UDim2.new(0, 740, 0, 470) })
+                        task.delay(0.15, function() main.Visible = false end)
+                    else
+                        main.Size = UDim2.new(0, 740, 0, 470)
+                        main.Visible = true
+                        Util.tween(main, 0.26, { Size = isExpanded and EXPANDED_SIZE or NORMAL_SIZE }, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+                    end
+                elseif kc == profiles:getKeybind("AutoClick") then
+                    universal:setAutoClick(not universal.autoClick)
+                    notify("Auto Clicker", universal.autoClick and "Ativado" or "Desativado", universal.autoClick and "ok" or "warn")
+                elseif kc == profiles:getKeybind("Fly") and hasPremium() then
+                    universal:setFly(not universal.fly)
+                    notify("Fly", universal.fly and "Ativado" or "Desativado", universal.fly and "ok" or "warn")
+                elseif kc == profiles:getKeybind("Noclip") and hasPremium() then
+                    universal.noclip = not universal.noclip
+                    notify("Noclip", universal.noclip and "Ativado" or "Desativado", universal.noclip and "ok" or "warn")
+                elseif kc == profiles:getKeybind("PlayerEsp") and visuals then
+                    visuals.cfg.enabled = not visuals.cfg.enabled
+                    notify("ESP", visuals.cfg.enabled and "Ativado" or "Desativado", visuals.cfg.enabled and "ok" or "warn")
+                end
+            end)
+
+            local env = (getgenv and getgenv()) or _G
+            env.TempoHubCleanup = fullCleanup
+
+            -- Watchdog (Sessao + Heartbeat + Anuncio + Radio)
+            local lastAnn = tostring(RemoteConfig.announcement or "")
+            local lastRadioTs = (type(RemoteConfig.radio) == "table" and tonumber(RemoteConfig.radio.updatedAt)) or 0
+            task.spawn(function()
+                auth:sendHeartbeat(account, Detected, HubVersion)
+                while hubAlive do
+                    task.wait(90)
+                    if not hubAlive then break end
+                    auth:sendHeartbeat(account, Detected, HubVersion)
+                    local valid, reason = auth:verifyActiveSession()
+                    if not valid then
+                        notify("Licenca", tostring(reason), "err")
+                        task.wait(1.5)
+                        fullCleanup()
+                        break
+                    end
+                    if FetchConfig then
+                        local lc = FetchConfig()
+                        if lc then
+                            if lc.announcement and tostring(lc.announcement) ~= lastAnn and tostring(lc.announcement) ~= "" then
+                                lastAnn = tostring(lc.announcement)
+                                playSfx("toast")
+                                notify("Anuncio TempoHub", lastAnn, "ok")
+                            end
+                            if profiles.data.radioSync == true and type(lc.radio) == "table" and lc.radio.source and lc.radio.source ~= "" then
+                                local rTs = tonumber(lc.radio.updatedAt) or 0
+                                if rTs > lastRadioTs then
+                                    lastRadioTs = rTs
+                                    music:playTrackObject({ title = lc.radio.title or "Radio", source = lc.radio.source, kind = "Radio" })
+                                    notify("Radio TempoHub", "Tocando: " .. tostring(lc.radio.title), "ok")
+                                end
+                            end
+                        end
+                    end
+                end
+            end)
+
+            switchTab(initialTab or Detected.tabName)
+            notify("TempoHub v" .. HubVersion, "Bem-vindo, " .. account.username .. "!", "ok")
+        end
+
+        showAuthStage()
+    end
+
+    return HubUI
+end
