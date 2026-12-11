@@ -598,7 +598,7 @@ return function(Util)
             { lbl = "ESP + Neon", msg = "Ative ESP, Chapeu Chines e shader Cyberpunk." }
         }) do
             local cb = Instance.new("TextButton")
-            cb.Size = UDim2.new(0, 86, 1, 0)
+            cb.Size = UDim2.new(0.25, -3, 1, 0)
             cb.BackgroundColor3 = THEME.Card
             cb.Text = chip.lbl
             cb.Font = Enum.Font.GothamSemibold

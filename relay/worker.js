@@ -805,7 +805,7 @@ export default {
         return json({ ok: true });
       }
 
-      // ---------- Voz Feminina Neural PT-BR (Gemini 2.5 Flash TTS -> WAV 24kHz de estudio)
+      // ---------- Voz Feminina Neural PT-BR (Gemini Neural TTS -> WAV 24kHz de estudio)
       if (request.method === "GET" && path === "/tts") {
         const u = await requireUser(env, url.searchParams.get("auth"));
         if (!u) return new Response("unauthorized", { status: 401 });
@@ -817,43 +817,48 @@ export default {
 
         if (env.GEMINI_API_KEY) {
           try {
-            const ttsGemUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=${encodeURIComponent(env.GEMINI_API_KEY)}`;
-            const gr = await fetch(ttsGemUrl, {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({
-                contents: [{ parts: [{ text: "Fale em portugues do Brasil de forma natural, acolhedora e fluida: " + text }] }],
-                generationConfig: {
-                  responseModalities: ["AUDIO"],
-                  speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName } } },
-                },
-              }),
-            });
-            if (gr.ok) {
-              const gData = await gr.json();
-              const b64 = gData?.candidates?.[0]?.content?.parts?.[0]?.inlineData?.data;
-              if (b64) {
-                const bin = atob(b64);
-                const pcmLen = bin.length;
-                const wav = new Uint8Array(44 + pcmLen);
-                const dv = new DataView(wav.buffer);
-                const writeStr = (off, s) => { for (let i = 0; i < s.length; i++) wav[off + i] = s.charCodeAt(i); };
-                writeStr(0, "RIFF");
-                dv.setUint32(4, 36 + pcmLen, true);
-                writeStr(8, "WAVE");
-                writeStr(12, "fmt ");
-                dv.setUint32(16, 16, true);
-                dv.setUint16(20, 1, true); // PCM
-                dv.setUint16(22, 1, true); // Mono
-                dv.setUint32(24, 24000, true); // 24kHz
-                dv.setUint32(28, 24000 * 2, true);
-                dv.setUint16(32, 2, true);
-                dv.setUint16(34, 16, true); // 16-bit
-                writeStr(36, "data");
-                dv.setUint32(40, pcmLen, true);
-                for (let i = 0; i < pcmLen; i++) wav[44 + i] = bin.charCodeAt(i);
-                return new Response(wav, { status: 200, headers: { "Content-Type": "audio/wav", ...CORS } });
+            const ttsCandidates = ["gemini-2.5-flash-preview-tts", "gemini-2.5-pro-preview-tts", "gemini-3-flash-preview-tts"];
+            let b64 = null;
+            for (const mName of ttsCandidates) {
+              const ttsGemUrl = `https://generativelanguage.googleapis.com/v1beta/models/${mName}:generateContent?key=${encodeURIComponent(env.GEMINI_API_KEY)}`;
+              const gr = await fetch(ttsGemUrl, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                  contents: [{ parts: [{ text: "Fale em portugues do Brasil de forma natural, acolhedora e fluida: " + text }] }],
+                  generationConfig: {
+                    responseModalities: ["AUDIO"],
+                    speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName } } },
+                  },
+                }),
+              });
+              if (gr.ok) {
+                const gData = await gr.json();
+                b64 = gData?.candidates?.[0]?.content?.parts?.[0]?.inlineData?.data || null;
+                if (b64) break;
               }
+            }
+            if (b64) {
+              const bin = atob(b64);
+              const pcmLen = bin.length;
+              const wav = new Uint8Array(44 + pcmLen);
+              const dv = new DataView(wav.buffer);
+              const writeStr = (off, s) => { for (let i = 0; i < s.length; i++) wav[off + i] = s.charCodeAt(i); };
+              writeStr(0, "RIFF");
+              dv.setUint32(4, 36 + pcmLen, true);
+              writeStr(8, "WAVE");
+              writeStr(12, "fmt ");
+              dv.setUint32(16, 16, true);
+              dv.setUint16(20, 1, true);
+              dv.setUint16(22, 1, true);
+              dv.setUint32(24, 24000, true);
+              dv.setUint32(28, 24000 * 2, true);
+              dv.setUint16(32, 2, true);
+              dv.setUint16(34, 16, true);
+              writeStr(36, "data");
+              dv.setUint32(40, pcmLen, true);
+              for (let i = 0; i < pcmLen; i++) wav[44 + i] = bin.charCodeAt(i);
+              return new Response(wav, { status: 200, headers: { "Content-Type": "audio/wav", ...CORS } });
             }
           } catch {}
         }
@@ -927,20 +932,45 @@ export default {
         }
         contents.push({ role: "user", parts });
 
-        const gemUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(env.GEMINI_API_KEY)}`;
-        const gr = await fetch(gemUrl, {
-          method: "POST",
-          headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({
-            system_instruction: { parts: [{ text: sysPrompt }] },
-            contents,
-            generationConfig: { responseMimeType: "application/json", temperature: 0.6, maxOutputTokens: 700 },
-          }),
+        const payloadBody = JSON.stringify({
+          system_instruction: { parts: [{ text: sysPrompt }] },
+          contents,
+          generationConfig: { responseMimeType: "application/json", temperature: 0.6, maxOutputTokens: 700 },
         });
-        if (!gr.ok) {
-          const errTxt = await gr.text().catch(() => "");
-          return json({ ok: false, error: "Erro Gemini (" + gr.status + "): " + errTxt.slice(0, 120) }, 502);
+
+        // Auto-descoberta de modelo Gemini ativo para a API Key do usuario (evita 404 de modelos aposentados)
+        const modelCandidates = ["gemini-flash-latest", "gemini-3.5-flash", "gemini-3-flash-preview", "gemini-2.5-flash-lite"];
+        let gr = null;
+        let lastErr = "";
+        for (const mName of modelCandidates) {
+          const gemUrl = `https://generativelanguage.googleapis.com/v1beta/models/${mName}:generateContent?key=${encodeURIComponent(env.GEMINI_API_KEY)}`;
+          const r = await fetch(gemUrl, { method: "POST", headers: { "Content-Type": "application/json" }, body: payloadBody });
+          if (r.ok) { gr = r; break; }
+          lastErr = "Erro Gemini (" + r.status + "): " + (await r.text().catch(() => "")).slice(0, 120);
+          if (r.status !== 404) break;
         }
+        // Fallback final: lista dinamicamente os modelos ativos na conta do usuario
+        if (!gr) {
+          try {
+            const listRes = await fetch(`https://generativelanguage.googleapis.com/v1beta/models?key=${encodeURIComponent(env.GEMINI_API_KEY)}`);
+            if (listRes.ok) {
+              const listData = await listRes.json();
+              const found = (listData.models || []).find((m) =>
+                Array.isArray(m.supportedGenerationMethods) &&
+                m.supportedGenerationMethods.includes("generateContent") &&
+                /gemini/i.test(m.name) &&
+                !/tts|embedding|imagen|veo/i.test(m.name)
+              );
+              if (found && found.name) {
+                const dynUrl = `https://generativelanguage.googleapis.com/v1beta/${found.name}:generateContent?key=${encodeURIComponent(env.GEMINI_API_KEY)}`;
+                const r2 = await fetch(dynUrl, { method: "POST", headers: { "Content-Type": "application/json" }, body: payloadBody });
+                if (r2.ok) gr = r2;
+                else lastErr = "Erro Gemini (" + r2.status + "): " + (await r2.text().catch(() => "")).slice(0, 120);
+              }
+            }
+          } catch {}
+        }
+        if (!gr) return json({ ok: false, error: lastErr || "Nenhum modelo Gemini disponivel na sua API Key." }, 502);
         const gData = await gr.json();
         const rawText = gData?.candidates?.[0]?.content?.parts?.[0]?.text || "";
         let parsed = { reply: rawText || "Prontinho!", actions: [], lua: "" };
