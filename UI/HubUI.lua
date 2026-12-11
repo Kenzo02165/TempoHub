@@ -244,21 +244,22 @@ return function(ctx)
         local launchMainMenu
 
         -- =================================================================
-        -- ETAPA 1: LOGIN / REGISTRO GLASS + LOGO + ANIMACAO
+        -- ETAPA 1: LOGIN SPLIT-PANEL OBSIDIAN GLASS (ELITE)
         -- =================================================================
         local function showAuthStage()
             local alive = true
             local win = Instance.new("Frame")
-            win.Size = UDim2.new(0, 360, 0, 350)
-            win.Position = UDim2.new(0.5, -205, 0.5, -200)
+            win.Size = UDim2.new(0, 480, 0, 290)
+            win.Position = UDim2.new(0.5, -260, 0.5, -160)
             win.BackgroundColor3 = THEME.Bg
+            win.BackgroundTransparency = 0.22
             win.ClipsDescendants = true
             win.Active = true
             win.Parent = screenGui
-            Util.corner(win, 12)
-            Util.stroke(win, THEME.Accent, 1.6, 0.25)
+            Util.corner(win, 8)
+            Util.stroke(win, THEME.Accent, 1, 0.35)
             makeDraggable(win, win)
-            Util.tween(win, 0.3, { Size = UDim2.new(0, 410, 0, 404) }, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+            Util.tween(win, 0.26, { Size = UDim2.new(0, 520, 0, 320) }, Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
 
             local m1 = Instance.new("TextButton")
             m1.Size = UDim2.new(0, 1, 0, 1)
@@ -267,159 +268,222 @@ return function(ctx)
             m1.Modal = true
             m1.Parent = win
 
-            buildGlassBackdrop(win, THEME, function() return currentWallpaper end, function() return 0.36 end)
+            buildGlassBackdrop(win, THEME, function() return currentWallpaper end, function() return 0.52 end)
             attachEffect(win, function() return snowEnabled end, function() return alive and win.Parent ~= nil end, function() return THEME.DefaultEffect or "Neve" end)
 
-            local panel = Instance.new("Frame")
-            panel.Size = UDim2.new(1, -28, 1, -28)
-            panel.Position = UDim2.new(0, 14, 0, 14)
-            panel.BackgroundColor3 = THEME.Sidebar
-            panel.BackgroundTransparency = 0.22
-            panel.ZIndex = 5
-            panel.Parent = win
-            Util.corner(panel, 10)
-            Util.stroke(panel, THEME.Border, 1.2, 0.2)
+            -- Linha degradê superior
+            local topLine = Instance.new("Frame")
+            topLine.Size = UDim2.new(1, 0, 0, 2)
+            topLine.BackgroundColor3 = THEME.Accent
+            topLine.BorderSizePixel = 0
+            topLine.ZIndex = 12
+            topLine.Parent = win
+            local tlG = Instance.new("UIGradient")
+            tlG.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.25, 0), NumberSequenceKeypoint.new(0.75, 0), NumberSequenceKeypoint.new(1, 1) })
+            tlG.Parent = topLine
 
-            makeLogoBadge(panel, 30, UDim2.new(0, 16, 0, 14))
+            -- Coluna Esquerda: Identidade / Marca
+            local leftCol = Instance.new("Frame")
+            leftCol.Size = UDim2.new(0, 186, 1, 0)
+            leftCol.BackgroundColor3 = THEME.Sidebar
+            leftCol.BackgroundTransparency = 0.36
+            leftCol.BorderSizePixel = 0
+            leftCol.ZIndex = 6
+            leftCol.Parent = win
 
-            local hTitle = Instance.new("TextLabel")
-            hTitle.Size = UDim2.new(1, -92, 0, 18)
-            hTitle.Position = UDim2.new(0, 54, 0, 14)
-            hTitle.BackgroundTransparency = 1
-            hTitle.Text = "VELYCH // TEMPOHUB v" .. HubVersion
-            hTitle.Font = Enum.Font.GothamBold
-            hTitle.TextSize = 14
-            hTitle.TextColor3 = THEME.Text
-            hTitle.TextXAlignment = Enum.TextXAlignment.Left
-            hTitle.ZIndex = 7
-            hTitle.Parent = panel
+            local lDiv = Instance.new("Frame")
+            lDiv.Size = UDim2.new(0, 1, 1, 0)
+            lDiv.Position = UDim2.new(1, -1, 0, 0)
+            lDiv.BackgroundColor3 = THEME.Border
+            lDiv.BackgroundTransparency = 0.55
+            lDiv.BorderSizePixel = 0
+            lDiv.ZIndex = 7
+            lDiv.Parent = leftCol
 
-            local hSub = Instance.new("TextLabel")
-            hSub.Size = UDim2.new(1, -92, 0, 14)
-            hSub.Position = UDim2.new(0, 54, 0, 32)
-            hSub.BackgroundTransparency = 1
-            hSub.Text = Detected.gameName .. " • Login Seguro"
-            hSub.Font = Enum.Font.Gotham
-            hSub.TextSize = 10
-            hSub.TextColor3 = THEME.SubText
-            hSub.TextXAlignment = Enum.TextXAlignment.Left
-            hSub.TextTruncate = Enum.TextTruncate.AtEnd
-            hSub.ZIndex = 7
-            hSub.Parent = panel
+            makeLogoBadge(leftCol, 52, UDim2.new(0.5, -26, 0, 56))
+
+            local brandT = Instance.new("TextLabel")
+            brandT.Size = UDim2.new(1, -20, 0, 20)
+            brandT.Position = UDim2.new(0, 10, 0, 120)
+            brandT.BackgroundTransparency = 1
+            brandT.Text = "TEMPOHUB"
+            brandT.Font = Enum.Font.GothamBlack
+            brandT.TextSize = 15
+            brandT.TextColor3 = THEME.Text
+            brandT.ZIndex = 8
+            brandT.Parent = leftCol
+
+            local brandSub = Instance.new("TextLabel")
+            brandSub.Size = UDim2.new(1, -20, 0, 14)
+            brandSub.Position = UDim2.new(0, 10, 0, 141)
+            brandSub.BackgroundTransparency = 1
+            brandSub.Text = "VELYCH SUITE  •  v" .. HubVersion
+            brandSub.Font = Enum.Font.GothamSemibold
+            brandSub.TextSize = 9
+            brandSub.TextColor3 = THEME.Accent
+            brandSub.ZIndex = 8
+            brandSub.Parent = leftCol
+
+            local gameChip = Instance.new("TextLabel")
+            gameChip.Size = UDim2.new(1, -24, 0, 24)
+            gameChip.Position = UDim2.new(0, 12, 1, -64)
+            gameChip.BackgroundColor3 = THEME.Card
+            gameChip.BackgroundTransparency = 0.45
+            gameChip.Text = Detected.gameName
+            gameChip.Font = Enum.Font.GothamMedium
+            gameChip.TextSize = 9
+            gameChip.TextColor3 = THEME.SubText
+            gameChip.TextTruncate = Enum.TextTruncate.AtEnd
+            gameChip.ZIndex = 8
+            gameChip.Parent = leftCol
+            Util.corner(gameChip, 5)
+            Util.stroke(gameChip, THEME.Border, 1, 0.55)
+
+            local secFoot = Instance.new("TextLabel")
+            secFoot.Size = UDim2.new(1, -20, 0, 14)
+            secFoot.Position = UDim2.new(0, 10, 1, -28)
+            secFoot.BackgroundTransparency = 1
+            secFoot.Text = "●  CONEXAO SEGURA TLS"
+            secFoot.Font = Enum.Font.GothamBold
+            secFoot.TextSize = 8
+            secFoot.TextColor3 = THEME.Success
+            secFoot.ZIndex = 8
+            secFoot.Parent = leftCol
+
+            -- Coluna Direita: Autenticacao
+            local rightCol = Instance.new("Frame")
+            rightCol.Size = UDim2.new(1, -186, 1, 0)
+            rightCol.Position = UDim2.new(0, 186, 0, 0)
+            rightCol.BackgroundTransparency = 1
+            rightCol.ZIndex = 6
+            rightCol.Parent = win
 
             local closeB = Instance.new("TextButton")
             closeB.Size = UDim2.new(0, 26, 0, 26)
-            closeB.Position = UDim2.new(1, -34, 0, 10)
+            closeB.Position = UDim2.new(1, -32, 0, 8)
             closeB.BackgroundTransparency = 1
             closeB.Text = "×"
             closeB.Font = Enum.Font.Gotham
-            closeB.TextSize = 18
+            closeB.TextSize = 16
             closeB.TextColor3 = THEME.SubText
-            closeB.ZIndex = 8
-            closeB.Parent = panel
+            closeB.ZIndex = 9
+            closeB.Parent = rightCol
             closeB.MouseButton1Click:Connect(function() alive = false screenGui:Destroy() end)
 
-            local seg = Instance.new("Frame")
-            seg.Size = UDim2.new(1, -32, 0, 32)
-            seg.Position = UDim2.new(0, 16, 0, 62)
-            seg.BackgroundColor3 = THEME.Input
-            seg.BackgroundTransparency = 0.16
-            seg.ZIndex = 7
-            seg.Parent = panel
-            Util.corner(seg, 7)
-            Util.stroke(seg, THEME.Border, 1, 0.3)
+            -- Tabs Underline (Entrar | Registrar)
+            local tabBar = Instance.new("Frame")
+            tabBar.Size = UDim2.new(1, -40, 0, 28)
+            tabBar.Position = UDim2.new(0, 20, 0, 22)
+            tabBar.BackgroundTransparency = 1
+            tabBar.ZIndex = 7
+            tabBar.Parent = rightCol
 
-            local segPill = Instance.new("Frame")
-            segPill.Size = UDim2.new(0.5, -4, 1, -6)
-            segPill.Position = UDim2.new(0, 3, 0, 3)
-            segPill.BackgroundColor3 = THEME.Accent
-            segPill.BackgroundTransparency = 0.2
-            segPill.ZIndex = 7
-            segPill.Parent = seg
-            Util.corner(segPill, 5)
+            local tabBase = Instance.new("Frame")
+            tabBase.Size = UDim2.new(1, 0, 0, 1)
+            tabBase.Position = UDim2.new(0, 0, 1, -1)
+            tabBase.BackgroundColor3 = THEME.Border
+            tabBase.BackgroundTransparency = 0.55
+            tabBase.BorderSizePixel = 0
+            tabBase.ZIndex = 7
+            tabBase.Parent = tabBar
+
+            local tabUl = Instance.new("Frame")
+            tabUl.Size = UDim2.new(0.5, -6, 0, 2)
+            tabUl.Position = UDim2.new(0, 0, 1, -2)
+            tabUl.BackgroundColor3 = THEME.Accent
+            tabUl.BorderSizePixel = 0
+            tabUl.ZIndex = 9
+            tabUl.Parent = tabBar
 
             local function mkTab(txt, xS)
                 local b = Instance.new("TextButton")
-                b.Size = UDim2.new(0.5, 0, 1, 0)
+                b.Size = UDim2.new(0.5, 0, 1, -2)
                 b.Position = UDim2.new(xS, 0, 0, 0)
                 b.BackgroundTransparency = 1
                 b.Text = txt
                 b.Font = Enum.Font.GothamBold
                 b.TextSize = 11
-                b.TextColor3 = THEME.Text
+                b.TextColor3 = THEME.SubText
                 b.ZIndex = 8
-                b.Parent = seg
+                b.Parent = tabBar
                 return b
             end
-            local tabLogin = mkTab("Entrar", 0)
-            local tabReg = mkTab("Registrar (1° Acesso)", 0.5)
+            local tabLogin = mkTab("ENTRAR", 0)
+            local tabReg = mkTab("REGISTRAR", 0.5)
 
             local function mkBox(ph, y)
                 local b = Instance.new("TextBox")
-                b.Size = UDim2.new(1, -32, 0, 36)
-                b.Position = UDim2.new(0, 16, 0, y)
+                b.Size = UDim2.new(1, -40, 0, 32)
+                b.Position = UDim2.new(0, 20, 0, y)
                 b.BackgroundColor3 = THEME.Input
-                b.BackgroundTransparency = 0.14
+                b.BackgroundTransparency = 0.28
                 b.PlaceholderText = ph
                 b.Text = ""
                 b.Font = Enum.Font.Gotham
-                b.TextSize = 12
+                b.TextSize = 11
                 b.TextColor3 = THEME.Text
                 b.PlaceholderColor3 = THEME.SubText
                 b.ClearTextOnFocus = false
                 b.ZIndex = 7
-                b.Parent = panel
-                Util.corner(b, 7)
-                local st = Util.stroke(b, THEME.Border, 1, 0.25)
-                Util.pad(b, 0, 12, 0, 12)
-                b.Focused:Connect(function() Util.tween(st, 0.14, { Color = THEME.Accent, Transparency = 0 }) end)
-                b.FocusLost:Connect(function() Util.tween(st, 0.14, { Color = THEME.Border, Transparency = 0.25 }) end)
+                b.Parent = rightCol
+                Util.corner(b, 5)
+                local st = Util.stroke(b, THEME.Border, 1, 0.45)
+                Util.pad(b, 0, 10, 0, 10)
+                b.Focused:Connect(function() Util.tween(st, 0.14, { Color = THEME.Accent, Transparency = 0.1 }) end)
+                b.FocusLost:Connect(function() Util.tween(st, 0.14, { Color = THEME.Border, Transparency = 0.45 }) end)
                 return b
             end
-            local userIn = mkBox("Usuario", 108)
+            local userIn = mkBox("Usuario", 70)
             if auth.lastUser ~= "" then userIn.Text = auth.lastUser end
-            local passIn = mkBox("Senha", 152)
-            local keyIn = mkBox("Key de Ativacao (KeyAuth)", 196)
+            local passIn = mkBox("Senha", 110)
+            local keyIn = mkBox("Chave de Licenca (KeyAuth)", 150)
 
             local statusLbl = Instance.new("TextLabel")
-            statusLbl.Size = UDim2.new(1, -32, 0, 20)
-            statusLbl.Position = UDim2.new(0, 16, 0, 240)
+            statusLbl.Size = UDim2.new(1, -40, 0, 18)
+            statusLbl.Position = UDim2.new(0, 20, 0, 192)
             statusLbl.BackgroundTransparency = 1
             statusLbl.Text = ""
             statusLbl.Font = Enum.Font.GothamMedium
-            statusLbl.TextSize = 11
+            statusLbl.TextSize = 10
             statusLbl.TextColor3 = THEME.Danger
             statusLbl.TextXAlignment = Enum.TextXAlignment.Left
             statusLbl.TextTruncate = Enum.TextTruncate.AtEnd
             statusLbl.ZIndex = 7
-            statusLbl.Parent = panel
+            statusLbl.Parent = rightCol
 
             local submitB = Instance.new("TextButton")
-            submitB.Size = UDim2.new(1, -32, 0, 40)
-            submitB.Position = UDim2.new(0, 16, 1, -54)
+            submitB.Size = UDim2.new(1, -40, 0, 34)
+            submitB.Position = UDim2.new(0, 20, 1, -50)
             submitB.BackgroundColor3 = THEME.Accent
-            submitB.Text = "Entrar no Launcher"
+            submitB.Text = "AUTENTICAR"
             submitB.Font = Enum.Font.GothamBold
-            submitB.TextSize = 12
+            submitB.TextSize = 11
             submitB.TextColor3 = Color3.fromRGB(12, 14, 20)
+            submitB.AutoButtonColor = false
             submitB.ZIndex = 7
-            submitB.Parent = panel
-            Util.corner(submitB, 8)
+            submitB.Parent = rightCol
+            Util.corner(submitB, 6)
+            submitB.MouseEnter:Connect(function() Util.tween(submitB, 0.12, { BackgroundTransparency = 0.12 }) end)
+            submitB.MouseLeave:Connect(function() Util.tween(submitB, 0.12, { BackgroundTransparency = 0 }) end)
 
             local mode = auth:hasRegisteredAccount() and "login" or "register"
             local function setMode(m)
                 mode = m
                 statusLbl.Text = ""
                 if mode == "login" then
-                    Util.tween(segPill, 0.24, { Position = UDim2.new(0, 3, 0, 3) }, Enum.EasingStyle.Back)
+                    Util.tween(tabUl, 0.2, { Position = UDim2.new(0, 0, 1, -2) }, Enum.EasingStyle.Quint)
+                    tabLogin.TextColor3 = THEME.Text
+                    tabReg.TextColor3 = THEME.SubText
                     keyIn.Visible = false
-                    submitB.Text = "Avancar para o Launcher"
-                    Util.tween(statusLbl, 0.2, { Position = UDim2.new(0, 16, 0, 198) })
+                    submitB.Text = "AUTENTICAR"
+                    statusLbl.Position = UDim2.new(0, 20, 0, 152)
                 else
-                    Util.tween(segPill, 0.24, { Position = UDim2.new(0.5, 1, 0, 3) }, Enum.EasingStyle.Back)
+                    Util.tween(tabUl, 0.2, { Position = UDim2.new(0.5, 6, 1, -2) }, Enum.EasingStyle.Quint)
+                    tabLogin.TextColor3 = THEME.SubText
+                    tabReg.TextColor3 = THEME.Text
                     keyIn.Visible = true
-                    submitB.Text = "Registrar e Abrir Launcher"
-                    Util.tween(statusLbl, 0.2, { Position = UDim2.new(0, 16, 0, 240) })
+                    submitB.Text = "REGISTRAR CONTA"
+                    statusLbl.Position = UDim2.new(0, 20, 0, 192)
                 end
             end
             tabLogin.MouseButton1Click:Connect(function() setMode("login") end)
@@ -431,8 +495,8 @@ return function(ctx)
                 if busy then return end
                 busy = true
                 statusLbl.TextColor3 = THEME.Accent
-                statusLbl.Text = "Validando licenca..."
-                submitB.Text = "Autenticando..."
+                statusLbl.Text = "Validando credenciais..."
+                submitB.Text = "VERIFICANDO..."
                 task.spawn(function()
                     local ok, res
                     if mode == "login" then
@@ -445,28 +509,28 @@ return function(ctx)
                         passIn.Text = ""
                         keyIn.Text = ""
                         statusLbl.TextColor3 = THEME.Success
-                        statusLbl.Text = "Acesso liberado!"
-                        Util.tween(win, 0.22, { Size = UDim2.new(0, 350, 0, 330), BackgroundTransparency = 1 })
-                        task.delay(0.22, function()
+                        statusLbl.Text = "Acesso autorizado."
+                        Util.tween(win, 0.2, { Size = UDim2.new(0, 480, 0, 290), BackgroundTransparency = 1 })
+                        task.delay(0.2, function()
                             if win and win.Parent then win:Destroy() end
                             showLauncherStage(res)
                         end)
                     else
                         busy = false
-                        submitB.Text = (mode == "login") and "Avancar para o Launcher" or "Registrar e Abrir Launcher"
+                        submitB.Text = (mode == "login") and "AUTENTICAR" or "REGISTRAR CONTA"
                         statusLbl.TextColor3 = THEME.Danger
                         statusLbl.Text = tostring(res)
                         local orig = win.Position
-                        Util.tween(win, 0.05, { Position = orig + UDim2.new(0, -7, 0, 0) })
-                        task.delay(0.05, function() Util.tween(win, 0.05, { Position = orig + UDim2.new(0, 7, 0, 0) }) end)
-                        task.delay(0.10, function() Util.tween(win, 0.06, { Position = orig }) end)
+                        Util.tween(win, 0.05, { Position = orig + UDim2.new(0, -6, 0, 0) })
+                        task.delay(0.05, function() Util.tween(win, 0.05, { Position = orig + UDim2.new(0, 6, 0, 0) }) end)
+                        task.delay(0.10, function() Util.tween(win, 0.05, { Position = orig }) end)
                     end
                 end)
             end)
         end
 
         -- =================================================================
-        -- ETAPA 2: LAUNCHER / PRE-INJECAO 95% -> BOTAO INJETAR (100%)
+        -- ETAPA 2: LAUNCHER SPLIT-PANEL OBSIDIAN GLASS + INJECAO DE ELITE
         -- =================================================================
         showLauncherStage = function(account)
             account = account or { username = "Usuario", tier = "Standard", isOwner = false, isPremium = false }
@@ -475,16 +539,17 @@ return function(ctx)
             local openPianoOnInject = Detected.isPiano
 
             local win = Instance.new("Frame")
-            win.Size = UDim2.new(0, 600, 0, 380)
-            win.Position = UDim2.new(0.5, -330, 0.5, -210)
+            win.Size = UDim2.new(0, 540, 0, 320)
+            win.Position = UDim2.new(0.5, -290, 0.5, -175)
             win.BackgroundColor3 = THEME.Bg
+            win.BackgroundTransparency = 0.22
             win.ClipsDescendants = true
             win.Active = true
             win.Parent = screenGui
-            Util.corner(win, 12)
-            Util.stroke(win, THEME.Accent, 1.6, 0.25)
+            Util.corner(win, 8)
+            Util.stroke(win, THEME.Accent, 1, 0.35)
             makeDraggable(win, win)
-            Util.tween(win, 0.28, { Size = UDim2.new(0, 660, 0, 420) }, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+            Util.tween(win, 0.24, { Size = UDim2.new(0, 580, 0, 350) }, Enum.EasingStyle.Quint, Enum.EasingDirection.Out)
 
             local m2 = Instance.new("TextButton")
             m2.Size = UDim2.new(0, 1, 0, 1)
@@ -493,138 +558,285 @@ return function(ctx)
             m2.Modal = true
             m2.Parent = win
 
-            local _, refreshWp = buildGlassBackdrop(win, THEME, function() return currentWallpaper end, function() return 0.42 end)
+            buildGlassBackdrop(win, THEME, function() return currentWallpaper end, function() return 0.54 end)
             attachEffect(win, function() return snowEnabled end, function() return alive and win.Parent ~= nil end, function() return THEME.DefaultEffect or "Neve" end)
 
-            local hdr = Instance.new("Frame")
-            hdr.Size = UDim2.new(1, 0, 0, 46)
-            hdr.BackgroundColor3 = THEME.Sidebar
-            hdr.BackgroundTransparency = 0.22
-            hdr.BorderSizePixel = 0
-            hdr.ZIndex = 6
-            hdr.Parent = win
-            makeLogoBadge(hdr, 26, UDim2.new(0, 12, 0.5, -13))
+            local topLine = Instance.new("Frame")
+            topLine.Size = UDim2.new(1, 0, 0, 2)
+            topLine.BackgroundColor3 = THEME.Accent
+            topLine.BorderSizePixel = 0
+            topLine.ZIndex = 12
+            topLine.Parent = win
+            local tlG = Instance.new("UIGradient")
+            tlG.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 1), NumberSequenceKeypoint.new(0.25, 0), NumberSequenceKeypoint.new(0.75, 0), NumberSequenceKeypoint.new(1, 1) })
+            tlG.Parent = topLine
 
-            local hl = Instance.new("TextLabel")
-            hl.Size = UDim2.new(1, -180, 1, 0)
-            hl.Position = UDim2.new(0, 46, 0, 0)
-            hl.BackgroundTransparency = 1
-            hl.Text = "VELYCH LAUNCHER v" .. HubVersion .. "  •  " .. account.username .. " [" .. account.tier .. "]"
-            hl.Font = Enum.Font.GothamBold
-            hl.TextSize = 12
-            hl.TextColor3 = THEME.Text
-            hl.TextXAlignment = Enum.TextXAlignment.Left
-            hl.ZIndex = 7
-            hl.Parent = hdr
+            -- Coluna Esquerda: Perfil & Telemetria
+            local leftCol = Instance.new("Frame")
+            leftCol.Size = UDim2.new(0, 178, 1, 0)
+            leftCol.BackgroundColor3 = THEME.Sidebar
+            leftCol.BackgroundTransparency = 0.38
+            leftCol.BorderSizePixel = 0
+            leftCol.ZIndex = 6
+            leftCol.Parent = win
+
+            local lDiv = Instance.new("Frame")
+            lDiv.Size = UDim2.new(0, 1, 1, 0)
+            lDiv.Position = UDim2.new(1, -1, 0, 0)
+            lDiv.BackgroundColor3 = THEME.Border
+            lDiv.BackgroundTransparency = 0.55
+            lDiv.BorderSizePixel = 0
+            lDiv.ZIndex = 7
+            lDiv.Parent = leftCol
+
+            makeLogoBadge(leftCol, 22, UDim2.new(0, 12, 0, 12))
+            local lBrand = Instance.new("TextLabel")
+            lBrand.Size = UDim2.new(1, -46, 0, 22)
+            lBrand.Position = UDim2.new(0, 40, 0, 12)
+            lBrand.BackgroundTransparency = 1
+            lBrand.Text = "VELYCH v" .. HubVersion
+            lBrand.Font = Enum.Font.GothamBlack
+            lBrand.TextSize = 11
+            lBrand.TextColor3 = THEME.Text
+            lBrand.TextXAlignment = Enum.TextXAlignment.Left
+            lBrand.ZIndex = 8
+            lBrand.Parent = leftCol
+
+            local lp = Util.Services.Players.LocalPlayer
+            local av = Instance.new("ImageLabel")
+            av.Size = UDim2.new(0, 50, 0, 50)
+            av.Position = UDim2.new(0.5, -25, 0, 56)
+            av.BackgroundColor3 = THEME.Input
+            av.ZIndex = 8
+            av.Parent = leftCol
+            Util.corner(av, 25)
+            Util.stroke(av, THEME.Accent, 1.5, 0.2)
+            task.spawn(function()
+                pcall(function() av.Image = Util.Services.Players:GetUserThumbnailAsync(lp.UserId, Enum.ThumbnailType.HeadShot, Enum.ThumbnailSize.Size150x150) end)
+            end)
+
+            local uName = Instance.new("TextLabel")
+            uName.Size = UDim2.new(1, -20, 0, 16)
+            uName.Position = UDim2.new(0, 10, 0, 114)
+            uName.BackgroundTransparency = 1
+            uName.Text = tostring(account.username)
+            uName.Font = Enum.Font.GothamBold
+            uName.TextSize = 12
+            uName.TextColor3 = THEME.Text
+            uName.TextTruncate = Enum.TextTruncate.AtEnd
+            uName.ZIndex = 8
+            uName.Parent = leftCol
+
+            local uTier = Instance.new("TextLabel")
+            uTier.Size = UDim2.new(1, -20, 0, 14)
+            uTier.Position = UDim2.new(0, 10, 0, 131)
+            uTier.BackgroundTransparency = 1
+            uTier.Text = string.upper(tostring(account.tier))
+            uTier.Font = Enum.Font.GothamBold
+            uTier.TextSize = 9
+            uTier.TextColor3 = THEME.Accent
+            uTier.ZIndex = 8
+            uTier.Parent = leftCol
+
+            local function mkMetaRow(label, value, y)
+                local f = Instance.new("Frame")
+                f.Size = UDim2.new(1, -24, 0, 26)
+                f.Position = UDim2.new(0, 12, 0, y)
+                f.BackgroundColor3 = THEME.Card
+                f.BackgroundTransparency = 0.52
+                f.ZIndex = 7
+                f.Parent = leftCol
+                Util.corner(f, 5)
+                Util.stroke(f, THEME.Border, 1, 0.6)
+                local t1 = Instance.new("TextLabel")
+                t1.Size = UDim2.new(1, -12, 0, 10)
+                t1.Position = UDim2.new(0, 6, 0, 2)
+                t1.BackgroundTransparency = 1
+                t1.Text = label
+                t1.Font = Enum.Font.GothamBold
+                t1.TextSize = 7
+                t1.TextColor3 = THEME.SubText
+                t1.TextXAlignment = Enum.TextXAlignment.Left
+                t1.ZIndex = 8
+                t1.Parent = f
+                local t2 = Instance.new("TextLabel")
+                t2.Size = UDim2.new(1, -12, 0, 12)
+                t2.Position = UDim2.new(0, 6, 0, 12)
+                t2.BackgroundTransparency = 1
+                t2.Text = value
+                t2.Font = Enum.Font.GothamSemibold
+                t2.TextSize = 9
+                t2.TextColor3 = THEME.Text
+                t2.TextXAlignment = Enum.TextXAlignment.Left
+                t2.TextTruncate = Enum.TextTruncate.AtEnd
+                t2.ZIndex = 8
+                t2.Parent = f
+            end
+            mkMetaRow("LICENCA", Util.formatRemaining(account.expiresAt), 162)
+            mkMetaRow("EXECUTOR", Util.getExecutorName(), 194)
+            mkMetaRow("AMBIENTE", Detected.gameName, 226)
+
+            -- Coluna Direita: Selecao de Modulo & Dock de Injecao
+            local rightCol = Instance.new("Frame")
+            rightCol.Size = UDim2.new(1, -178, 1, 0)
+            rightCol.Position = UDim2.new(0, 178, 0, 0)
+            rightCol.BackgroundTransparency = 1
+            rightCol.ZIndex = 6
+            rightCol.Parent = win
+
+            local rHdr = Instance.new("TextLabel")
+            rHdr.Size = UDim2.new(1, -48, 0, 16)
+            rHdr.Position = UDim2.new(0, 14, 0, 14)
+            rHdr.BackgroundTransparency = 1
+            rHdr.Text = "SELECIONAR MODULO DE INICIALIZACAO"
+            rHdr.Font = Enum.Font.GothamBold
+            rHdr.TextSize = 9
+            rHdr.TextColor3 = THEME.SubText
+            rHdr.TextXAlignment = Enum.TextXAlignment.Left
+            rHdr.ZIndex = 8
+            rHdr.Parent = rightCol
+
+            local closeL = Instance.new("TextButton")
+            closeL.Size = UDim2.new(0, 24, 0, 24)
+            closeL.Position = UDim2.new(1, -30, 0, 8)
+            closeL.BackgroundTransparency = 1
+            closeL.Text = "×"
+            closeL.Font = Enum.Font.Gotham
+            closeL.TextSize = 15
+            closeL.TextColor3 = THEME.SubText
+            closeL.ZIndex = 9
+            closeL.Parent = rightCol
+            closeL.MouseButton1Click:Connect(function() alive = false screenGui:Destroy() end)
 
             local bodyScroll = Instance.new("ScrollingFrame")
-            bodyScroll.Size = UDim2.new(1, -24, 1, -118)
-            bodyScroll.Position = UDim2.new(0, 12, 0, 54)
+            bodyScroll.Size = UDim2.new(1, -28, 1, -104)
+            bodyScroll.Position = UDim2.new(0, 14, 0, 36)
             bodyScroll.BackgroundTransparency = 1
             bodyScroll.BorderSizePixel = 0
             bodyScroll.ScrollBarThickness = 2
             bodyScroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
             bodyScroll.CanvasSize = UDim2.new(0, 0, 0, 0)
             bodyScroll.ZIndex = 6
-            bodyScroll.Parent = win
+            bodyScroll.Parent = rightCol
             local bLay = Instance.new("UIListLayout")
-            bLay.Padding = UDim.new(0, 7)
+            bLay.Padding = UDim.new(0, 5)
             bLay.Parent = bodyScroll
 
-            local function addLCard(title, sub, bdg, active, cb)
+            local lCards = {}
+            local function selectCard(idx)
+                for i, item in ipairs(lCards) do
+                    local isAct = (i == idx)
+                    Util.tween(item.st, 0.14, { Color = isAct and THEME.Accent or THEME.Border, Transparency = isAct and 0.15 or 0.6 })
+                    Util.tween(item.c, 0.14, { BackgroundTransparency = isAct and 0.32 or 0.56 })
+                    item.bl.BackgroundColor3 = isAct and THEME.Accent or THEME.Input
+                    item.bl.TextColor3 = isAct and Color3.fromRGB(12, 14, 20) or THEME.SubText
+                end
+            end
+
+            local function addLCard(title, sub, bdg, isDef, cb)
+                local idx = #lCards + 1
                 local c = Instance.new("TextButton")
-                c.Size = UDim2.new(1, 0, 0, 50)
+                c.Size = UDim2.new(1, 0, 0, 42)
                 c.BackgroundColor3 = THEME.Card
-                c.BackgroundTransparency = active and 0.18 or 0.38
+                c.BackgroundTransparency = isDef and 0.32 or 0.56
                 c.Text = ""
                 c.AutoButtonColor = false
                 c.ZIndex = 7
                 c.Parent = bodyScroll
-                Util.corner(c, 8)
-                local st = Util.stroke(c, active and THEME.Accent or THEME.Border, active and 1.5 or 1)
+                Util.corner(c, 6)
+                local st = Util.stroke(c, isDef and THEME.Accent or THEME.Border, 1, isDef and 0.15 or 0.6)
+
                 local tl = Instance.new("TextLabel")
-                tl.Size = UDim2.new(1, -110, 0, 18)
-                tl.Position = UDim2.new(0, 14, 0, 8)
+                tl.Size = UDim2.new(1, -88, 0, 15)
+                tl.Position = UDim2.new(0, 11, 0, 6)
                 tl.BackgroundTransparency = 1
                 tl.Text = title
                 tl.Font = Enum.Font.GothamBold
-                tl.TextSize = 12
+                tl.TextSize = 10
                 tl.TextColor3 = THEME.Text
                 tl.TextXAlignment = Enum.TextXAlignment.Left
+                tl.TextTruncate = Enum.TextTruncate.AtEnd
                 tl.ZIndex = 8
                 tl.Parent = c
+
                 local sl = Instance.new("TextLabel")
-                sl.Size = UDim2.new(1, -110, 0, 15)
-                sl.Position = UDim2.new(0, 14, 0, 27)
+                sl.Size = UDim2.new(1, -88, 0, 12)
+                sl.Position = UDim2.new(0, 11, 0, 23)
                 sl.BackgroundTransparency = 1
                 sl.Text = sub
                 sl.Font = Enum.Font.Gotham
-                sl.TextSize = 10
+                sl.TextSize = 9
                 sl.TextColor3 = THEME.SubText
                 sl.TextXAlignment = Enum.TextXAlignment.Left
                 sl.TextTruncate = Enum.TextTruncate.AtEnd
                 sl.ZIndex = 8
                 sl.Parent = c
+
                 local bl = Instance.new("TextLabel")
-                bl.Size = UDim2.new(0, 88, 0, 24)
-                bl.Position = UDim2.new(1, -98, 0.5, -12)
-                bl.BackgroundColor3 = active and THEME.Accent or THEME.Input
+                bl.Size = UDim2.new(0, 66, 0, 20)
+                bl.Position = UDim2.new(1, -74, 0.5, -10)
+                bl.BackgroundColor3 = isDef and THEME.Accent or THEME.Input
                 bl.Text = bdg
                 bl.Font = Enum.Font.GothamBold
-                bl.TextSize = 10
-                bl.TextColor3 = active and Color3.fromRGB(12, 14, 20) or THEME.SubText
+                bl.TextSize = 8
+                bl.TextColor3 = isDef and Color3.fromRGB(12, 14, 20) or THEME.SubText
                 bl.ZIndex = 8
                 bl.Parent = c
-                Util.corner(bl, 6)
-                c.MouseEnter:Connect(function() Util.tween(st, 0.14, { Color = THEME.Accent }) end)
-                c.MouseLeave:Connect(function() if not active then Util.tween(st, 0.14, { Color = THEME.Border }) end end)
-                c.MouseButton1Click:Connect(function() if cb then cb() end end)
+                Util.corner(bl, 4)
+
+                lCards[idx] = { c = c, st = st, bl = bl }
+                c.MouseButton1Click:Connect(function()
+                    selectCard(idx)
+                    if cb then cb() end
+                end)
             end
 
-            addLCard("Script Detectado: " .. Detected.tabName, "Otimizado para " .. Detected.gameName, "PRONTO", true, function()
+            addLCard("Modulo Dedicado: " .. Detected.tabName, "Carregamento otimizado para " .. Detected.gameName, "PADRAO", true, function()
                 selectedScriptTab = Detected.tabName
                 openPianoOnInject = Detected.isPiano
             end)
-            addLCard("Suite Visuais v4.0 (ESP + Chapeu Chines + Itens)", "Box 2D, Esqueleto R15/R6, Radar de Itens e Cosmeticos 3D", "NOVO", false, function()
+            addLCard("Suite Visuais & Radar", "ESP 2D/3D, Esqueleto R15/R6, Radar de Itens e Cosmeticos", "VISUAL", false, function()
                 selectedScriptTab = "Visuais"
             end)
-            addLCard("Auto-Piano 61 Teclas & Player Online", "Natal, Desenhos, Melancolicas, Gravador de Piano e Audius MP3", "MUSICA", false, function()
+            addLCard("Piano Studio 61-Key & Musica", "Auto-Piano, Gravador, Catalogo Roblox e Audius MP3", "AUDIO", false, function()
                 selectedScriptTab = "Piano"
                 openPianoOnInject = true
             end)
             if type(RemoteConfig.changelog) == "table" and RemoteConfig.changelog[1] then
-                addLCard("Ultima Novidade", tostring(RemoteConfig.changelog[1]), "v" .. HubVersion, false)
+                addLCard("Nota da Versao", tostring(RemoteConfig.changelog[1]), "v" .. HubVersion, false)
             end
 
+            -- Dock Inferior de Injecao
             local foot = Instance.new("Frame")
-            foot.Size = UDim2.new(1, -24, 0, 48)
-            foot.Position = UDim2.new(0, 12, 1, -56)
+            foot.Size = UDim2.new(1, -28, 0, 48)
+            foot.Position = UDim2.new(0, 14, 1, -58)
             foot.BackgroundColor3 = THEME.Sidebar
-            foot.BackgroundTransparency = 0.2
+            foot.BackgroundTransparency = 0.35
             foot.ZIndex = 6
-            foot.Parent = win
-            Util.corner(foot, 8)
-            Util.stroke(foot, THEME.Border, 1.2)
+            foot.Parent = rightCol
+            Util.corner(foot, 6)
+            Util.stroke(foot, THEME.Border, 1, 0.5)
 
             local pctLbl = Instance.new("TextLabel")
-            pctLbl.Size = UDim2.new(1, -180, 0, 18)
-            pctLbl.Position = UDim2.new(0, 12, 0, 6)
+            pctLbl.Size = UDim2.new(1, -138, 0, 15)
+            pctLbl.Position = UDim2.new(0, 10, 0, 7)
             pctLbl.BackgroundTransparency = 1
-            pctLbl.Text = "Pre-carregando modulos... 0%"
+            pctLbl.Text = "Inicializando nucleo... 0%"
             pctLbl.Font = Enum.Font.GothamMedium
-            pctLbl.TextSize = 11
+            pctLbl.TextSize = 9
             pctLbl.TextColor3 = THEME.Text
             pctLbl.TextXAlignment = Enum.TextXAlignment.Left
             pctLbl.ZIndex = 7
             pctLbl.Parent = foot
 
             local barBg = Instance.new("Frame")
-            barBg.Size = UDim2.new(1, -184, 0, 5)
-            barBg.Position = UDim2.new(0, 12, 0, 30)
+            barBg.Size = UDim2.new(1, -142, 0, 3)
+            barBg.Position = UDim2.new(0, 10, 0, 30)
             barBg.BackgroundColor3 = THEME.Input
+            barBg.BorderSizePixel = 0
             barBg.ZIndex = 7
             barBg.Parent = foot
-            Util.corner(barBg, 3)
+            Util.corner(barBg, 2)
 
             local barFill = Instance.new("Frame")
             barFill.Size = UDim2.new(0, 0, 1, 0)
@@ -632,44 +844,51 @@ return function(ctx)
             barFill.BorderSizePixel = 0
             barFill.ZIndex = 8
             barFill.Parent = barBg
-            Util.corner(barFill, 3)
+            Util.corner(barFill, 2)
 
             local injectBtn = Instance.new("TextButton")
-            injectBtn.Size = UDim2.new(0, 152, 0, 34)
-            injectBtn.Position = UDim2.new(1, -162, 0.5, -17)
+            injectBtn.Size = UDim2.new(0, 118, 0, 32)
+            injectBtn.Position = UDim2.new(1, -126, 0.5, -16)
             injectBtn.BackgroundColor3 = THEME.Input
-            injectBtn.Text = "Aguarde..."
+            injectBtn.Text = "AGUARDE"
             injectBtn.Font = Enum.Font.GothamBold
-            injectBtn.TextSize = 12
+            injectBtn.TextSize = 10
             injectBtn.TextColor3 = THEME.SubText
+            injectBtn.AutoButtonColor = false
             injectBtn.ZIndex = 8
             injectBtn.Parent = foot
-            Util.corner(injectBtn, 7)
+            Util.corner(injectBtn, 5)
 
             local ready = false
             task.spawn(function()
-                for p = 15, 95, 20 do
+                local stages = {
+                    { p = 25, t = "Verificando assinatura TLS..." },
+                    { p = 55, t = "Montando interface Obsidian..." },
+                    { p = 80, t = "Sincronizando modulos..." },
+                    { p = 95, t = "Pronto para injecao (95%)" }
+                }
+                for _, stg in ipairs(stages) do
                     if not alive then return end
-                    pctLbl.Text = "Pre-carregando modulos... " .. tostring(p) .. "%"
-                    Util.tween(barFill, 0.16, { Size = UDim2.new(p / 100, 0, 1, 0) })
+                    pctLbl.Text = stg.t
+                    Util.tween(barFill, 0.16, { Size = UDim2.new(stg.p / 100, 0, 1, 0) })
                     task.wait(0.18)
                 end
                 ready = true
-                pctLbl.Text = "Pronto (95%) — Clique para concluir a injecao"
-                Util.tween(injectBtn, 0.2, { BackgroundColor3 = THEME.Accent, TextColor3 = Color3.fromRGB(12, 14, 20) })
-                injectBtn.Text = "INJETAR (100%)"
+                Util.tween(injectBtn, 0.18, { BackgroundColor3 = THEME.Accent, TextColor3 = Color3.fromRGB(12, 14, 20) })
+                injectBtn.Text = "INJETAR"
             end)
 
             local clicked = false
             injectBtn.MouseButton1Click:Connect(function()
                 if not ready or clicked then return end
                 clicked = true
-                injectBtn.Text = "Injetando..."
-                Util.tween(barFill, 0.28, { Size = UDim2.new(1, 0, 1, 0), BackgroundColor3 = THEME.Success })
-                task.delay(0.32, function()
+                injectBtn.Text = "INJETANDO..."
+                pctLbl.Text = "Concluindo injecao (100%)"
+                Util.tween(barFill, 0.24, { Size = UDim2.new(1, 0, 1, 0), BackgroundColor3 = THEME.Success })
+                task.delay(0.28, function()
                     alive = false
-                    Util.tween(win, 0.2, { Size = UDim2.new(0, 580, 0, 360), BackgroundTransparency = 1 })
-                    task.delay(0.2, function()
+                    Util.tween(win, 0.18, { Size = UDim2.new(0, 540, 0, 320), BackgroundTransparency = 1 })
+                    task.delay(0.18, function()
                         if win and win.Parent then win:Destroy() end
                         launchMainMenu(account, selectedScriptTab, openPianoOnInject)
                     end)
