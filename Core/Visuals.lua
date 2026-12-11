@@ -74,6 +74,7 @@ return function(Util)
             itemMaxDist = 1500,
             itemIncludeHidden = true,
             itemAutoCollect = false,
+            itemRealCollectTp = false,
             itemRareAlert = false,
             freecam = false,
             freecamSpeed = 1.6
@@ -82,6 +83,7 @@ return function(Util)
         self._espMap = {}       -- [Player] = { box, boxOut, name, hpBg, hpBar, tracer, bones = {}, chams }
         self._itemTags = {}     -- [Instance] = { id, assetId, gui, lbl, hl }
         self._itemSeq = 0
+        self._pullingAll = false
         self._onRareItem = nil
         self._freecamCF = nil
         self._freecamConn = nil
@@ -89,6 +91,7 @@ return function(Util)
         self._auraInst = nil
         self._shaderInsts = {}
         self._shaderLightBackup = nil
+        self._xrayBackup = nil
         self._hatLines = {}     -- Linhas/segmentos do Chapeu Chines 3D
         self._ringLines = {}    -- Linhas do Anel Neon 3D no pe
         self._hatPart = nil     -- Fallback 3D Part caso executor nao tenha Drawing
@@ -381,7 +384,7 @@ return function(Util)
         return out
     end
 
-    -- Puxa/coleta um item real solto no mapa (via firetouchinterest, fireproximityprompt ou EquipTool)
+    -- Puxa/coleta um item real no mapa (TouchInterest + ProximityPrompt + ClickDetector + Modo Coleta Real TP)
     function Visuals:pullItemInstance(inst)
         if not (inst and inst.Parent) then return false, "Item nao existe mais no mapa." end
         local lp = Util.Services.Players and Util.Services.Players.LocalPlayer
@@ -390,12 +393,36 @@ return function(Util)
         local hum = char and char:FindFirstChildOfClass("Humanoid")
         if not hrp then return false, "Personagem nao encontrado." end
 
+        local targetPart = inst:IsA("BasePart") and inst or inst:FindFirstChild("Handle") or (inst:IsA("Model") and inst.PrimaryPart) or inst:FindFirstChildWhichIsA("BasePart")
+        local savedCF = nil
+
+        -- Modo Coleta Real: vai ate o item por ~0.14s para o servidor validar distancia e depois volta!
+        if self.cfg.itemRealCollectTp and targetPart then
+            savedCF = hrp.CFrame
+            pcall(function()
+                hrp.CFrame = targetPart.CFrame + Vector3.new(0, 2.5, 0)
+            end)
+            task.wait(0.14)
+        end
+
         local acted = false
         -- 1. Se for Tool solta no chao, tenta equipar direto no inventario
         if inst:IsA("Tool") and hum then
             pcall(function() hum:EquipTool(inst) acted = true end)
         end
-        -- 2. Dispara ProximityPrompt se existir
+        -- 2. Dispara ClickDetector (itens que precisa clicar com o mouse!)
+        if fireclickdetector then
+            if inst:IsA("ClickDetector") then
+                pcall(fireclickdetector, inst) acted = true
+            end
+            for _, d in ipairs(inst:GetDescendants()) do
+                if d:IsA("ClickDetector") then
+                    pcall(fireclickdetector, d)
+                    acted = true
+                end
+            end
+        end
+        -- 3. Dispara ProximityPrompt (itens de segurar/apertar E)
         if fireproximityprompt then
             for _, d in ipairs(inst:GetDescendants()) do
                 if d:IsA("ProximityPrompt") then
@@ -404,8 +431,7 @@ return function(Util)
                 end
             end
         end
-        -- 3. Dispara TouchInterest ou aproxima parte nao ancorada
-        local targetPart = inst:IsA("BasePart") and inst or inst:FindFirstChild("Handle") or (inst:IsA("Model") and inst.PrimaryPart) or inst:FindFirstChildWhichIsA("BasePart")
+        -- 4. Dispara TouchInterest (moedas, orbes, frutas, drops)
         if targetPart then
             if firetouchinterest then
                 pcall(function()
@@ -415,11 +441,18 @@ return function(Util)
                     acted = true
                 end)
             end
-            if not targetPart.Anchored then
+            if not self.cfg.itemRealCollectTp and not targetPart.Anchored then
                 pcall(function() targetPart.CFrame = hrp.CFrame acted = true end)
             end
         end
-        return acted, acted and ("Puxado/coletado: " .. inst.Name) or "Item ancorado pelo servidor (use TP)."
+
+        if savedCF and hrp and hrp.Parent then
+            task.wait(0.06)
+            pcall(function() hrp.CFrame = savedCF end)
+            acted = true
+        end
+
+        return acted, acted and ("Coletado: " .. inst.Name) or "Item ancorado (ative 'Modo Coleta Real TP')."
     end
 
     function Visuals:pullItemByQuery(query)
@@ -447,6 +480,81 @@ return function(Util)
         return false, "Nenhum item encontrado no mapa com '" .. query .. "'."
     end
 
+    function Visuals:scanAllWorkspaceItems()
+        local lp = Util.Services.Players and Util.Services.Players.LocalPlayer
+        local myPos = (lp and lp.Character and lp.Character:FindFirstChild("HumanoidRootPart")) and lp.Character.HumanoidRootPart.Position or Vector3.new()
+        local filt = tostring(self.cfg.itemFilter or ""):lower():gsub("^%s+", ""):gsub("%s+$", "")
+        local found = {}
+        local seen = {}
+
+        for _, obj in ipairs(workspace:GetDescendants()) do
+            if #found >= 45 then break end
+            if not seen[obj] and (obj:IsA("Tool") or obj:IsA("Model") or obj:IsA("BasePart")) and not obj:FindFirstChildOfClass("Humanoid") then
+                local ln = obj.Name:lower()
+                local match = false
+                if filt ~= "" then
+                    match = (ln:find(filt, 1, true) ~= nil)
+                elseif obj:IsA("Tool") then
+                    match = true
+                else
+                    for _, kw in ipairs(ITEM_KEYWORDS) do
+                        if ln:find(kw, 1, true) then match = true break end
+                    end
+                end
+                if match then
+                    local part = obj:IsA("BasePart") and obj or obj:FindFirstChild("Handle") or (obj:IsA("Model") and obj.PrimaryPart) or obj:FindFirstChildWhichIsA("BasePart")
+                    if part then
+                        local dist = math.floor((part.Position - myPos).Magnitude)
+                        if dist <= self.cfg.itemMaxDist then
+                            seen[obj] = true
+                            local pack = self._itemTags[obj]
+                            local idNum = (pack and pack.id) or (#found + 1)
+                            table.insert(found, {
+                                id = idNum,
+                                assetId = getItemAssetId(obj),
+                                inst = obj,
+                                name = obj.Name,
+                                pos = part.Position,
+                                dist = dist
+                            })
+                        end
+                    end
+                end
+            end
+        end
+        table.sort(found, function(a, b) return a.dist < b.dist end)
+        return found
+    end
+
+    function Visuals:stopPullAll()
+        self._pullingAll = false
+    end
+
+    function Visuals:startPullAllLoop(onDone)
+        if self._pullingAll then return false, "Ja esta puxando itens!" end
+        self._pullingAll = true
+        task.spawn(function()
+            local totalPulled = 0
+            while self._alive and self._pullingAll do
+                local list = self:scanAllWorkspaceItems()
+                if #list == 0 then
+                    task.wait(0.8)
+                else
+                    for _, item in ipairs(list) do
+                        if not (self._alive and self._pullingAll) then break end
+                        local ok = self:pullItemInstance(item.inst)
+                        if ok then totalPulled = totalPulled + 1 end
+                        task.wait(0.08)
+                    end
+                    task.wait(0.4)
+                end
+            end
+            self._pullingAll = false
+            if onDone then pcall(onDone, totalPulled) end
+        end)
+        return true, "Puxando todos os itens do mapa para voce!"
+    end
+
     function Visuals:pullAllNearby()
         local count = 0
         for _, item in ipairs(self:getNearbyItems()) do
@@ -456,6 +564,36 @@ return function(Util)
             end
         end
         return count
+    end
+
+    function Visuals:setNoCameraClip(enabled)
+        local lp = Util.Services.Players and Util.Services.Players.LocalPlayer
+        if not lp then return end
+        pcall(function()
+            lp.DevCameraOcclusionMode = enabled and Enum.DevCameraOcclusionMode.Invisicam or Enum.DevCameraOcclusionMode.Zoom
+        end)
+    end
+
+    function Visuals:setXRay(enabled)
+        if not enabled then
+            if self._xrayBackup then
+                for p, oldT in pairs(self._xrayBackup) do
+                    if p and p.Parent then pcall(function() p.LocalTransparencyModifier = oldT end) end
+                end
+                self._xrayBackup = nil
+            end
+            return
+        end
+        self._xrayBackup = {}
+        local lp = Util.Services.Players and Util.Services.Players.LocalPlayer
+        for _, d in ipairs(workspace:GetDescendants()) do
+            if d:IsA("BasePart") and d.Transparency < 0.5 and (not lp or not lp.Character or not d:IsDescendantOf(lp.Character)) then
+                if not d.Parent:FindFirstChildOfClass("Humanoid") then
+                    self._xrayBackup[d] = d.LocalTransparencyModifier
+                    pcall(function() d.LocalTransparencyModifier = 0.68 end)
+                end
+            end
+        end
     end
 
     -- Shaders & Ceu Cinematografico (Bloom + ColorCorrection + SunRays)
@@ -889,6 +1027,7 @@ return function(Util)
 
     function Visuals:destroy()
         self._alive = false
+        self._pullingAll = false
         for _, c in ipairs(self._conns) do pcall(function() c:Disconnect() end) end
         self._conns = {}
         for plr in pairs(self._espMap) do self:_removePlayer(plr) end
@@ -897,6 +1036,8 @@ return function(Util)
         self:setBodyMaterial("Original")
         self:setHeadless(false)
         self:setAura(false)
+        self:setNoCameraClip(false)
+        self:setXRay(false)
         self:applyShaderPreset("Original")
         for _, l in ipairs(self._hatLines) do removeDraw(l) end
         for _, l in ipairs(self._ringLines) do removeDraw(l) end

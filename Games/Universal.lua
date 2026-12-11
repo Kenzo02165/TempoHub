@@ -483,6 +483,215 @@ return function(Util, notify)
         return false, "Erro ao restaurar."
     end
 
+    function Universal:setAutoReequip(enabled)
+        self.autoReequip = enabled
+        if not enabled then return end
+        local lp = Util.Services.Players and Util.Services.Players.LocalPlayer
+        if not lp then return end
+        local lastToolName = nil
+        task.spawn(function()
+            while self.autoReequip do
+                pcall(function()
+                    local char = lp.Character
+                    local hum = char and char:FindFirstChildOfClass("Humanoid")
+                    local bp = lp:FindFirstChild("Backpack")
+                    if char and hum and bp then
+                        local held = char:FindFirstChildOfClass("Tool")
+                        if held then
+                            lastToolName = held.Name
+                        elseif lastToolName then
+                            local found = bp:FindFirstChild(lastToolName)
+                            if found and found:IsA("Tool") then
+                                hum:EquipTool(found)
+                            end
+                        end
+                    end
+                end)
+                task.wait(0.8)
+            end
+        end)
+        self.notify("Auto-Reequipar", "Segure uma ferramenta para trava-la equipada!", "ok")
+    end
+
+    function Universal:setAntiFling(enabled)
+        self.antiFling = enabled
+        if self._antiFlingConn then self._antiFlingConn:Disconnect() self._antiFlingConn = nil end
+        if not enabled then return end
+        local lp = Util.Services.Players and Util.Services.Players.LocalPlayer
+        self._antiFlingConn = Util.Services.RunService.Stepped:Connect(function()
+            if not self.antiFling then return end
+            for _, plr in ipairs(Util.Services.Players:GetPlayers()) do
+                if plr ~= lp and plr.Character then
+                    for _, part in ipairs(plr.Character:GetDescendants()) do
+                        if part:IsA("BasePart") and part.CanCollide then
+                            part.CanCollide = false
+                        end
+                    end
+                end
+            end
+            local hrp = lp and lp.Character and lp.Character:FindFirstChild("HumanoidRootPart")
+            if hrp then
+                if hrp.AssemblyAngularVelocity.Magnitude > 35 then
+                    hrp.AssemblyAngularVelocity = Vector3.zero
+                end
+                if hrp.AssemblyLinearVelocity.Magnitude > 180 and not self.fly then
+                    hrp.AssemblyLinearVelocity = Vector3.zero
+                end
+            end
+        end)
+        self.notify("Anti-Fling", "Protecao contra empurroes e fling ativada!", "ok")
+    end
+
+    function Universal:setAntiVoid(enabled)
+        self.antiVoid = enabled
+        if self._antiVoidConn then self._antiVoidConn:Disconnect() self._antiVoidConn = nil end
+        if not enabled then return end
+        local lp = Util.Services.Players and Util.Services.Players.LocalPlayer
+        local lastSafeCF = nil
+        self._antiVoidConn = Util.Services.RunService.Heartbeat:Connect(function()
+            if not self.antiVoid then return end
+            local char = lp and lp.Character
+            local hrp = char and char:FindFirstChild("HumanoidRootPart")
+            local hum = char and char:FindFirstChildOfClass("Humanoid")
+            if not (hrp and hum) then return end
+            local minY = (workspace.FallenPartsDestroyHeight or -500) + 35
+            if hum.FloorMaterial ~= Enum.Material.Air and hrp.Position.Y > minY + 10 then
+                lastSafeCF = hrp.CFrame
+            elseif hrp.Position.Y < minY and lastSafeCF then
+                hrp.AssemblyLinearVelocity = Vector3.zero
+                hrp.CFrame = lastSafeCF + Vector3.new(0, 4, 0)
+            end
+        end)
+        self.notify("Anti-Void", "Salva-queda automatico ativado!", "ok")
+    end
+
+    function Universal:setAutoReconnect(enabled)
+        self.autoReconnect = enabled
+        if self._reconnConn then self._reconnConn:Disconnect() self._reconnConn = nil end
+        if not enabled then return end
+        local ok, gs = pcall(function() return game:GetService("GuiService") end)
+        if ok and gs and gs.ErrorMessageChanged then
+            self._reconnConn = gs.ErrorMessageChanged:Connect(function(msg)
+                if self.autoReconnect and msg and msg ~= "" then
+                    self:queueAutoReinject()
+                    task.delay(2.0, function()
+                        pcall(function()
+                            Util.Services.TeleportService:Teleport(game.PlaceId, Util.Services.Players.LocalPlayer)
+                        end)
+                    end)
+                end
+            end)
+        end
+        self.notify("Auto-Reconnect", "Reconectara automaticamente se cair do servidor!", "ok")
+    end
+
+    function Universal:stopFollow()
+        self._followTarget = nil
+        if self._followConn then self._followConn:Disconnect() self._followConn = nil end
+    end
+
+    function Universal:setMuteGameAudio(enabled)
+        self.muteGameAudio = enabled
+        if self._muteConn then self._muteConn:Disconnect() self._muteConn = nil end
+        if not enabled then
+            if self._mutedBackup then
+                for snd, vol in pairs(self._mutedBackup) do
+                    if snd and snd.Parent then pcall(function() snd.Volume = vol end) end
+                end
+                self._mutedBackup = nil
+            end
+            self.notify("Audio do Jogo", "Sons do jogo restaurados.", "ok")
+            return
+        end
+        self._mutedBackup = {}
+        local function muteOne(s)
+            if s:IsA("Sound") and s.Name ~= "TempoHub_BGM" then
+                if self._mutedBackup[s] == nil then self._mutedBackup[s] = s.Volume end
+                pcall(function() s.Volume = 0 end)
+            end
+        end
+        for _, d in ipairs(game:GetDescendants()) do pcall(muteOne, d) end
+        self._muteConn = game.DescendantAdded:Connect(function(d)
+            if self.muteGameAudio then pcall(muteOne, d) end
+        end)
+        self.notify("Audio do Jogo", "Jogo mutado — apenas sua musica do TempoHub tocando!", "ok")
+    end
+
+    function Universal:respawnInPlace()
+        local lp = Util.Services.Players and Util.Services.Players.LocalPlayer
+        local char = lp and lp.Character
+        local hrp = char and char:FindFirstChild("HumanoidRootPart")
+        local hum = char and char:FindFirstChildOfClass("Humanoid")
+        if not (hrp and hum) then return end
+        local savedCF = hrp.CFrame
+        self.notify("Respawn", "Resetando e voltando para a mesma posicao...", "ok")
+        local conn
+        conn = lp.CharacterAdded:Connect(function(newChar)
+            if conn then conn:Disconnect() end
+            local newHrp = newChar:WaitForChild("HumanoidRootPart", 8)
+            if newHrp then
+                task.wait(0.15)
+                pcall(function() newHrp.CFrame = savedCF end)
+                self.notify("Respawn", "De volta a sua posicao!", "ok")
+            end
+        end)
+        hum.Health = 0
+    end
+
+    function Universal:setBunnyHop(enabled)
+        self.bunnyHop = enabled
+        if self._bhopConn then self._bhopConn:Disconnect() self._bhopConn = nil end
+        if not enabled then return end
+        local uis = Util.Services.UserInputService
+        local lp = Util.Services.Players and Util.Services.Players.LocalPlayer
+        self._bhopConn = Util.Services.RunService.Heartbeat:Connect(function()
+            if not self.bunnyHop then return end
+            if uis:IsKeyDown(Enum.KeyCode.Space) then
+                local hum = lp and lp.Character and lp.Character:FindFirstChildOfClass("Humanoid")
+                if hum and hum.FloorMaterial ~= Enum.Material.Air then
+                    hum.Jump = true
+                end
+            end
+        end)
+    end
+
+    function Universal:setAntiSit(enabled)
+        self.antiSit = enabled
+        if self._antiSitConn then self._antiSitConn:Disconnect() self._antiSitConn = nil end
+        if not enabled then return end
+        local lp = Util.Services.Players and Util.Services.Players.LocalPlayer
+        self._antiSitConn = Util.Services.RunService.Heartbeat:Connect(function()
+            if not self.antiSit then return end
+            local hum = lp and lp.Character and lp.Character:FindFirstChildOfClass("Humanoid")
+            if hum and hum.Sit then
+                hum.Sit = false
+                hum.Jump = true
+            end
+        end)
+    end
+
+    function Universal:setFollowPlayer(targetPlr)
+        self:stopFollow()
+        if not targetPlr then return end
+        self._followTarget = targetPlr
+        local lp = Util.Services.Players and Util.Services.Players.LocalPlayer
+        self._followConn = Util.Services.RunService.Heartbeat:Connect(function()
+            if not (self._followTarget and self._followTarget.Parent) then
+                self:stopFollow()
+                return
+            end
+            local myHrp = lp and lp.Character and lp.Character:FindFirstChild("HumanoidRootPart")
+            local tHrp = self._followTarget.Character and self._followTarget.Character:FindFirstChild("HumanoidRootPart")
+            if myHrp and tHrp then
+                local goal = tHrp.CFrame * CFrame.new(0, 0, 4.5)
+                if (myHrp.Position - goal.Position).Magnitude > 2.5 then
+                    myHrp.CFrame = myHrp.CFrame:Lerp(goal, 0.22)
+                end
+            end
+        end)
+        self.notify("Seguir Amigo", "Seguindo " .. targetPlr.DisplayName .. "!", "ok")
+    end
+
     function Universal:setFpsCap(cap)
         local fn = setfpscap or (syn and syn.set_fps_cap)
         if fn then
@@ -545,6 +754,14 @@ return function(Util, notify)
         self:setAfkEcoMode(false)
         self:setClickTp(false)
         self:setAirWalk(false)
+        self:setAntiFling(false)
+        self:setAntiVoid(false)
+        self:setAutoReconnect(false)
+        self:setMuteGameAudio(false)
+        self:setBunnyHop(false)
+        self:setAntiSit(false)
+        self:stopFollow()
+        self.autoReequip = false
         if self._origGravity then workspace.Gravity = self._origGravity end
         self:clearEsp()
         for _, c in ipairs(self.connections) do

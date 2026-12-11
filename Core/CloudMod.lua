@@ -98,5 +98,65 @@ return function(Util)
         return postJson("/owner/action", account, { action = action, opts = opts or {} })
     end
 
+    -- Velych AI (Gemini API via Worker)
+    function CloudMod.askAI(account, detected, prompt)
+        return postJson("/ai", account, {
+            game = (detected and detected.gameName) or "Roblox",
+            prompt = tostring(prompt or "")
+        })
+    end
+
+    -- Voz Feminina PT-BR (baixa MP3 binario do /tts e toca via getcustomasset)
+    local activeVoiceSound = nil
+    function CloudMod.speakFemale(account, text)
+        if not (account and account.hubToken) then return false end
+        local assetFn = getcustomasset or getsynasset
+        if not (assetFn and writefile) then return false end
+        text = tostring(text or ""):gsub("%s+", " "):sub(1, 185)
+        if text == "" then return false end
+
+        local url = RELAY_URL .. "/tts?auth=" .. Util.Services.HttpService:UrlEncode(account.hubToken)
+            .. "&text=" .. Util.Services.HttpService:UrlEncode(text)
+        local fname = "TempoHub_TTS_" .. Util.hash(text):sub(1, 12) .. ".mp3"
+
+        task.spawn(function()
+            pcall(function()
+                if not (isfile and isfile(fname)) then
+                    local reqFn = getReq()
+                    local bytes = nil
+                    if reqFn then
+                        local ok, res = pcall(reqFn, { Url = url, Method = "GET" })
+                        if ok and type(res) == "table" and res.StatusCode == 200 and type(res.Body) == "string" and #res.Body > 256 then
+                            bytes = res.Body
+                        end
+                    end
+                    if not bytes then
+                        local okG, raw = pcall(function() return game:HttpGet(url) end)
+                        if okG and type(raw) == "string" and #raw > 256 then bytes = raw end
+                    end
+                    if not bytes then return end
+                    writefile(fname, bytes)
+                end
+
+                local asset = assetFn(fname)
+                if not asset then return end
+                if activeVoiceSound and activeVoiceSound.Parent then
+                    pcall(function() activeVoiceSound:Stop() activeVoiceSound:Destroy() end)
+                end
+                local s = Instance.new("Sound")
+                s.Name = "TempoHub_BGM" -- preserva som mesmo se Mute Game estiver ligado!
+                s.SoundId = asset
+                s.Volume = 0.85
+                s.Parent = Util.Services.SoundService or workspace
+                s:Play()
+                activeVoiceSound = s
+                s.Ended:Connect(function()
+                    if s and s.Parent then s:Destroy() end
+                end)
+            end)
+        end)
+        return true
+    end
+
     return CloudMod
 end

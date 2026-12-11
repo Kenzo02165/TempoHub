@@ -23,6 +23,7 @@ return function(ctx)
     local VisualsMod = ctx.VisualsMod
     local ComponentsMod = ctx.ComponentsMod
     local Radar2DMod = ctx.Radar2DMod
+    local VelychAIMod = ctx.VelychAIMod
     local RemoteConfig = ctx.RemoteConfig or {}
     local FetchConfig = ctx.FetchConfig
     local ImportFn = ctx.ImportFn
@@ -710,6 +711,7 @@ return function(ctx)
             local miniPlayer = MiniPlayerMod and MiniPlayerMod.create(screenGui, THEME, music) or nil
             if miniPlayer then miniPlayer.setVisible(profiles.data.miniPlayer ~= false) end
             local radar2d = Radar2DMod and Radar2DMod.create(screenGui, THEME, visuals, function() return hubAlive end) or nil
+            local velychAI = nil -- inicializado logo abaixo apos themeHooks e acoes
 
             -- Botao Flutuante Redondo com a Logo do TempoHub (abre/fecha menu em 1 clique — PC e Mobile!)
             local floatBtn = Instance.new("TextButton")
@@ -734,8 +736,14 @@ return function(ctx)
             local function playSfx(k) Util.playSfx(k, profiles.data.uiSfx ~= false) end
 
             local NORMAL_SIZE = UDim2.new(0, 810, 0, 530)
+            local COMPACT_SIZE = UDim2.new(0, 620, 0, 390)
             local EXPANDED_SIZE = UDim2.new(0, 950, 0, 610)
-            local isExpanded, isMinimized = false, false
+            local isExpanded, isCompact, isMinimized = false, false, false
+            local function currentOpenSize()
+                if isExpanded then return EXPANDED_SIZE end
+                if isCompact then return COMPACT_SIZE end
+                return NORMAL_SIZE
+            end
 
             local main = Instance.new("Frame")
             main.Size = UDim2.new(0, 720, 0, 460)
@@ -979,6 +987,7 @@ return function(ctx)
                 if miniPlayer then miniPlayer.refreshTheme(THEME) end
                 if toastMgr then toastMgr.refreshTheme(THEME) end
                 if radar2d then radar2d.refreshTheme(THEME) end
+                if velychAI then velychAI.refreshTheme(THEME) end
                 if floatBtn then floatBtn.BackgroundColor3 = THEME.Bg floatStroke.Color = THEME.Accent end
                 refreshWallpaper()
             end)
@@ -1263,6 +1272,7 @@ return function(ctx)
                         notify("Item Detectado! [#" .. tostring(id) .. "]", name .. " encontrado a " .. tostring(dist) .. "m!", "warn")
                     end
                     UI.addToggle(subs["Itens"], "Ativar Radar de Itens (Mostra #ID e AssetId)", "Destaca moedas, frutas, baus, chaves, celulares e drops (ate ocultos)", false, function(v) visuals:setItemRadar(v) end)
+                    UI.addToggle(subs["Itens"], "Modo Coleta Real (TP Rapido -> Pegar -> Voltar)", "Vai ate o item por 0.14s, aciona Clique/E/Toque (100% real) e volta!", false, function(v) visuals.cfg.itemRealCollectTp = v end)
                     UI.addToggle(subs["Itens"], "Auto-Coletar Itens Soltos", "Puxa/coleta automaticamente os drops que batem com seu filtro", false, function(v) visuals.cfg.itemAutoCollect = v end)
                     UI.addToggle(subs["Itens"], "Alerta Push de Item Novo", "Toca som e envia notificacao Push quando um item aparecer", false, function(v) visuals.cfg.itemRareAlert = v end)
                     local itemFiltIn = UI.addInput(subs["Itens"], "Filtrar item (ex: fruit, coin, key, chest) — vazio = todos...")
@@ -1275,9 +1285,15 @@ return function(ctx)
                         local okP, msgP = visuals:pullItemByQuery(pullQueryIn.Text)
                         notify("Puxador de Itens", tostring(msgP), okP and "ok" or "warn")
                     end)
-                    UI.addActionCard(subs["Itens"], "Puxar Todos os Itens Proximos", "Coleta todos os drops detectados dentro do alcance", "Puxar Tudo", function()
-                        local n = visuals:pullAllNearby()
-                        notify("Puxador de Itens", tostring(n) .. " itens puxados/coletados!", n > 0 and "ok" or "warn")
+                    UI.addActionCard(subs["Itens"], "Puxar TODOS os Itens para Mim (Loop)", "Puxa continuamente todos os itens do mapa ate voce apertar Parar", "Puxar Tudo >", function()
+                        local ok, msg = visuals:startPullAllLoop(function(tot)
+                            notify("Puxador Parado", "Finalizado! Total puxado: " .. tostring(tot) .. " itens.", "warn")
+                        end)
+                        notify("Puxador de Itens", tostring(msg), ok and "ok" or "warn")
+                    end)
+                    UI.addActionCard(subs["Itens"], "PARAR de Puxar Itens", "Interrompe imediatamente o puxador de todos os itens", "PARAR", function()
+                        visuals:stopPullAll()
+                        notify("Puxador de Itens", "Puxador interrompido!", "warn")
                     end)
 
                     local itemListWrap = Instance.new("Frame")
@@ -1290,11 +1306,12 @@ return function(ctx)
                     ilLay.Padding = UDim.new(0, 6)
                     ilLay.Parent = itemListWrap
 
-                    UI.addActionCard(subs["Itens"], "Listar Itens no Mapa (com #ID e AssetId)", "Clique no item para puxar ou copie o ID dele", "Listar >", function()
+                    UI.addActionCard(subs["Itens"], "Listar TODOS os Itens do Mapa (#ID e AssetId)", "Escaneia o mapa inteiro agora mesmo (mesmo com Radar desligado)", "Listar >", function()
                         for _, c in ipairs(itemListWrap:GetChildren()) do if c:IsA("TextButton") then c:Destroy() end end
-                        local items = visuals:getNearbyItems()
-                        if #items == 0 then notify("Radar de Itens", "Nenhum item encontrado (ative o radar acima).", "warn") return end
-                        for i = 1, math.min(12, #items) do
+                        local items = visuals:scanAllWorkspaceItems()
+                        if #items == 0 then notify("Radar de Itens", "Nenhum item encontrado no mapa.", "warn") return end
+                        notify("Itens Encontrados", tostring(#items) .. " itens listados abaixo!", "ok")
+                        for i = 1, math.min(25, #items) do
                             local it = items[i]
                             local idInfo = it.assetId and ("#" .. tostring(it.id) .. " • ID:" .. it.assetId) or ("#" .. tostring(it.id))
                             UI.addActionCard(itemListWrap, "[" .. idInfo .. "] " .. it.name, "Distancia: " .. tostring(it.dist) .. "m — Clique para puxar", "Puxar >", function()
@@ -1343,6 +1360,12 @@ return function(ctx)
                         if visuals.cfg.lockFov and workspace.CurrentCamera then workspace.CurrentCamera.FieldOfView = v end
                     end)
                     UI.addSlider(subs["Camera"], "Horario do Dia (Ceu)", 0, 24, 14, 1, "h", function(v) visuals:setClockTime(v) end)
+                    UI.addToggle(subs["Camera"], "Zoom Infinito da Camera", "Permite afastar a camera ate 1000 studs para ver o mapa todo", false, function(v)
+                        local lp = Util.Services.Players and Util.Services.Players.LocalPlayer
+                        if lp then pcall(function() lp.CameraMaxZoomDistance = v and 1000 or 128 end) end
+                    end)
+                    UI.addToggle(subs["Camera"], "Camera Livre de Paredes (No Clip)", "Paredes e tetos nunca mais fecham sua camera", false, function(v) visuals:setNoCameraClip(v) end)
+                    UI.addToggle(subs["Camera"], "Modo Raio-X (Ver atraves de Paredes)", "Deixa paredes do mapa semitransparentes para achar caminhos", false, function(v) visuals:setXRay(v) end)
                     UI.addToggle(subs["Camera"], "Remover Neblina (No Fog)", "Horizonte totalmente limpo", false, function(v) visuals:setNoFog(v) end)
                     UI.addToggle(subs["Camera"], "Fullbright", "Remove escuridao dos mapas", false, function(v) universal:setFullbright(v) end)
 
@@ -1385,12 +1408,18 @@ return function(ctx)
                     universal.flySpeed = v profiles:setGameSetting(game.PlaceId, "flySpeed", v)
                 end, { premium = true })
                 UI.addToggle(subs["Movimento"], "Pulo Infinito", "Pular no ar", false, function(v) universal.infJump = v end)
+                UI.addToggle(subs["Movimento"], "Auto-Pulo (Bunny Hop)", "Segure Espaco para pular no tempo perfeito ao tocar o chao", false, function(v) universal:setBunnyHop(v) end)
+                UI.addToggle(subs["Movimento"], "Anti-Sentar (Anti-Sit)", "Impede ficar preso em cadeiras/bancos sem querer", false, function(v) universal:setAntiSit(v) end)
+                UI.addActionCard(subs["Movimento"], "Respawn no Mesmo Lugar", "Reseta o personagem para desbugar e devolve a mesma posicao", "Resetar >", function() universal:respawnInPlace() end)
                 UI.addToggle(subs["Movimento"], "Click-TP (CTRL + Clique)", "Teleporta instantaneamente para onde o mouse apontar", false, function(v) universal:setClickTp(v) end)
                 UI.addToggle(subs["Movimento"], "Plataforma no Ar (Air Walk)", "Piso invisivel sob seus pes (Space sobe / Ctrl desce)", false, function(v) universal:setAirWalk(v) end)
                 UI.addSlider(subs["Movimento"], "Gravidade (25 = Modo Lua)", 20, 250, 196, 4, "", function(v) universal:setGravity(v) end)
                 UI.addActionCard(subs["Movimento"], "Super Dash (Impulso Rapido)", "Impulsiona seu personagem na direcao da camera", "Dash >", function() universal:doDash() end)
                 UI.addToggle(subs["Movimento"], "Noclip", "Atravessar paredes", false, function(v) universal.noclip = v end, { premium = true })
                 UI.addToggle(subs["Movimento"], "Interacao Instantanea (Sem segurar E)", "Abre baus, portas e alavancas instantaneamente", false, function(v) universal:setInstantInteract(v) end)
+                UI.addToggle(subs["Movimento"], "Anti-Fling & Sem Colisao", "Impede trolls de te jogarem para fora do mapa", false, function(v) universal:setAntiFling(v) end)
+                UI.addToggle(subs["Movimento"], "Anti-Void (Salva-Queda)", "Te puxa de volta pro chao seguro se cair no vazio", false, function(v) universal:setAntiVoid(v) end)
+                UI.addToggle(subs["Movimento"], "Auto-Reequipar Ferramenta", "Reequipa automaticamente sua espada/vara/picareta ao renascer", false, function(v) universal:setAutoReequip(v) end)
                 UI.addToggle(subs["Movimento"], "Anti-AFK", "Evita kick por inatividade", true, function(v) universal.antiAfk = v end)
                 UI.addActionCard(subs["Movimento"], "FPS Boost", "Reduz particulas e sombras pesadas", "Otimizar >", function() universal:applyFpsBoost() end)
                 UI.addToggle(subs["Movimento"], "Modo AFK Ultra-Economico (Render 3D Off)", "Desliga grafico 3D p/ economizar GPU/bateria (clique na tela p/ voltar)", false, function(v)
@@ -1481,6 +1510,11 @@ return function(ctx)
                 UI.addActionCard(subs["Servidor"], "Server Hop: Quase Vazio", "Entra em um servidor com poucos jogadores", "Ir >", function() universal:serverHop("low") end)
                 UI.addActionCard(subs["Servidor"], "Server Hop: Mais Cheio", "Entra em um servidor movimentado", "Ir >", function() universal:serverHop("full") end)
                 UI.addActionCard(subs["Servidor"], "Rejoin Servidor", "Reconecta na instancia atual", "Rejoin >", function() universal:rejoin() end)
+                UI.addToggle(subs["Servidor"], "Auto-Reconnect (Voltar se Cair)", "Reconecta automaticamente no servidor se o Roblox cair (ideal p/ AFK)", false, function(v) universal:setAutoReconnect(v) end)
+                UI.addActionCard(subs["Servidor"], "Parar de Seguir Jogador", "Interrompe o modo Seguir Amigo imediatamente", "Parar", function()
+                    universal:stopFollow()
+                    notify("Seguir Amigo", "Parou de seguir.", "warn")
+                end)
                 UI.addActionCard(subs["Servidor"], "Restaurar Minha Camera", "Para de espectar outro jogador", "Voltar >", function() universal:stopSpectate() end)
                 UI.addActionCard(subs["Servidor"], "Restaurar Meu Avatar Original", "Volta sua skin original apos copiar outro jogador", "Restaurar", function()
                     task.spawn(function()
@@ -1499,9 +1533,22 @@ return function(ctx)
                 pLay.Padding = UDim.new(0, 6)
                 pLay.Parent = plrWrap
 
-                local avatarCopyMode = false
-                UI.addToggle(subs["Servidor"], "Modo Copiar Avatar (ao clicar no jogador)", "Ativado = copia a skin do jogador (visual local) • Desligado = especta camera", false, function(v)
-                    avatarCopyMode = v
+                local playerActionMode = "Ver" -- "Ver", "Seguir", "Avatar"
+                local modeCard
+                modeCard = UI.addActionCard(subs["Servidor"], "Acao ao Clicar no Jogador: Espectar", "Alterna entre Espectar Camera, Seguir Amigo ou Copiar Avatar", "Trocar >", function()
+                    if playerActionMode == "Ver" then playerActionMode = "Seguir"
+                    elseif playerActionMode == "Seguir" then playerActionMode = "Avatar"
+                    else playerActionMode = "Ver" end
+                    local labelMap = { Ver = "Espectar", Seguir = "Seguir Amigo", Avatar = "Copiar Avatar (Local)" }
+                    if modeCard then
+                        for _, ch in ipairs(modeCard:GetChildren()) do
+                            if ch:IsA("TextLabel") and ch.Text:sub(1, 4) == "Acao" then
+                                ch.Text = "Acao ao Clicar no Jogador: " .. labelMap[playerActionMode]
+                                break
+                            end
+                        end
+                    end
+                    notify("Servidor", "Modo clique: " .. labelMap[playerActionMode], "ok")
                 end)
 
                 local function renderPlayers()
@@ -1509,12 +1556,14 @@ return function(ctx)
                     local lp = Util.Services.Players.LocalPlayer
                     for _, plr in ipairs(Util.Services.Players:GetPlayers()) do
                         if plr ~= lp then
-                            UI.addActionCard(plrWrap, plr.DisplayName .. " (@" .. plr.Name .. ")", avatarCopyMode and "Clique para copiar Avatar (visual local)" or "Clique para espectar camera", avatarCopyMode and "Copiar >" or "Ver >", function()
-                                if avatarCopyMode then
+                            UI.addActionCard(plrWrap, plr.DisplayName .. " (@" .. plr.Name .. ")", "Clique para executar a acao escolhida acima", playerActionMode .. " >", function()
+                                if playerActionMode == "Avatar" then
                                     task.spawn(function()
                                         local ok, msg = universal:copyAvatar(plr)
                                         notify("Avatar", tostring(msg), ok and "ok" or "warn")
                                     end)
+                                elseif playerActionMode == "Seguir" then
+                                    universal:setFollowPlayer(plr)
                                 else
                                     universal:spectatePlayer(plr)
                                 end
@@ -1650,6 +1699,7 @@ return function(ctx)
                 end
 
                 UI.addSlider(pageMusic, "Volume da Musica", 0, 100, 55, 5, "%", function(v) music:setVolume(v / 100) end)
+                UI.addToggle(pageMusic, "Silenciar Sons do Jogo (Mute Game)", "Muta os barulhos do jogo deixando so a musica do TempoHub limpa", false, function(v) universal:setMuteGameAudio(v) end)
                 UI.addToggle(pageMusic, "Modo Radio TempoHub (/painel Discord)", "Sincroniza com a musica escolhida pelo Dono", profiles.data.radioSync == true, function(v)
                     profiles.data.radioSync = v profiles:save()
                     if v and type(RemoteConfig.radio) == "table" and RemoteConfig.radio.source and RemoteConfig.radio.source ~= "" then
@@ -2063,6 +2113,13 @@ return function(ctx)
                     notify("Language", nextL == "EN" and "Switched to English (EN-US)" or "Idioma alterado para PT-BR", "ok")
                 end)
 
+                UI.addToggle(cfgSubs["Aparencia"], "Modo Janela Compacta (Mini-Hub)", "Deixa o menu menor (620x390) para nao tampar o jogo", false, function(v)
+                    isCompact = v
+                    if v then isExpanded = false end
+                    if not isMinimized then
+                        Util.tween(main, 0.24, { Size = currentOpenSize() }, Enum.EasingStyle.Quint)
+                    end
+                end)
                 UI.addToggle(cfgSubs["Aparencia"], "HUD Flutuante (FPS / Ping)", "Barra discreta no topo da tela", profiles.data.watermark ~= false, function(v)
                     profiles.data.watermark = v profiles:save() if watermark then watermark.setVisible(v) end
                 end)
@@ -2323,12 +2380,13 @@ return function(ctx)
             btnMin.MouseButton1Click:Connect(function()
                 isMinimized = not isMinimized
                 body.Visible = not isMinimized
-                Util.tween(main, 0.24, { Size = isMinimized and UDim2.new(0, 340, 0, 44) or (isExpanded and EXPANDED_SIZE or NORMAL_SIZE) }, Enum.EasingStyle.Quint)
+                Util.tween(main, 0.24, { Size = isMinimized and UDim2.new(0, 340, 0, 44) or currentOpenSize() }, Enum.EasingStyle.Quint)
             end)
             btnMax.MouseButton1Click:Connect(function()
                 if isMinimized then isMinimized = false body.Visible = true end
                 isExpanded = not isExpanded
-                Util.tween(main, 0.24, { Size = isExpanded and EXPANDED_SIZE or NORMAL_SIZE }, Enum.EasingStyle.Quint)
+                if isExpanded then isCompact = false end
+                Util.tween(main, 0.24, { Size = currentOpenSize() }, Enum.EasingStyle.Quint)
             end)
 
             local keyConn
@@ -2345,6 +2403,7 @@ return function(ctx)
                 if miniPlayer then miniPlayer.destroy() end
                 if toastMgr then toastMgr.destroy() end
                 if radar2d then radar2d.destroy() end
+                if velychAI then velychAI.destroy() end
                 if floatBtn and floatBtn.Parent then floatBtn:Destroy() end
                 if macro then macro:destroy() end
                 if pianoRec then pianoRec:destroy() end
@@ -2388,12 +2447,14 @@ return function(ctx)
                         if watermark then watermark.setVisible(false) end
                         if miniPlayer then miniPlayer.setVisible(false) end
                         if radar2d then radar2d.setVisible(false) end
+                        if velychAI then velychAI.setVisible(false) end
                     else
                         main.Visible = panicSaved.main ~= false
                         if floatBtn then floatBtn.Visible = true end
                         if watermark and panicSaved.wm then watermark.setVisible(true) end
                         if miniPlayer and panicSaved.mp then miniPlayer.setVisible(true) end
                         if radar2d and panicSaved.r2 then radar2d.setVisible(true) end
+                        if velychAI then velychAI.setVisible(true) end
                     end
                 elseif kc == profiles:getKeybind("ToggleMenu") then
                     if main.Visible then
@@ -2464,6 +2525,61 @@ return function(ctx)
                     end
                 end
             end)
+
+            -- Inicializa Velych AI (Bolinha Flutuante + Voz Feminina + Controle do Menu + Executor Lua)
+            if VelychAIMod and CloudMod then
+                velychAI = VelychAIMod.create({
+                    ScreenGui = screenGui,
+                    Theme = THEME,
+                    Account = account,
+                    Detected = Detected,
+                    CloudMod = CloudMod,
+                    Notify = notify,
+                    OnActions = function(actions)
+                        for _, act in ipairs(actions) do
+                            local tp, val = tostring(act.type or ""):lower(), act.value
+                            if visuals then
+                                if tp == "esp" then visuals.cfg.enabled = (val == true) if val then visuals.cfg.box = true visuals.cfg.name = true end
+                                elseif tp == "box" then visuals.cfg.box = (val == true) visuals.cfg.enabled = true
+                                elseif tp == "skeleton" then visuals.cfg.skeleton = (val == true) visuals.cfg.enabled = true
+                                elseif tp == "chinahat" then visuals.cfg.chinaHat = (val == true)
+                                elseif tp == "itemradar" then visuals:setItemRadar(val == true)
+                                elseif tp == "freecam" then visuals:setFreecam(val == true)
+                                elseif tp == "xray" then visuals:setXRay(val == true)
+                                elseif tp == "shader" and type(val) == "string" then visuals:applyShaderPreset(val) end
+                            end
+                            if tp == "radar2d" and radar2d then radar2d.setVisible(val == true)
+                            elseif tp == "speed" and tonumber(val) then universal.walkSpeed = tonumber(val) universal.lockSpeed = (tonumber(val) > 16)
+                            elseif tp == "jump" and tonumber(val) then universal.jumpPower = tonumber(val) universal.lockJump = (tonumber(val) > 50)
+                            elseif tp == "fly" and hasPremium() then universal:setFly(val == true)
+                            elseif tp == "noclip" and hasPremium() then universal.noclip = (val == true)
+                            elseif tp == "autoclick" then universal:setAutoClick(val == true)
+                            elseif tp == "infjump" then universal.infJump = (val == true)
+                            elseif tp == "clicktp" then universal:setClickTp(val == true)
+                            elseif tp == "airwalk" then universal:setAirWalk(val == true)
+                            elseif tp == "gravity" and tonumber(val) then universal:setGravity(tonumber(val))
+                            elseif tp == "antifling" then universal:setAntiFling(val == true)
+                            elseif tp == "antivoid" then universal:setAntiVoid(val == true)
+                            elseif tp == "instant_e" then universal:setInstantInteract(val == true)
+                            elseif tp == "afk_eco" then universal:setAfkEcoMode(val == true, screenGui)
+                            elseif tp == "mute_game" then universal:setMuteGameAudio(val == true)
+                            elseif tp == "fps_boost" then universal:applyFpsBoost()
+                            elseif tp == "ultra_fps" then universal:applyUltraFps()
+                            elseif tp == "effect" and type(val) == "string" then bgEffect = val profiles.data.bgEffect = val profiles:save()
+                            elseif tp == "theme" and Themes.Presets[tostring(val)] then
+                                local preset = Themes.Presets[tostring(val)]
+                                for k, v in pairs(preset) do THEME[k] = v end
+                                for _, fn in ipairs(themeHooks) do pcall(fn) end
+                            elseif tp == "piano" and type(val) == "string" then
+                                local q = val:lower()
+                                for _, s in ipairs(SongLibrary.Songs) do
+                                    if s.title:lower():find(q, 1, true) then engine:play(s) break end
+                                end
+                            end
+                        end
+                    end
+                })
+            end
 
             switchTab(initialTab or Detected.tabName)
             notify("TempoHub v" .. HubVersion, "Bem-vindo, " .. account.username .. "!", "ok")

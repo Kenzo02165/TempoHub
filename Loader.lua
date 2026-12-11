@@ -1,5 +1,5 @@
 --[[
-    TempoHub v2.4 // Velych Glass Launcher & Multi-Game Suite
+    TempoHub v2.8 // Velych Glass Launcher & Multi-Game Suite + Velych AI
     Repositorio: https://github.com/Kenzo02165/TempoHub
 ]]
 
@@ -10,7 +10,7 @@ do
     end
 end
 
-local HUB_VERSION = "2.4"
+local HUB_VERSION = "2.8"
 local BASE_URL = "https://raw.githubusercontent.com/Kenzo02165/TempoHub/main/"
 local WORKER_CONFIG_URL = "https://tempohub-log.pvkis-pdc.workers.dev/config"
 
@@ -50,6 +50,7 @@ local StatsMod = import("Core/StatsMgr.lua")(Util)
 local VisualsMod = import("Core/Visuals.lua")(Util)
 local ComponentsMod = import("UI/Components.lua")(Util)
 local Radar2DMod = import("UI/Radar2D.lua")(Util)
+local VelychAIMod = import("UI/VelychAI.lua")(Util)
 
 local function fetchRemoteConfig()
     local sources = {
@@ -105,6 +106,7 @@ local HubUI = import("UI/HubUI.lua")({
     VisualsMod = VisualsMod,
     ComponentsMod = ComponentsMod,
     Radar2DMod = Radar2DMod,
+    VelychAIMod = VelychAIMod,
     RemoteConfig = RemoteConfig,
     FetchConfig = fetchRemoteConfig,
     ImportFn = import

@@ -805,6 +805,96 @@ export default {
         return json({ ok: true });
       }
 
+      // ---------- Voz Feminina PT-BR (TTS MP3 para Boas-Vindas e Velych AI)
+      if (request.method === "GET" && path === "/tts") {
+        const u = await requireUser(env, url.searchParams.get("auth"));
+        if (!u) return new Response("unauthorized", { status: 401 });
+        if (limited("tts:" + u.user, 15)) return new Response("rate limited", { status: 429 });
+        const text = clip(url.searchParams.get("text") || "", 190).trim();
+        if (!text) return new Response("empty", { status: 400 });
+        const ttsUrl = "https://translate.google.com/translate_tts?ie=UTF-8&tl=pt-BR&client=tw-ob&q=" + encodeURIComponent(text);
+        const r = await fetch(ttsUrl, { headers: { "User-Agent": "Mozilla/5.0" } });
+        if (!r.ok) return new Response("tts error", { status: 502 });
+        return new Response(r.body, { status: 200, headers: { "Content-Type": "audio/mpeg", ...CORS } });
+      }
+
+      // ---------- Velych AI (Gemini API com controle do menu + visao por link + scripts Lua seguros)
+      if (request.method === "POST" && path === "/ai") {
+        const d = await request.json().catch(() => ({}));
+        const u = await requireUser(env, d.auth);
+        if (!u) return json({ ok: false, error: "Faca login novamente." }, 401);
+        if (limited("ai:" + u.user, 12)) return json({ ok: false, error: "Aguarde alguns segundos antes de perguntar de novo." }, 429);
+        if (!env.GEMINI_API_KEY) return json({ ok: false, error: "GEMINI_API_KEY nao configurada nos Secrets do Worker." }, 500);
+
+        const prompt = String(d.prompt || "").trim().slice(0, 800);
+        if (!prompt) return json({ ok: false, error: "Digite uma mensagem." }, 400);
+
+        const sysPrompt = [
+          "Voce e a Velych AI, assistente feminina inteligente integrada dentro do TempoHub v2.8 no Roblox.",
+          "Responda SEMPRE em JSON puro (sem markdown) no formato:",
+          '{"reply":"resposta simpatica, direta e curta em portugues (max 2 frases)","actions":[],"lua":""}',
+          "Use 'actions' quando o usuario pedir para ligar/mudar algo no TempoHub. Tipos aceitos:",
+          'esp (bool), box (bool), skeleton (bool), chinahat (bool), radar2d (bool), itemradar (bool), freecam (bool), xray (bool),',
+          'speed (number 16-120), jump (number 50-200), fly (bool), noclip (bool), autoclick (bool), infjump (bool),',
+          'clicktp (bool), airwalk (bool), gravity (number 20-250), antifling (bool), antivoid (bool), instant_e (bool),',
+          'afk_eco (bool), mute_game (bool), fps_boost (true), ultra_fps (true),',
+          'shader ("Cyberpunk"|"Sunset"|"Winter"|"CleanDay"|"Original"),',
+          'theme ("Natal (Christmas)"|"Velych Dark"|"Crimson Flame"|"Obsidian Gold"|"Cyber Violet"),',
+          'effect ("Neve"|"Brasas"|"Estrelas"|"Fogos"|"Nenhum"), piano (nome da musica).',
+          "Exemplo: {\"reply\":\"Prontinho! Ativei o ESP, velocidade 60 e o shader Cyberpunk pra voce.\",\"actions\":[{\"type\":\"esp\",\"value\":true},{\"type\":\"speed\",\"value\":60},{\"type\":\"shader\",\"value\":\"Cyberpunk\"}],\"lua\":\"\"}",
+          "Se o usuario pedir um script Lua seguro (utilidade, UI, movimento, efeito visual), coloque o codigo em 'lua'. Nunca gere exploits maliciosos, bypasses ou codigo nocivo.",
+          `Contexto atual: usuario=${u.user}, plano=${u.tier}, jogo=${clip(d.game, 40)}.`
+        ].join("\n");
+
+        const parts = [{ text: prompt }];
+        const imgMatch = prompt.match(/https?:\/\/\S+\.(?:png|jpg|jpeg|webp)(?:\?\S*)?/i);
+        if (imgMatch) {
+          try {
+            const ir = await fetch(imgMatch[0], { headers: { "User-Agent": "Mozilla/5.0" } });
+            if (ir.ok) {
+              const buf = await ir.arrayBuffer();
+              if (buf.byteLength < 2_500_000) {
+                const mime = ir.headers.get("content-type") || "image/jpeg";
+                let bin = "";
+                const bytes = new Uint8Array(buf);
+                for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+                parts.push({ inline_data: { mime_type: mime.split(";")[0], data: btoa(bin) } });
+              }
+            }
+          } catch {}
+        }
+
+        const gemUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(env.GEMINI_API_KEY)}`;
+        const gr = await fetch(gemUrl, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            system_instruction: { parts: [{ text: sysPrompt }] },
+            contents: [{ role: "user", parts }],
+            generationConfig: { responseMimeType: "application/json", temperature: 0.6, maxOutputTokens: 700 },
+          }),
+        });
+        if (!gr.ok) {
+          const errTxt = await gr.text().catch(() => "");
+          return json({ ok: false, error: "Erro Gemini (" + gr.status + "): " + errTxt.slice(0, 120) }, 502);
+        }
+        const gData = await gr.json();
+        const rawText = gData?.candidates?.[0]?.content?.parts?.[0]?.text || "";
+        let parsed = { reply: rawText || "Prontinho!", actions: [], lua: "" };
+        try {
+          const clean = rawText.replace(/^```json\s*/i, "").replace(/```$/i, "").trim();
+          const obj = JSON.parse(clean);
+          if (obj && typeof obj === "object") {
+            parsed = {
+              reply: clip(obj.reply || "Feito!", 320),
+              actions: Array.isArray(obj.actions) ? obj.actions.slice(0, 12) : [],
+              lua: typeof obj.lua === "string" ? obj.lua.slice(0, 4000) : "",
+            };
+          }
+        } catch {}
+        return json({ ok: true, ...parsed });
+      }
+
       // ---------- Controle do Dono dentro do Roblox (usa o token HMAC do Dono)
       if (request.method === "POST" && (path === "/owner/overview" || path === "/owner/action")) {
         const d = await request.json().catch(() => ({}));
