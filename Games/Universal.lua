@@ -692,6 +692,39 @@ return function(Util, notify)
         self.notify("Seguir Amigo", "Seguindo " .. targetPlr.DisplayName .. "!", "ok")
     end
 
+    function Universal:setAutoSprint(enabled)
+        self.autoSprint = (enabled == true)
+        if self._sprintConn then
+            pcall(function() self._sprintConn:Disconnect() end)
+            self._sprintConn = nil
+        end
+        if not self.autoSprint then return end
+        self._sprintConn = Util.Services.RunService.Heartbeat:Connect(function()
+            local lp = Util.Services.Players and Util.Services.Players.LocalPlayer
+            local char = lp and lp.Character
+            local hum = char and char:FindFirstChildOfClass("Humanoid")
+            if hum and hum.MoveDirection.Magnitude > 0.05 then
+                local minPace = self.lockSpeed and math.max(16, self.walkSpeed) or 23
+                if hum.WalkSpeed < minPace then
+                    hum.WalkSpeed = minPace
+                end
+            end
+            if char then
+                for _, attr in ipairs({ "Stamina", "Energy", "Sprint", "stamina", "energy" }) do
+                    local cur = char:GetAttribute(attr)
+                    if type(cur) == "number" and cur < 100 then
+                        pcall(function() char:SetAttribute(attr, 100) end)
+                    end
+                end
+                for _, ch in ipairs(char:GetChildren()) do
+                    if (ch:IsA("NumberValue") or ch:IsA("IntValue")) and ch.Name:lower():find("stamina", 1, true) then
+                        if ch.Value < 100 then pcall(function() ch.Value = 100 end) end
+                    end
+                end
+            end
+        end)
+    end
+
     function Universal:setFpsCap(cap)
         local fn = setfpscap or (syn and syn.set_fps_cap)
         if fn then
@@ -760,6 +793,7 @@ return function(Util, notify)
         self:setMuteGameAudio(false)
         self:setBunnyHop(false)
         self:setAntiSit(false)
+        self:setAutoSprint(false)
         self:stopFollow()
         self.autoReequip = false
         if self._origGravity then workspace.Gravity = self._origGravity end

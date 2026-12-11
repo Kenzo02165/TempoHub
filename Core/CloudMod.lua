@@ -98,30 +98,41 @@ return function(Util)
         return postJson("/owner/action", account, { action = action, opts = opts or {} })
     end
 
-    -- Velych AI (Gemini API via Worker)
-    function CloudMod.askAI(account, detected, prompt)
+    -- Velych AI (Gemini API via Worker, com memoria + Raio-X do servidor)
+    function CloudMod.askAI(account, detected, prompt, history, context)
         return postJson("/ai", account, {
             game = (detected and detected.gameName) or "Roblox",
-            prompt = tostring(prompt or "")
+            prompt = tostring(prompt or ""),
+            history = type(history) == "table" and history or {},
+            context = tostring(context or "")
         })
     end
 
-    -- Voz Feminina PT-BR (baixa MP3 binario do /tts e toca via getcustomasset)
+    -- Voz Feminina Neural PT-BR (Gemini 2.5 Flash TTS -> WAV 24kHz ou MP3 fallback)
     local activeVoiceSound = nil
-    function CloudMod.speakFemale(account, text)
+    function CloudMod.speakFemale(account, text, voiceName)
         if not (account and account.hubToken) then return false end
         local assetFn = getcustomasset or getsynasset
         if not (assetFn and writefile) then return false end
-        text = tostring(text or ""):gsub("%s+", " "):sub(1, 185)
+        text = tostring(text or ""):gsub("%s+", " "):sub(1, 195)
         if text == "" then return false end
+        local vName = tostring(voiceName or "Aoede")
 
         local url = RELAY_URL .. "/tts?auth=" .. Util.Services.HttpService:UrlEncode(account.hubToken)
+            .. "&voice=" .. Util.Services.HttpService:UrlEncode(vName)
             .. "&text=" .. Util.Services.HttpService:UrlEncode(text)
-        local fname = "TempoHub_TTS_" .. Util.hash(text):sub(1, 12) .. ".mp3"
+        local keyHash = Util.hash(vName .. "|" .. text):sub(1, 12)
+        local wavFile = "TempoHub_TTS_" .. keyHash .. ".wav"
+        local mp3File = "TempoHub_TTS_" .. keyHash .. ".mp3"
 
         task.spawn(function()
             pcall(function()
-                if not (isfile and isfile(fname)) then
+                local chosenFile = nil
+                if isfile and isfile(wavFile) then
+                    chosenFile = wavFile
+                elseif isfile and isfile(mp3File) then
+                    chosenFile = mp3File
+                else
                     local reqFn = getReq()
                     local bytes = nil
                     if reqFn then
@@ -135,10 +146,12 @@ return function(Util)
                         if okG and type(raw) == "string" and #raw > 256 then bytes = raw end
                     end
                     if not bytes then return end
-                    writefile(fname, bytes)
+                    local isWav = (bytes:sub(1, 4) == "RIFF")
+                    chosenFile = isWav and wavFile or mp3File
+                    writefile(chosenFile, bytes)
                 end
 
-                local asset = assetFn(fname)
+                local asset = assetFn(chosenFile)
                 if not asset then return end
                 if activeVoiceSound and activeVoiceSound.Parent then
                     pcall(function() activeVoiceSound:Stop() activeVoiceSound:Destroy() end)
@@ -146,7 +159,7 @@ return function(Util)
                 local s = Instance.new("Sound")
                 s.Name = "TempoHub_BGM" -- preserva som mesmo se Mute Game estiver ligado!
                 s.SoundId = asset
-                s.Volume = 0.85
+                s.Volume = 0.88
                 s.Parent = Util.Services.SoundService or workspace
                 s:Play()
                 activeVoiceSound = s

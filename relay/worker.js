@@ -805,13 +805,59 @@ export default {
         return json({ ok: true });
       }
 
-      // ---------- Voz Feminina PT-BR (TTS MP3 para Boas-Vindas e Velych AI)
+      // ---------- Voz Feminina Neural PT-BR (Gemini 2.5 Flash TTS -> WAV 24kHz de estudio)
       if (request.method === "GET" && path === "/tts") {
         const u = await requireUser(env, url.searchParams.get("auth"));
         if (!u) return new Response("unauthorized", { status: 401 });
-        if (limited("tts:" + u.user, 15)) return new Response("rate limited", { status: 429 });
-        const text = clip(url.searchParams.get("text") || "", 190).trim();
+        if (limited("tts:" + u.user, 18)) return new Response("rate limited", { status: 429 });
+        const text = clip(url.searchParams.get("text") || "", 200).trim();
         if (!text) return new Response("empty", { status: 400 });
+        const allowedVoices = { Aoede: "Aoede", Kore: "Kore", Leda: "Leda", Zephyr: "Zephyr" };
+        const voiceName = allowedVoices[url.searchParams.get("voice") || "Aoede"] || "Aoede";
+
+        if (env.GEMINI_API_KEY) {
+          try {
+            const ttsGemUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-preview-tts:generateContent?key=${encodeURIComponent(env.GEMINI_API_KEY)}`;
+            const gr = await fetch(ttsGemUrl, {
+              method: "POST",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({
+                contents: [{ parts: [{ text: "Fale em portugues do Brasil de forma natural, acolhedora e fluida: " + text }] }],
+                generationConfig: {
+                  responseModalities: ["AUDIO"],
+                  speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName } } },
+                },
+              }),
+            });
+            if (gr.ok) {
+              const gData = await gr.json();
+              const b64 = gData?.candidates?.[0]?.content?.parts?.[0]?.inlineData?.data;
+              if (b64) {
+                const bin = atob(b64);
+                const pcmLen = bin.length;
+                const wav = new Uint8Array(44 + pcmLen);
+                const dv = new DataView(wav.buffer);
+                const writeStr = (off, s) => { for (let i = 0; i < s.length; i++) wav[off + i] = s.charCodeAt(i); };
+                writeStr(0, "RIFF");
+                dv.setUint32(4, 36 + pcmLen, true);
+                writeStr(8, "WAVE");
+                writeStr(12, "fmt ");
+                dv.setUint32(16, 16, true);
+                dv.setUint16(20, 1, true); // PCM
+                dv.setUint16(22, 1, true); // Mono
+                dv.setUint32(24, 24000, true); // 24kHz
+                dv.setUint32(28, 24000 * 2, true);
+                dv.setUint16(32, 2, true);
+                dv.setUint16(34, 16, true); // 16-bit
+                writeStr(36, "data");
+                dv.setUint32(40, pcmLen, true);
+                for (let i = 0; i < pcmLen; i++) wav[44 + i] = bin.charCodeAt(i);
+                return new Response(wav, { status: 200, headers: { "Content-Type": "audio/wav", ...CORS } });
+              }
+            }
+          } catch {}
+        }
+
         const ttsUrl = "https://translate.google.com/translate_tts?ie=UTF-8&tl=pt-BR&client=tw-ob&q=" + encodeURIComponent(text);
         const r = await fetch(ttsUrl, { headers: { "User-Agent": "Mozilla/5.0" } });
         if (!r.ok) return new Response("tts error", { status: 502 });
@@ -828,23 +874,29 @@ export default {
 
         const prompt = String(d.prompt || "").trim().slice(0, 800);
         if (!prompt) return json({ ok: false, error: "Digite uma mensagem." }, 400);
+        const liveCtx = clip(d.context || "", 500);
+        const rawHist = Array.isArray(d.history) ? d.history.slice(-6) : [];
 
         const sysPrompt = [
-          "Voce e a Velych AI, assistente feminina inteligente integrada dentro do TempoHub v2.8 no Roblox.",
+          "Voce e a Velych AI, assistente feminina inteligente integrada dentro do TempoHub v2.9 no Roblox.",
           "Responda SEMPRE em JSON puro (sem markdown) no formato:",
           '{"reply":"resposta simpatica, direta e curta em portugues (max 2 frases)","actions":[],"lua":""}',
-          "Use 'actions' quando o usuario pedir para ligar/mudar algo no TempoHub. Tipos aceitos:",
-          'esp (bool), box (bool), skeleton (bool), chinahat (bool), radar2d (bool), itemradar (bool), freecam (bool), xray (bool),',
-          'speed (number 16-120), jump (number 50-200), fly (bool), noclip (bool), autoclick (bool), infjump (bool),',
+          "Use 'actions' quando o usuario pedir para ligar/mudar algo no TempoHub OU controlar o personagem dele. Tipos aceitos:",
+          'MENU: esp (bool), box (bool), skeleton (bool), chinahat (bool), radar2d (bool), itemradar (bool), freecam (bool), xray (bool),',
+          'speed (number 16-120), jump (number 50-200), fly (bool), noclip (bool), autoclick (bool), autosprint (bool), infjump (bool),',
           'clicktp (bool), airwalk (bool), gravity (number 20-250), antifling (bool), antivoid (bool), instant_e (bool),',
           'afk_eco (bool), mute_game (bool), fps_boost (true), ultra_fps (true),',
           'shader ("Cyberpunk"|"Sunset"|"Winter"|"CleanDay"|"Original"),',
           'theme ("Natal (Christmas)"|"Velych Dark"|"Crimson Flame"|"Obsidian Gold"|"Cyber Violet"),',
           'effect ("Neve"|"Brasas"|"Estrelas"|"Fogos"|"Nenhum"), piano (nome da musica).',
-          "Exemplo: {\"reply\":\"Prontinho! Ativei o ESP, velocidade 60 e o shader Cyberpunk pra voce.\",\"actions\":[{\"type\":\"esp\",\"value\":true},{\"type\":\"speed\",\"value\":60},{\"type\":\"shader\",\"value\":\"Cyberpunk\"}],\"lua\":\"\"}",
+          'PERSONAGEM (Autopilot seguro): walk_to_player (nome do jogador), follow_player (nome do jogador), walk_to_waypoint (nome do waypoint),',
+          'start_route (true), stop_route (true), jump_times (number 1-10), sit (bool), spin (bool), wander (bool),',
+          'emote ("dance"|"dance2"|"dance3"|"wave"|"cheer"|"laugh"|"point"), stop_autopilot (true).',
+          "Exemplo: {\"reply\":\"Indo ate o jogador Lucas e acenando pra ele!\",\"actions\":[{\"type\":\"walk_to_player\",\"value\":\"Lucas\"},{\"type\":\"emote\",\"value\":\"wave\"}],\"lua\":\"\"}",
           "Se o usuario pedir um script Lua seguro (utilidade, UI, movimento, efeito visual), coloque o codigo em 'lua'. Nunca gere exploits maliciosos, bypasses ou codigo nocivo.",
-          `Contexto atual: usuario=${u.user}, plano=${u.tier}, jogo=${clip(d.game, 40)}.`
-        ].join("\n");
+          `Contexto atual: usuario=${u.user}, plano=${u.tier}, jogo=${clip(d.game, 40)}.`,
+          liveCtx ? `Raio-X do servidor agora: ${liveCtx}` : ""
+        ].filter(Boolean).join("\n");
 
         const parts = [{ text: prompt }];
         const imgMatch = prompt.match(/https?:\/\/\S+\.(?:png|jpg|jpeg|webp)(?:\?\S*)?/i);
@@ -864,13 +916,24 @@ export default {
           } catch {}
         }
 
+        const contents = [];
+        for (const h of rawHist) {
+          if (h && typeof h.text === "string" && h.text.trim()) {
+            contents.push({
+              role: h.role === "model" ? "model" : "user",
+              parts: [{ text: clip(h.text, 300) }],
+            });
+          }
+        }
+        contents.push({ role: "user", parts });
+
         const gemUrl = `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(env.GEMINI_API_KEY)}`;
         const gr = await fetch(gemUrl, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             system_instruction: { parts: [{ text: sysPrompt }] },
-            contents: [{ role: "user", parts }],
+            contents,
             generationConfig: { responseMimeType: "application/json", temperature: 0.6, maxOutputTokens: 700 },
           }),
         });

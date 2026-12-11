@@ -23,6 +23,8 @@ return function(ctx)
     local VisualsMod = ctx.VisualsMod
     local ComponentsMod = ctx.ComponentsMod
     local Radar2DMod = ctx.Radar2DMod
+    local ActiveListMod = ctx.ActiveListMod
+    local AutopilotMod = ctx.AutopilotMod
     local VelychAIMod = ctx.VelychAIMod
     local RemoteConfig = ctx.RemoteConfig or {}
     local FetchConfig = ctx.FetchConfig
@@ -76,7 +78,7 @@ return function(ctx)
     local function buildGlassBackdrop(parent, THEME, getWpName, getGlassDim)
         local layer = Instance.new("Frame")
         layer.Size = UDim2.new(1, 0, 1, 0)
-        layer.BackgroundColor3 = THEME.Bg
+        layer.BackgroundTransparency = 1
         layer.ClipsDescendants = true
         layer.ZIndex = 1
         layer.Parent = parent
@@ -85,22 +87,21 @@ return function(ctx)
         img.Size = UDim2.new(1, 0, 1, 0)
         img.BackgroundTransparency = 1
         img.ScaleType = Enum.ScaleType.Crop
-        img.ImageTransparency = 0
+        img.ImageTransparency = 0.44
         img.ZIndex = 1
         img.Parent = layer
 
         local dim = Instance.new("Frame")
         dim.Size = UDim2.new(1, 0, 1, 0)
         dim.BackgroundColor3 = THEME.Bg
-        dim.BackgroundTransparency = getGlassDim()
+        dim.BackgroundTransparency = math.clamp(getGlassDim(), 0.25, 0.85)
         dim.BorderSizePixel = 0
         dim.ZIndex = 2
         dim.Parent = layer
 
         local function refresh()
-            layer.BackgroundColor3 = THEME.Bg
             dim.BackgroundColor3 = THEME.Bg
-            dim.BackgroundTransparency = getGlassDim()
+            dim.BackgroundTransparency = math.clamp(getGlassDim(), 0.25, 0.85)
             local wp = getWpName()
             task.spawn(function()
                 local uri = resolveWallpaperUri(wp)
@@ -712,22 +713,46 @@ return function(ctx)
             if miniPlayer then miniPlayer.setVisible(profiles.data.miniPlayer ~= false) end
             local radar2d = Radar2DMod and Radar2DMod.create(screenGui, THEME, visuals, function() return hubAlive end) or nil
             local velychAI = nil -- inicializado logo abaixo apos themeHooks e acoes
+            local fullCleanup = function() end
+            local autopilot = AutopilotMod and AutopilotMod.new(function(st)
+                if velychAI and velychAI.setAutopilotStatus then velychAI.setAutopilotStatus(st) end
+            end) or nil
+            local activeList = ActiveListMod and ActiveListMod.create(screenGui, THEME, function()
+                local out = {}
+                if visuals and visuals.cfg.enabled then table.insert(out, "ESP Master") end
+                if visuals and visuals.cfg.chinaHat then table.insert(out, "China Hat 3D") end
+                if visuals and visuals.cfg.itemRadar then table.insert(out, "Radar Itens") end
+                if visuals and visuals.cfg.freecam then table.insert(out, "Freecam") end
+                if visuals and visuals.cfg.xray then table.insert(out, "Raio-X") end
+                if universal.autoSprint then table.insert(out, "Sem Cansar") end
+                if universal.autoClick then table.insert(out, "AutoClick " .. tostring(universal.autoClickCps)) end
+                if universal.lockSpeed then table.insert(out, "Speed " .. tostring(universal.walkSpeed)) end
+                if universal.fly then table.insert(out, "Fly") end
+                if universal.noclip then table.insert(out, "Noclip") end
+                if universal.infJump then table.insert(out, "InfJump") end
+                if universal.clickTp then table.insert(out, "Click-TP") end
+                if universal.airWalk then table.insert(out, "AirWalk") end
+                if universal.instantInteract then table.insert(out, "Instant E") end
+                if autopilot and autopilot.status then table.insert(out, "IA: " .. tostring(autopilot.status):sub(1, 18)) end
+                return out
+            end, function() return hubAlive end) or nil
+            if activeList then activeList.setVisible(profiles.data.activeHud ~= false) end
 
-            -- Botao Flutuante Redondo com a Logo do TempoHub (abre/fecha menu em 1 clique — PC e Mobile!)
+            -- Botao Flutuante Compacto com a Logo do TempoHub (abre/fecha menu em 1 clique)
             local floatBtn = Instance.new("TextButton")
             floatBtn.Name = "TempoHub_FloatToggle"
-            floatBtn.Size = UDim2.new(0, 44, 0, 44)
-            floatBtn.Position = UDim2.new(0, 14, 0.5, -22)
+            floatBtn.Size = UDim2.new(0, 38, 0, 38)
+            floatBtn.Position = UDim2.new(0, 14, 0.5, -19)
             floatBtn.BackgroundColor3 = THEME.Bg
-            floatBtn.BackgroundTransparency = 0.1
+            floatBtn.BackgroundTransparency = 0.24
             floatBtn.Text = ""
             floatBtn.AutoButtonColor = false
             floatBtn.ZIndex = 60
             floatBtn.Parent = screenGui
-            Util.corner(floatBtn, 22)
-            local floatStroke = Util.stroke(floatBtn, THEME.Accent, 1.8)
-            local floatLogo = makeLogoBadge(floatBtn, 36, UDim2.new(0.5, -18, 0.5, -18))
-            Util.corner(floatLogo, 18)
+            Util.corner(floatBtn, 19)
+            local floatStroke = Util.stroke(floatBtn, THEME.Accent, 1.2, 0.25)
+            local floatLogo = makeLogoBadge(floatBtn, 30, UDim2.new(0.5, -15, 0.5, -15))
+            Util.corner(floatLogo, 15)
 
             local function hasPremium()
                 if previewFreeMode then return false end
@@ -735,9 +760,9 @@ return function(ctx)
             end
             local function playSfx(k) Util.playSfx(k, profiles.data.uiSfx ~= false) end
 
-            local NORMAL_SIZE = UDim2.new(0, 810, 0, 530)
-            local COMPACT_SIZE = UDim2.new(0, 620, 0, 390)
-            local EXPANDED_SIZE = UDim2.new(0, 950, 0, 610)
+            local NORMAL_SIZE = UDim2.new(0, 700, 0, 448)
+            local COMPACT_SIZE = UDim2.new(0, 580, 0, 370)
+            local EXPANDED_SIZE = UDim2.new(0, 840, 0, 530)
             local isExpanded, isCompact, isMinimized = false, false, false
             local function currentOpenSize()
                 if isExpanded then return EXPANDED_SIZE end
@@ -746,14 +771,35 @@ return function(ctx)
             end
 
             local main = Instance.new("Frame")
-            main.Size = UDim2.new(0, 720, 0, 460)
-            main.Position = UDim2.new(0.5, -405, 0.5, -265)
+            main.Size = UDim2.new(0, 640, 0, 405)
+            main.Position = UDim2.new(0.5, -350, 0.5, -224)
             main.BackgroundColor3 = THEME.Bg
+            main.BackgroundTransparency = 0.24
             main.ClipsDescendants = true
             main.Active = true
             main.Parent = screenGui
-            Util.corner(main, 12)
-            local mainStroke = Util.stroke(main, THEME.Accent, 1.6, 0.25)
+            Util.corner(main, 8)
+            local mainStroke = Util.stroke(main, THEME.Accent, 1, 0.35)
+            local mainScale = Instance.new("UIScale")
+            mainScale.Scale = tonumber(profiles.data.uiScale) or 1.0
+            mainScale.Parent = main
+
+            -- Faixa luminosa de acabamento no topo da janela
+            local topGlow = Instance.new("Frame")
+            topGlow.Size = UDim2.new(1, 0, 0, 2)
+            topGlow.BackgroundColor3 = THEME.Accent
+            topGlow.BorderSizePixel = 0
+            topGlow.ZIndex = 14
+            topGlow.Parent = main
+            local tgGrad = Instance.new("UIGradient")
+            tgGrad.Transparency = NumberSequence.new({
+                NumberSequenceKeypoint.new(0, 1),
+                NumberSequenceKeypoint.new(0.25, 0),
+                NumberSequenceKeypoint.new(0.75, 0),
+                NumberSequenceKeypoint.new(1, 1)
+            })
+            tgGrad.Parent = topGlow
+
             Util.tween(main, 0.3, { Size = NORMAL_SIZE }, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
 
             -- Destravar Mouse automatico para jogos em 1a Pessoa (Modal = true + MouseBehavior)
@@ -783,11 +829,11 @@ return function(ctx)
             local _, refreshWallpaper = buildGlassBackdrop(main, THEME, function() return currentWallpaper end, function() return glassDim end)
             attachEffect(main, function() return (bgEffect ~= "Nenhum") and not isMinimized end, function() return hubAlive end, function() return bgEffect end)
 
-            -- Topbar limpa
+            -- Topbar Compacta Translucida
             local topbar = Instance.new("Frame")
-            topbar.Size = UDim2.new(1, 0, 0, 44)
+            topbar.Size = UDim2.new(1, 0, 0, 38)
             topbar.BackgroundColor3 = THEME.Sidebar
-            topbar.BackgroundTransparency = 0.22
+            topbar.BackgroundTransparency = 0.38
             topbar.BorderSizePixel = 0
             topbar.ZIndex = 6
             topbar.Parent = main
@@ -797,21 +843,21 @@ return function(ctx)
             topDiv.Size = UDim2.new(1, 0, 0, 1)
             topDiv.Position = UDim2.new(0, 0, 1, -1)
             topDiv.BackgroundColor3 = THEME.Border
-            topDiv.BackgroundTransparency = 0.35
+            topDiv.BackgroundTransparency = 0.55
             topDiv.BorderSizePixel = 0
             topDiv.ZIndex = 7
             topDiv.Parent = topbar
 
-            local _, logoStroke = makeLogoBadge(topbar, 26, UDim2.new(0, 12, 0.5, -13))
+            local _, logoStroke = makeLogoBadge(topbar, 22, UDim2.new(0, 10, 0.5, -11))
 
             local titleLbl = Instance.new("TextLabel")
-            titleLbl.Size = UDim2.new(1, -350, 1, 0)
-            titleLbl.Position = UDim2.new(0, 46, 0, 0)
+            titleLbl.Size = UDim2.new(1, -300, 1, 0)
+            titleLbl.Position = UDim2.new(0, 40, 0, 0)
             titleLbl.BackgroundTransparency = 1
             titleLbl.RichText = true
-            titleLbl.Text = string.format("VELYCH // TEMPOHUB v%s  <font color='#98A2B8'>•  %s</font>", HubVersion, Detected.gameName)
+            titleLbl.Text = string.format("TEMPOHUB <font color='#98A2B8'>v%s  •  %s</font>", HubVersion, Detected.gameName)
             titleLbl.Font = Enum.Font.GothamBold
-            titleLbl.TextSize = 12
+            titleLbl.TextSize = 11
             titleLbl.TextColor3 = THEME.Text
             titleLbl.TextXAlignment = Enum.TextXAlignment.Left
             titleLbl.TextTruncate = Enum.TextTruncate.AtEnd
@@ -819,11 +865,11 @@ return function(ctx)
             titleLbl.Parent = topbar
 
             local quickSearch = Instance.new("TextBox")
-            quickSearch.Size = UDim2.new(0, 168, 0, 26)
-            quickSearch.Position = UDim2.new(1, -286, 0.5, -13)
+            quickSearch.Size = UDim2.new(0, 148, 0, 22)
+            quickSearch.Position = UDim2.new(1, -250, 0.5, -11)
             quickSearch.BackgroundColor3 = THEME.Input
-            quickSearch.BackgroundTransparency = 0.22
-            quickSearch.PlaceholderText = "Buscar aba..."
+            quickSearch.BackgroundTransparency = 0.42
+            quickSearch.PlaceholderText = "Buscar funcao..."
             quickSearch.Text = ""
             quickSearch.Font = Enum.Font.Gotham
             quickSearch.TextSize = 10
@@ -832,44 +878,44 @@ return function(ctx)
             quickSearch.ClearTextOnFocus = false
             quickSearch.ZIndex = 8
             quickSearch.Parent = topbar
-            Util.corner(quickSearch, 7)
-            Util.stroke(quickSearch, THEME.Border, 1, 0.3)
-            Util.pad(quickSearch, 0, 9, 0, 9)
+            Util.corner(quickSearch, 5)
+            Util.stroke(quickSearch, THEME.Border, 1, 0.5)
+            Util.pad(quickSearch, 0, 8, 0, 8)
 
             local function mkWinB(txt, off, isClose)
                 local b = Instance.new("TextButton")
-                b.Size = UDim2.new(0, 30, 0, 26)
-                b.Position = UDim2.new(1, off, 0.5, -13)
+                b.Size = UDim2.new(0, 26, 0, 22)
+                b.Position = UDim2.new(1, off, 0.5, -11)
                 b.BackgroundColor3 = isClose and THEME.Danger or THEME.Card
                 b.BackgroundTransparency = 1
                 b.Text = txt
                 b.Font = Enum.Font.Gotham
-                b.TextSize = 14
+                b.TextSize = 13
                 b.TextColor3 = THEME.SubText
                 b.ZIndex = 8
                 b.Parent = topbar
-                Util.corner(b, 6)
-                b.MouseEnter:Connect(function() Util.tween(b, 0.12, { BackgroundTransparency = isClose and 0.15 or 0.45, TextColor3 = THEME.Text }) end)
+                Util.corner(b, 5)
+                b.MouseEnter:Connect(function() Util.tween(b, 0.12, { BackgroundTransparency = isClose and 0.18 or 0.5, TextColor3 = THEME.Text }) end)
                 b.MouseLeave:Connect(function() Util.tween(b, 0.12, { BackgroundTransparency = 1, TextColor3 = THEME.SubText }) end)
                 return b
             end
-            local btnMin = mkWinB("—", -104, false)
-            local btnMax = mkWinB("□", -70, false)
-            local btnClose = mkWinB("×", -36, true)
+            local btnMin = mkWinB("—", -90, false)
+            local btnMax = mkWinB("□", -61, false)
+            local btnClose = mkWinB("×", -32, true)
 
             -- Body
             local body = Instance.new("Frame")
-            body.Size = UDim2.new(1, 0, 1, -44)
-            body.Position = UDim2.new(0, 0, 0, 44)
+            body.Size = UDim2.new(1, 0, 1, -38)
+            body.Position = UDim2.new(0, 0, 0, 38)
             body.BackgroundTransparency = 1
             body.ZIndex = 5
             body.Parent = main
 
-            -- Sidebar Enxuta & Categorizada
+            -- Sidebar Compacta Translucida
             local sideWrap = Instance.new("Frame")
-            sideWrap.Size = UDim2.new(0, 182, 1, 0)
+            sideWrap.Size = UDim2.new(0, 154, 1, 0)
             sideWrap.BackgroundColor3 = THEME.Sidebar
-            sideWrap.BackgroundTransparency = 0.36
+            sideWrap.BackgroundTransparency = 0.48
             sideWrap.BorderSizePixel = 0
             sideWrap.ZIndex = 6
             sideWrap.Parent = body
@@ -878,21 +924,21 @@ return function(ctx)
             sideDiv.Size = UDim2.new(0, 1, 1, 0)
             sideDiv.Position = UDim2.new(1, -1, 0, 0)
             sideDiv.BackgroundColor3 = THEME.Border
-            sideDiv.BackgroundTransparency = 0.35
+            sideDiv.BackgroundTransparency = 0.55
             sideDiv.BorderSizePixel = 0
             sideDiv.ZIndex = 7
             sideDiv.Parent = sideWrap
 
             local sideScroll = Instance.new("ScrollingFrame")
-            sideScroll.Size = UDim2.new(1, 0, 1, -60)
+            sideScroll.Size = UDim2.new(1, 0, 1, -54)
             sideScroll.BackgroundTransparency = 1
             sideScroll.BorderSizePixel = 0
-            sideScroll.ScrollBarThickness = 2
+            sideScroll.ScrollBarThickness = 1
             sideScroll.AutomaticCanvasSize = Enum.AutomaticSize.Y
             sideScroll.CanvasSize = UDim2.new(0, 0, 0, 0)
             sideScroll.ZIndex = 7
             sideScroll.Parent = sideWrap
-            Util.pad(sideScroll, 10, 10, 10, 10)
+            Util.pad(sideScroll, 8, 8, 8, 8)
 
             local sideList = Instance.new("Frame")
             sideList.Size = UDim2.new(1, 0, 0, 0)
@@ -901,17 +947,17 @@ return function(ctx)
             sideList.ZIndex = 7
             sideList.Parent = sideScroll
             local sLay = Instance.new("UIListLayout")
-            sLay.Padding = UDim.new(0, 4)
+            sLay.Padding = UDim.new(0, 2)
             sLay.Parent = sideList
 
             local activePill = Instance.new("Frame")
-            activePill.Size = UDim2.new(0, 3, 0, 18)
-            activePill.Position = UDim2.new(0, 3, 0, 12)
+            activePill.Size = UDim2.new(0, 2, 0, 16)
+            activePill.Position = UDim2.new(0, 2, 0, 10)
             activePill.BackgroundColor3 = THEME.Accent
             activePill.BorderSizePixel = 0
             activePill.ZIndex = 10
             activePill.Parent = sideScroll
-            Util.corner(activePill, 2)
+            Util.corner(activePill, 1)
 
             -- Mini Perfil no rodape da Sidebar
             do
@@ -967,8 +1013,8 @@ return function(ctx)
 
             -- Area de Conteudo Principal
             local contentArea = Instance.new("Frame")
-            contentArea.Size = UDim2.new(1, -182, 1, 0)
-            contentArea.Position = UDim2.new(0, 182, 0, 0)
+            contentArea.Size = UDim2.new(1, -154, 1, 0)
+            contentArea.Position = UDim2.new(0, 154, 0, 0)
             contentArea.BackgroundTransparency = 1
             contentArea.ClipsDescendants = true
             contentArea.ZIndex = 6
@@ -987,7 +1033,9 @@ return function(ctx)
                 if miniPlayer then miniPlayer.refreshTheme(THEME) end
                 if toastMgr then toastMgr.refreshTheme(THEME) end
                 if radar2d then radar2d.refreshTheme(THEME) end
+                if activeList then activeList.refreshTheme(THEME) end
                 if velychAI then velychAI.refreshTheme(THEME) end
+                if topGlow then topGlow.BackgroundColor3 = THEME.Accent end
                 if floatBtn then floatBtn.BackgroundColor3 = THEME.Bg floatStroke.Color = THEME.Accent end
                 refreshWallpaper()
             end)
@@ -1087,18 +1135,18 @@ return function(ctx)
 
             local function addNav(name, iconAsset, dotColor)
                 local b = Instance.new("TextButton")
-                b.Size = UDim2.new(1, 0, 0, 34)
+                b.Size = UDim2.new(1, 0, 0, 28)
                 b.BackgroundColor3 = THEME.Card
                 b.BackgroundTransparency = 1
                 b.Text = ""
                 b.AutoButtonColor = false
                 b.ZIndex = 8
                 b.Parent = sideList
-                Util.corner(b, 7)
+                Util.corner(b, 5)
 
                 local ic = Instance.new("ImageLabel")
-                ic.Size = UDim2.new(0, 15, 0, 15)
-                ic.Position = UDim2.new(0, 11, 0.5, -7)
+                ic.Size = UDim2.new(0, 13, 0, 13)
+                ic.Position = UDim2.new(0, 9, 0.5, -6)
                 ic.BackgroundTransparency = 1
                 ic.Image = iconAsset
                 ic.ImageColor3 = Color3.new(1, 1, 1)
@@ -1107,12 +1155,12 @@ return function(ctx)
                 ic.Parent = b
 
                 local lb = Instance.new("TextLabel")
-                lb.Size = UDim2.new(1, -40, 1, 0)
-                lb.Position = UDim2.new(0, 34, 0, 0)
+                lb.Size = UDim2.new(1, -34, 1, 0)
+                lb.Position = UDim2.new(0, 28, 0, 0)
                 lb.BackgroundTransparency = 1
                 lb.Text = name
                 lb.Font = Enum.Font.GothamSemibold
-                lb.TextSize = 11
+                lb.TextSize = 10
                 lb.TextColor3 = THEME.SubText
                 lb.TextXAlignment = Enum.TextXAlignment.Left
                 lb.TextTruncate = Enum.TextTruncate.AtEnd
@@ -1172,6 +1220,26 @@ return function(ctx)
                     local allowed = (n ~= "Piano") or pianoVisible
                     nav.btn.Visible = allowed and (q == "" or n:lower():find(q, 1, true) ~= nil)
                 end
+                -- Busca Global tambem filtra cards/toggles visiveis na pagina atual!
+                local pg = currentTab and pages[currentTab]
+                if pg then
+                    for _, desc in ipairs(pg:GetDescendants()) do
+                        if desc:IsA("TextButton") and desc.Size.Y.Offset >= 32 and desc.Size.Y.Offset <= 54 then
+                            if q == "" then
+                                desc.Visible = true
+                            else
+                                local matched = false
+                                for _, ch in ipairs(desc:GetChildren()) do
+                                    if ch:IsA("TextLabel") and ch.Text:lower():find(q, 1, true) then
+                                        matched = true
+                                        break
+                                    end
+                                end
+                                desc.Visible = matched
+                            end
+                        end
+                    end
+                end
             end)
             quickSearch.FocusLost:Connect(function(enter)
                 if enter then
@@ -1184,42 +1252,52 @@ return function(ctx)
                 end
             end)
 
-            -- 0. ABA FAVORITOS (ACESSO RAPIDO 1-CLIQUE)
+            -- 0. ABA FAVORITOS (ORGANIZADA EM ACORDEOES LIMPOS + SLOTS + RESET GERAL)
             do
+                local favEss = UI.addAccordion(pageFav, "Atalhos Essenciais", "Funcoes mais usadas em 1 clique", true)
                 if visuals then
-                    UI.addToggle(pageFav, "ESP Master (Box + Nome + Esqueleto)", "Ativa rapidamente o conjunto completo de ESP", false, function(v)
+                    UI.addToggle(favEss, "ESP Master (Box + Nome + Esqueleto)", "Ativa rapidamente o conjunto completo de ESP", false, function(v)
                         visuals.cfg.enabled = v
                         if v then visuals.cfg.box = true visuals.cfg.name = true visuals.cfg.skeleton = true end
                     end)
-                    UI.addToggle(pageFav, "Chapeu Chines 3D (China Hat)", "Cone luminoso RGB girando acima da cabeca", false, function(v) visuals.cfg.chinaHat = v end)
-                    UI.addToggle(pageFav, "Radar de Itens / Coletaveis", "Destaca moedas, frutas, baus, chaves e drops", false, function(v) visuals:setItemRadar(v) end)
+                    UI.addToggle(favEss, "Chapeu Chines 3D (China Hat)", "Cone luminoso RGB girando acima da cabeca", false, function(v) visuals.cfg.chinaHat = v end)
+                    UI.addToggle(favEss, "Radar de Itens / Coletaveis", "Destaca moedas, frutas, baus, chaves e drops", false, function(v) visuals:setItemRadar(v) end)
                 end
-                UI.addToggle(pageFav, "Auto Clicker Universal", "Cliques automaticos rapidos (" .. tostring(universal.autoClickCps) .. " CPS)", false, function(v) universal:setAutoClick(v) end)
-                UI.addToggle(pageFav, "Fly Livre [VIP]", "Voo pela camera (WASD + Space/Ctrl)", false, function(v) universal:setFly(v) end, { premium = true })
-                UI.addToggle(pageFav, "Destravar Mouse (1a Pessoa)", "Forca o ponteiro a aparecer para mexer no menu em jogos FPS", true, function(v)
+                UI.addToggle(favEss, "Nao Ficar Cansado (Auto-Sprint)", "Mantem sua corrida sempre fluida sem perder ritmo ou stamina local", false, function(v) universal:setAutoSprint(v) end)
+                UI.addToggle(favEss, "Auto Clicker Universal", "Cliques automaticos rapidos (" .. tostring(universal.autoClickCps) .. " CPS)", false, function(v) universal:setAutoClick(v) end)
+                UI.addToggle(favEss, "Fly Livre [VIP]", "Voo pela camera (WASD + Space/Ctrl)", false, function(v) universal:setFly(v) end, { premium = true })
+                UI.addToggle(favEss, "Destravar Mouse (1a Pessoa)", "Forca o ponteiro a aparecer para mexer no menu em jogos FPS", true, function(v)
                     unlockMouse = v
                     modalUnlocker.Visible = v and main.Visible and (not isMinimized)
                 end)
-                UI.addToggle(pageFav, "Auto-Reinject ao Trocar de Servidor", "Reabre o TempoHub sozinho no Portal / Server Hop", profiles.data.autoReinject ~= false, function(v)
+                UI.addToggle(favEss, "Auto-Reinject ao Trocar de Servidor", "Reabre o TempoHub sozinho no Portal / Server Hop", profiles.data.autoReinject ~= false, function(v)
                     profiles.data.autoReinject = v universal.autoReinject = v profiles:save()
                 end)
-                UI.addActionCard(pageFav, "FPS Boost Instantaneo", "Reduz lag e particulas pesadas em 1 clique", "Otimizar >", function() universal:applyFpsBoost() end)
+                UI.addActionCard(favEss, "FPS Boost Instantaneo", "Reduz lag e particulas pesadas em 1 clique", "Otimizar >", function() universal:applyFpsBoost() end)
+                UI.addActionCard(favEss, "Desligar Tudo (Reset Geral)", "Desativa ESP, Fly, AutoClick, Auto-Sprint, Radar e Autopilot de uma vez", "Resetar", function()
+                    if visuals then visuals.cfg.enabled = false visuals.cfg.chinaHat = false visuals:setItemRadar(false) visuals:setFreecam(false) visuals:setXRay(false) end
+                    universal:setAutoClick(false) universal:setFly(false) universal:setAutoSprint(false) universal.noclip = false universal.lockSpeed = false universal.lockJump = false
+                    if autopilot then autopilot:stop() end
+                    notify("TempoHub", "Todas as funcoes foram desligadas!", "warn")
+                end)
 
-                UI.addSection(pageFav, "Presets de 1 Clique")
-                UI.addActionCard(pageFav, "Preset: Modo Farm", "Ativa Auto Clicker + Anti-AFK + Ultra-FPS de uma vez", "Ativar >", function()
+                local favPre = UI.addAccordion(pageFav, "Presets Rapidos", "Combos prontos para Farm, Video ou Caca a Itens", true)
+                UI.addActionCard(favPre, "Preset: Modo Farm", "Ativa Auto Clicker + Anti-AFK + Ultra-FPS de uma vez", "Ativar >", function()
                     universal.antiAfk = true
                     universal:setAutoClick(true)
                     universal:applyUltraFps()
                     notify("Preset Farm", "Auto Click + Anti-AFK + Ultra-FPS ativos!", "ok")
                 end)
-                UI.addActionCard(pageFav, "Preset: Modo Video / Live", "Ativa Modo Streamer + oculta Watermark + prepara Freecam", "Ativar >", function()
+                UI.addActionCard(favPre, "Preset: Modo Video / Live", "Ativa Modo Streamer + oculta HUDs para gravacao limpa", "Ativar >", function()
                     profiles.data.streamerMode = true
                     profiles.data.watermark = false
+                    profiles.data.activeHud = false
                     profiles:save()
                     if watermark then watermark.setVisible(false) end
-                    notify("Preset Video", "Modo Streamer ativo e Watermark oculta!", "ok")
+                    if activeList then activeList.setVisible(false) end
+                    notify("Preset Video", "Modo Streamer ativo e HUDs ocultos!", "ok")
                 end)
-                UI.addActionCard(pageFav, "Preset: Modo Cacador de Itens", "Ativa Radar de Itens + Auto-Coletar + Interacao Instantanea + Radar 2D", "Ativar >", function()
+                UI.addActionCard(favPre, "Preset: Modo Cacador de Itens", "Ativa Radar de Itens + Auto-Coletar + Interacao Instantanea + Radar 2D", "Ativar >", function()
                     if visuals then
                         visuals.cfg.itemAutoCollect = true
                         visuals.cfg.itemRareAlert = true
@@ -1229,6 +1307,47 @@ return function(ctx)
                     if radar2d then radar2d.setVisible(true) end
                     notify("Preset Cacador", "Radar 2D + Coletor de Itens + E Instantaneo ativos!", "ok")
                 end)
+
+                local favSlots = UI.addAccordion(pageFav, "Slots de Perfil (1 / 2 / 3)", "Salve e carregue seus combos favoritos", false)
+                local function snapshotState()
+                    return {
+                        walkSpeed = universal.walkSpeed, lockSpeed = universal.lockSpeed,
+                        jumpPower = universal.jumpPower, lockJump = universal.lockJump,
+                        autoSprint = universal.autoSprint == true, autoClick = universal.autoClick == true,
+                        esp = visuals and visuals.cfg.enabled == true or false,
+                        chinaHat = visuals and visuals.cfg.chinaHat == true or false,
+                        itemRadar = visuals and visuals.cfg.itemRadar == true or false
+                    }
+                end
+                local function applySlot(st)
+                    if type(st) ~= "table" then return end
+                    universal.walkSpeed = tonumber(st.walkSpeed) or 16
+                    universal.lockSpeed = (st.lockSpeed == true)
+                    universal.jumpPower = tonumber(st.jumpPower) or 50
+                    universal.lockJump = (st.lockJump == true)
+                    universal:setAutoSprint(st.autoSprint == true)
+                    universal:setAutoClick(st.autoClick == true)
+                    if visuals then
+                        visuals.cfg.enabled = (st.esp == true)
+                        visuals.cfg.chinaHat = (st.chinaHat == true)
+                        visuals:setItemRadar(st.itemRadar == true)
+                    end
+                end
+                for idx = 1, 3 do
+                    local key = "slot" .. tostring(idx)
+                    UI.addActionCard(favSlots, "Salvar no Slot " .. tostring(idx), "Guarda o estado atual das suas funcoes no Slot " .. tostring(idx), "Salvar", function()
+                        if type(profiles.data.slots) ~= "table" then profiles.data.slots = {} end
+                        profiles.data.slots[key] = snapshotState()
+                        profiles:save()
+                        notify("Perfis", "Slot " .. tostring(idx) .. " salvo!", "ok")
+                    end)
+                    UI.addActionCard(favSlots, "Carregar Slot " .. tostring(idx), "Aplica instantaneamente o combo salvo no Slot " .. tostring(idx), "Usar >", function()
+                        local st = profiles.data.slots and profiles.data.slots[key]
+                        if not st then notify("Perfis", "Slot " .. tostring(idx) .. " esta vazio.", "warn") return end
+                        applySlot(st)
+                        notify("Perfis", "Slot " .. tostring(idx) .. " carregado!", "ok")
+                    end)
+                end
             end
 
             -- 1. ABA JOGO DETECTADO
@@ -1248,23 +1367,26 @@ return function(ctx)
                 do
                     local subs = UI.createSubTabs(pageVisuals, { "ESP", "Itens", "Cosmeticos 3D", "Camera" })
 
-                    -- Sub: ESP
+                    -- Sub: ESP (Organizado em 2 Acordeoes Limpos)
+                    local espMain = UI.addAccordion(subs["ESP"], "Elementos do ESP", "Box 2D, Esqueleto, Nome, Vida, Tracers e Chams", true)
+                    UI.addToggle(espMain, "Ativar ESP Master", "Liga/desliga o motor de ESP de alta precisao", false, function(v) visuals.cfg.enabled = v end)
+                    UI.addToggle(espMain, "Box 2D Precisa", "Bounding box projetada nos 8 cantos com borda", false, function(v) visuals.cfg.box = v end)
+                    UI.addToggle(espMain, "Esqueleto (Skeleton)", "Linhas anatomicas R15 e R6 em tempo real", false, function(v) visuals.cfg.skeleton = v end)
+                    UI.addToggle(espMain, "Nome + Distancia", "Nome e distancia em metros acima da cabeca", false, function(v) visuals.cfg.name = v end)
+                    UI.addToggle(espMain, "Barra de Vida", "Barra vertical dinamica (verde -> vermelho)", false, function(v) visuals.cfg.health = v end)
+                    UI.addToggle(espMain, "Tracers (Linhas)", "Linhas da base da tela ate cada jogador", false, function(v) visuals.cfg.tracer = v end)
+                    UI.addToggle(espMain, "Chams 3D (Brilho)", "Highlight colorido no corpo dos jogadores", false, function(v) visuals.cfg.chams = v end)
+
+                    local espCfg = UI.addAccordion(subs["ESP"], "Radar 2D e Filtros", "Mini-mapa circular, Team Check, Rainbow e Distancia", false)
                     if radar2d then
-                        UI.addToggle(subs["ESP"], "Mini-Mapa / Radar 2D Flutuante", "Radar circular arrastavel (gira com a camera, mostra players e itens)", false, function(v)
+                        UI.addToggle(espCfg, "Mini-Mapa / Radar 2D Flutuante", "Radar circular arrastavel (gira com a camera, mostra players e itens)", false, function(v)
                             radar2d.setVisible(v)
                         end)
-                        UI.addSlider(subs["ESP"], "Alcance do Radar 2D", 60, 600, 180, 20, "m", function(v) radar2d.setRange(v) end)
+                        UI.addSlider(espCfg, "Alcance do Radar 2D", 60, 600, 180, 20, "m", function(v) radar2d.setRange(v) end)
                     end
-                    UI.addToggle(subs["ESP"], "Ativar ESP Master", "Liga/desliga o motor de ESP de alta precisao", false, function(v) visuals.cfg.enabled = v end)
-                    UI.addToggle(subs["ESP"], "Box 2D Precisa", "Bounding box projetada nos 8 cantos com borda", false, function(v) visuals.cfg.box = v end)
-                    UI.addToggle(subs["ESP"], "Esqueleto (Skeleton)", "Linhas anatomicas R15 e R6 em tempo real", false, function(v) visuals.cfg.skeleton = v end)
-                    UI.addToggle(subs["ESP"], "Nome + Distancia", "Nome e distancia em metros acima da cabeca", false, function(v) visuals.cfg.name = v end)
-                    UI.addToggle(subs["ESP"], "Barra de Vida", "Barra vertical dinamica (verde -> vermelho)", false, function(v) visuals.cfg.health = v end)
-                    UI.addToggle(subs["ESP"], "Tracers (Linhas)", "Linhas da base da tela ate cada jogador", false, function(v) visuals.cfg.tracer = v end)
-                    UI.addToggle(subs["ESP"], "Chams 3D (Brilho)", "Highlight colorido no corpo dos jogadores", false, function(v) visuals.cfg.chams = v end)
-                    UI.addToggle(subs["ESP"], "Team Check", "Ignora jogadores do mesmo time", false, function(v) visuals.cfg.teamCheck = v end)
-                    UI.addToggle(subs["ESP"], "Modo Rainbow RGB", "Alterna suavemente todas as cores do ESP", false, function(v) visuals.cfg.rainbow = v end)
-                    UI.addSlider(subs["ESP"], "Distancia Maxima", 100, 2500, 1200, 50, "m", function(v) visuals.cfg.maxDist = v end)
+                    UI.addToggle(espCfg, "Team Check", "Ignora jogadores do mesmo time", false, function(v) visuals.cfg.teamCheck = v end)
+                    UI.addToggle(espCfg, "Modo Rainbow RGB", "Alterna suavemente todas as cores do ESP", false, function(v) visuals.cfg.rainbow = v end)
+                    UI.addSlider(espCfg, "Distancia Maxima", 100, 2500, 1200, 50, "m", function(v) visuals.cfg.maxDist = v end)
 
                     -- Sub: Radar & Puxador de Itens Soltos (com #ID e AssetId, inclusive ocultos!)
                     visuals._onRareItem = function(name, id, dist)
@@ -1390,45 +1512,53 @@ return function(ctx)
             do
                 local subs = UI.createSubTabs(pageUniversal, { "Movimento", "Waypoints", "Macros", "Servidor" })
 
-                -- Sub: Movimento
-                UI.addToggle(subs["Movimento"], "Auto Clicker Universal", "Atalho personalizavel em Config > Atalhos", false, function(v) universal:setAutoClick(v) end)
-                UI.addSlider(subs["Movimento"], "Velocidade Auto Click", 1, 60, universal.autoClickCps, 1, " CPS", function(v)
-                    universal.autoClickCps = v profiles:setGameSetting(game.PlaceId, "autoClickCps", v)
-                end)
-                UI.addToggle(subs["Movimento"], "Travar WalkSpeed", "Mantem a velocidade escolhida", false, function(v) universal.lockSpeed = v end)
-                UI.addSlider(subs["Movimento"], "WalkSpeed", 16, 120, universal.walkSpeed, 1, "", function(v)
+                -- Sub: Movimento (Organizado em 4 Acordeoes Limpos!)
+                local mvPace = UI.addAccordion(subs["Movimento"], "Velocidade, Pulo e Sem Cansar", "Auto-Sprint, WalkSpeed, JumpPower e Auto Clicker", true)
+                UI.addToggle(mvPace, "Nao Ficar Cansado (Auto-Sprint)", "Mantem sua corrida sempre rapida e recarrega stamina local", false, function(v) universal:setAutoSprint(v) end)
+                UI.addToggle(mvPace, "Travar WalkSpeed", "Mantem a velocidade escolhida", false, function(v) universal.lockSpeed = v end)
+                UI.addSlider(mvPace, "WalkSpeed", 16, 120, universal.walkSpeed, 1, "", function(v)
                     universal.walkSpeed = v profiles:setGameSetting(game.PlaceId, "walkSpeed", v)
                 end)
-                UI.addToggle(subs["Movimento"], "Travar JumpPower", "Mantem a forca de salto", false, function(v) universal.lockJump = v end)
-                UI.addSlider(subs["Movimento"], "JumpPower", 50, 200, universal.jumpPower, 5, "", function(v)
+                UI.addToggle(mvPace, "Travar JumpPower", "Mantem a forca de salto", false, function(v) universal.lockJump = v end)
+                UI.addSlider(mvPace, "JumpPower", 50, 200, universal.jumpPower, 5, "", function(v)
                     universal.jumpPower = v profiles:setGameSetting(game.PlaceId, "jumpPower", v)
                 end)
-                UI.addToggle(subs["Movimento"], "Fly (WASD + Space/Ctrl)", "Voo livre pela camera", false, function(v) universal:setFly(v) end, { premium = true })
-                UI.addSlider(subs["Movimento"], "Velocidade Fly", 20, 150, universal.flySpeed, 5, "", function(v)
+                UI.addToggle(mvPace, "Pulo Infinito", "Pular no ar", false, function(v) universal.infJump = v end)
+                UI.addToggle(mvPace, "Auto-Pulo (Bunny Hop)", "Segure Espaco para pular no tempo perfeito ao tocar o chao", false, function(v) universal:setBunnyHop(v) end)
+                UI.addToggle(mvPace, "Auto Clicker Universal", "Atalho personalizavel em Config > Atalhos", false, function(v) universal:setAutoClick(v) end)
+                UI.addSlider(mvPace, "Velocidade Auto Click", 1, 60, universal.autoClickCps, 1, " CPS", function(v)
+                    universal.autoClickCps = v profiles:setGameSetting(game.PlaceId, "autoClickCps", v)
+                end)
+
+                local mvAir = UI.addAccordion(subs["Movimento"], "Voo, Teleporte e Gravidade", "Fly VIP, Noclip, Air Walk, Super Dash e Modo Lua", false)
+                UI.addToggle(mvAir, "Fly (WASD + Space/Ctrl)", "Voo livre pela camera", false, function(v) universal:setFly(v) end, { premium = true })
+                UI.addSlider(mvAir, "Velocidade Fly", 20, 150, universal.flySpeed, 5, "", function(v)
                     universal.flySpeed = v profiles:setGameSetting(game.PlaceId, "flySpeed", v)
                 end, { premium = true })
-                UI.addToggle(subs["Movimento"], "Pulo Infinito", "Pular no ar", false, function(v) universal.infJump = v end)
-                UI.addToggle(subs["Movimento"], "Auto-Pulo (Bunny Hop)", "Segure Espaco para pular no tempo perfeito ao tocar o chao", false, function(v) universal:setBunnyHop(v) end)
-                UI.addToggle(subs["Movimento"], "Anti-Sentar (Anti-Sit)", "Impede ficar preso em cadeiras/bancos sem querer", false, function(v) universal:setAntiSit(v) end)
-                UI.addActionCard(subs["Movimento"], "Respawn no Mesmo Lugar", "Reseta o personagem para desbugar e devolve a mesma posicao", "Resetar >", function() universal:respawnInPlace() end)
-                UI.addToggle(subs["Movimento"], "Click-TP (CTRL + Clique)", "Teleporta instantaneamente para onde o mouse apontar", false, function(v) universal:setClickTp(v) end)
-                UI.addToggle(subs["Movimento"], "Plataforma no Ar (Air Walk)", "Piso invisivel sob seus pes (Space sobe / Ctrl desce)", false, function(v) universal:setAirWalk(v) end)
-                UI.addSlider(subs["Movimento"], "Gravidade (25 = Modo Lua)", 20, 250, 196, 4, "", function(v) universal:setGravity(v) end)
-                UI.addActionCard(subs["Movimento"], "Super Dash (Impulso Rapido)", "Impulsiona seu personagem na direcao da camera", "Dash >", function() universal:doDash() end)
-                UI.addToggle(subs["Movimento"], "Noclip", "Atravessar paredes", false, function(v) universal.noclip = v end, { premium = true })
-                UI.addToggle(subs["Movimento"], "Interacao Instantanea (Sem segurar E)", "Abre baus, portas e alavancas instantaneamente", false, function(v) universal:setInstantInteract(v) end)
-                UI.addToggle(subs["Movimento"], "Anti-Fling & Sem Colisao", "Impede trolls de te jogarem para fora do mapa", false, function(v) universal:setAntiFling(v) end)
-                UI.addToggle(subs["Movimento"], "Anti-Void (Salva-Queda)", "Te puxa de volta pro chao seguro se cair no vazio", false, function(v) universal:setAntiVoid(v) end)
-                UI.addToggle(subs["Movimento"], "Auto-Reequipar Ferramenta", "Reequipa automaticamente sua espada/vara/picareta ao renascer", false, function(v) universal:setAutoReequip(v) end)
-                UI.addToggle(subs["Movimento"], "Anti-AFK", "Evita kick por inatividade", true, function(v) universal.antiAfk = v end)
-                UI.addActionCard(subs["Movimento"], "FPS Boost", "Reduz particulas e sombras pesadas", "Otimizar >", function() universal:applyFpsBoost() end)
-                UI.addToggle(subs["Movimento"], "Modo AFK Ultra-Economico (Render 3D Off)", "Desliga grafico 3D p/ economizar GPU/bateria (clique na tela p/ voltar)", false, function(v)
-                    universal:setAfkEcoMode(v, screenGui)
-                end)
-                UI.addSlider(subs["Movimento"], "Desbloqueador de FPS (360 = Ilimitado)", 30, 360, 120, 30, " FPS", function(v)
+                UI.addToggle(mvAir, "Noclip", "Atravessar paredes", false, function(v) universal.noclip = v end, { premium = true })
+                UI.addToggle(mvAir, "Click-TP (CTRL + Clique)", "Teleporta instantaneamente para onde o mouse apontar", false, function(v) universal:setClickTp(v) end)
+                UI.addToggle(mvAir, "Plataforma no Ar (Air Walk)", "Piso invisivel sob seus pes (Space sobe / Ctrl desce)", false, function(v) universal:setAirWalk(v) end)
+                UI.addSlider(mvAir, "Gravidade (25 = Modo Lua)", 20, 250, 196, 4, "", function(v) universal:setGravity(v) end)
+                UI.addActionCard(mvAir, "Super Dash (Impulso Rapido)", "Impulsiona seu personagem na direcao da camera", "Dash >", function() universal:doDash() end)
+                UI.addActionCard(mvAir, "Respawn no Mesmo Lugar", "Reseta o personagem para desbugar e devolve a mesma posicao", "Resetar >", function() universal:respawnInPlace() end)
+
+                local mvProt = UI.addAccordion(subs["Movimento"], "Protecoes e Utilidades", "Anti-AFK, Anti-Fling, Anti-Void, Anti-Sentar e Interacao", false)
+                UI.addToggle(mvProt, "Interacao Instantanea (Sem segurar E)", "Abre baus, portas e alavancas instantaneamente", false, function(v) universal:setInstantInteract(v) end)
+                UI.addToggle(mvProt, "Anti-Fling & Sem Colisao", "Impede trolls de te jogarem para fora do mapa", false, function(v) universal:setAntiFling(v) end)
+                UI.addToggle(mvProt, "Anti-Void (Salva-Queda)", "Te puxa de volta pro chao seguro se cair no vazio", false, function(v) universal:setAntiVoid(v) end)
+                UI.addToggle(mvProt, "Anti-Sentar (Anti-Sit)", "Impede ficar preso em cadeiras/bancos sem querer", false, function(v) universal:setAntiSit(v) end)
+                UI.addToggle(mvProt, "Auto-Reequipar Ferramenta", "Reequipa automaticamente sua espada/vara/picareta ao renascer", false, function(v) universal:setAutoReequip(v) end)
+                UI.addToggle(mvProt, "Anti-AFK", "Evita kick por inatividade", true, function(v) universal.antiAfk = v end)
+
+                local mvFps = UI.addAccordion(subs["Movimento"], "Desempenho e Modo AFK", "FPS Boost, Desbloqueador de FPS e Render 3D Off", false)
+                UI.addActionCard(mvFps, "FPS Boost", "Reduz particulas e sombras pesadas", "Otimizar >", function() universal:applyFpsBoost() end)
+                UI.addActionCard(mvFps, "Modo Ultra-FPS (Anti-Lag Extremo)", "Remove texturas e reflexos para maximo desempenho", "Ultra-FPS >", function() universal:applyUltraFps() end)
+                UI.addSlider(mvFps, "Desbloqueador de FPS (360 = Ilimitado)", 30, 360, 120, 30, " FPS", function(v)
                     universal:setFpsCap(v >= 360 and 0 or v)
                 end)
-                UI.addActionCard(subs["Movimento"], "Modo Ultra-FPS (Anti-Lag Extremo)", "Remove texturas e reflexos para maximo desempenho", "Ultra-FPS >", function() universal:applyUltraFps() end)
+                UI.addToggle(mvFps, "Modo AFK Ultra-Economico (Render 3D Off)", "Desliga grafico 3D p/ economizar GPU/bateria (clique na tela p/ voltar)", false, function(v)
+                    universal:setAfkEcoMode(v, screenGui)
+                end)
 
                 -- Sub: Waypoints
                 local wpNameIn = UI.addInput(subs["Waypoints"], "Nome do Waypoint (ex: Boss, Farm, Base)...")
@@ -1457,21 +1587,33 @@ return function(ctx)
                     if hrp then
                         local w = profiles:addWaypoint(game.PlaceId, wpNameIn.Text, hrp.Position)
                         wpNameIn.Text = ""
-                        UI.addActionCard(subs["Waypoints"], "Limpar Waypoints deste Jogo", "Remove todos os pontos salvos neste jogo", "Limpar", function()
-                    local prof = profiles:getGameProfile(game.PlaceId)
-                    prof.waypoints = {}
-                    profiles:save()
-                    renderWaypoints()
-                    notify("Waypoints", "Lista limpa!", "ok")
-                end)
-                renderWaypoints()
+                        renderWaypoints()
                         notify("Waypoints", "Salvo: " .. w.name, "ok")
                     end
                 end)
+                if autopilot then
+                    UI.addSection(subs["Waypoints"], "Auto-Rota de Waypoints (Patrol / Farm Loop)")
+                    UI.addToggle(subs["Waypoints"], "Andar Naturalmente (Pathfinding)", "Ligado = caminha ate cada ponto • Desligado = TP suave", true, function(v)
+                        autopilot.routeUseWalk = v
+                    end)
+                    UI.addSlider(subs["Waypoints"], "Pausa em cada Waypoint", 0.5, 15.0, 2.0, 0.5, "s", function(v)
+                        autopilot.routePause = v
+                    end)
+                    UI.addActionCard(subs["Waypoints"], "Iniciar Auto-Rota (1 -> 2 -> 3 -> 1)", "Percorre todos os Waypoints salvos em sequencia continua", "Iniciar >", function()
+                        local prof = profiles:getGameProfile(game.PlaceId)
+                        local okR, msgR = autopilot:startRoute(prof.waypoints, autopilot.routePause, autopilot.routeUseWalk)
+                        notify("Auto-Rota", tostring(msgR), okR and "ok" or "warn")
+                    end)
+                    UI.addActionCard(subs["Waypoints"], "PARAR Auto-Rota / Controle IA", "Interrompe a rota ou qualquer movimento da IA agora", "PARAR", function()
+                        autopilot:stop()
+                        notify("Auto-Rota", "Movimento parado!", "warn")
+                    end)
+                end
                 UI.addActionCard(subs["Waypoints"], "Limpar Waypoints deste Jogo", "Remove todos os pontos salvos neste jogo", "Limpar", function()
                     local prof = profiles:getGameProfile(game.PlaceId)
                     prof.waypoints = {}
                     profiles:save()
+                    if autopilot then autopilot:stop() end
                     renderWaypoints()
                     notify("Waypoints", "Lista limpa!", "ok")
                 end)
@@ -1903,9 +2045,9 @@ return function(ctx)
                 end
             end
 
-            -- 6. ABA COMUNIDADE (SUB-ABAS: CHAT & ENQUETE | PORTAL DE JOGOS)
+            -- 6. ABA COMUNIDADE (SUB-ABAS: CHAT & ENQUETE | RANKING TOP 10 | PORTAL DE JOGOS)
             do
-                local cSubs = UI.createSubTabs(pageComm, { "Chat & Enquete", "Portal de Jogos" })
+                local cSubs = UI.createSubTabs(pageComm, { "Chat & Enquete", "Ranking Top 10", "Portal de Jogos" })
 
                 -- Sub: Chat & Enquete
                 local pollWrap = Instance.new("Frame")
@@ -1952,7 +2094,19 @@ return function(ctx)
                     end
                     for i = #msgs, math.max(1, #msgs - 15), -1 do
                         local m = msgs[i]
-                        UI.addActionCard(feedWrap, (m.isOwner and "[DONO] " or "") .. tostring(m.user or "?") .. " • " .. tostring(m.game or "Roblox"), tostring(m.text or ""), m.isOwner and "DONO" or "CHAT", function() end)
+                        local rawTxt = tostring(m.text or "")
+                        local invPlace, invJob, invGame = rawTxt:match("^%[INVITE:(%d+):([^:%]]+):([^%]]+)%]")
+                        if invPlace and invJob then
+                            UI.addActionCard(feedWrap, "📍 Party de " .. tostring(m.user or "?") .. " • " .. tostring(invGame), "Clique para entrar direto no servidor deste usuario!", "ENTRAR >", function()
+                                local lp = Util.Services.Players.LocalPlayer
+                                if Util.Services.TeleportService and lp then
+                                    notify("Party", "Entrando no servidor de " .. tostring(m.user) .. "...", "ok")
+                                    pcall(function() Util.Services.TeleportService:TeleportToPlaceInstance(tonumber(invPlace), invJob, lp) end)
+                                end
+                            end)
+                        else
+                            UI.addActionCard(feedWrap, (m.isOwner and "[DONO] " or "") .. tostring(m.user or "?") .. " • " .. tostring(m.game or "Roblox"), rawTxt, m.isOwner and "DONO" or "CHAT", function() end)
+                        end
                     end
                 end
                 local function sendMsg()
@@ -1974,6 +2128,22 @@ return function(ctx)
                 UI.addActionCard(cSubs["Chat & Enquete"], "Enviar / Atualizar Chat", "Converse entre jogos com outros usuarios TempoHub", "Enviar >", function()
                     if chatIn.Text:gsub("%s+", "") ~= "" then sendMsg() elseif CloudMod then task.spawn(function() renderChat(CloudMod.fetchChat(account)) end) end
                 end)
+                UI.addActionCard(cSubs["Chat & Enquete"], "Convidar pro Meu Servidor (Party)", "Envia um card clicavel no Chat para amigos entrarem no seu servidor", "Convidar >", function()
+                    if not CloudMod then return end
+                    local jid = tostring(game.JobId or "")
+                    if jid == "" then notify("Party", "Servidor local nao aceita convite.", "warn") return end
+                    local gName = tostring(Detected.gameName or "Roblox"):gsub("[%[%]:]", ""):sub(1, 28)
+                    local payload = string.format("[INVITE:%d:%s:%s]", game.PlaceId, jid, gName)
+                    task.spawn(function()
+                        local okS, dec, err = CloudMod.sendChat(account, Detected, payload)
+                        if okS and dec and type(dec.messages) == "table" then
+                            renderChat(dec.messages)
+                            notify("Party", "Convite publicado no Chat Privado!", "ok")
+                        else
+                            notify("Party", tostring(err or "Erro ao enviar convite."), "err")
+                        end
+                    end)
+                end)
                 if CloudMod then
                     task.spawn(function()
                         renderChat(CloudMod.fetchChat(account))
@@ -1983,6 +2153,63 @@ return function(ctx)
                             if pageComm.Visible then renderChat(CloudMod.fetchChat(account)) end
                         end
                     end)
+                end
+
+                -- Sub: Ranking Top 10 Global ao Vivo (Cloudflare D1)
+                do
+                    local rkCat = "minutes"
+                    local rkCache = nil
+                    local rkWrap = Instance.new("Frame")
+                    rkWrap.Size = UDim2.new(1, 0, 0, 0)
+                    rkWrap.AutomaticSize = Enum.AutomaticSize.Y
+                    rkWrap.BackgroundTransparency = 1
+                    rkWrap.ZIndex = 7
+                    rkWrap.Parent = cSubs["Ranking Top 10"]
+                    local rkLay = Instance.new("UIListLayout")
+                    rkLay.Padding = UDim.new(0, 6)
+                    rkLay.Parent = rkWrap
+
+                    local function renderRanking()
+                        for _, c in ipairs(rkWrap:GetChildren()) do if c:IsA("TextButton") then c:Destroy() end end
+                        if not rkCache or type(rkCache[rkCat]) ~= "table" or #rkCache[rkCat] == 0 then
+                            UI.addActionCard(rkWrap, "Ranking Global TempoHub", "Nenhum dado ainda nesta categoria. Clique em Atualizar!", "TOP 10", function() end)
+                            return
+                        end
+                        local unitMap = { minutes = " min online", songs = " musicas no piano", msgs = " msgs no chat" }
+                        local medals = { "🥇 #1", "🥈 #2", "🥉 #3" }
+                        for i, row in ipairs(rkCache[rkCat]) do
+                            local tag = medals[i] or ("#" .. tostring(i))
+                            local valStr = tostring(math.floor((tonumber(row.v) or 0) * 10 + 0.5) / 10) .. (unitMap[rkCat] or "")
+                            UI.addActionCard(rkWrap, tag .. "  •  " .. tostring(row.user or "?"), valStr, tag, function() end)
+                        end
+                    end
+
+                    local function fetchAndRenderRanking()
+                        if not CloudMod then return end
+                        task.spawn(function()
+                            rkCache = CloudMod.fetchRanking()
+                            renderRanking()
+                        end)
+                    end
+
+                    local catCard
+                    local catLabels = { minutes = "Tempo Online (min)", songs = "Musicas no Piano", msgs = "Mensagens no Chat" }
+                    catCard = UI.addActionCard(cSubs["Ranking Top 10"], "Categoria: Tempo Online (min)", "Alterna entre Tempo Online, Piano e Chat Global", "Trocar >", function()
+                        if rkCat == "minutes" then rkCat = "songs"
+                        elseif rkCat == "songs" then rkCat = "msgs"
+                        else rkCat = "minutes" end
+                        if catCard then
+                            for _, ch in ipairs(catCard:GetChildren()) do
+                                if ch:IsA("TextLabel") and ch.Text:sub(1, 10) == "Categoria:" then
+                                    ch.Text = "Categoria: " .. catLabels[rkCat]
+                                    break
+                                end
+                            end
+                        end
+                        renderRanking()
+                    end)
+                    UI.addActionCard(cSubs["Ranking Top 10"], "Atualizar Ranking Top 10", "Puxa os lideres ao vivo do servidor TempoHub", "Atualizar >", fetchAndRenderRanking)
+                    fetchAndRenderRanking()
                 end
 
                 -- Sub: Portal de Jogos (Grid 2 colunas!)
@@ -2077,12 +2304,12 @@ return function(ctx)
                 end
             end
 
-            -- 8. ABA CONFIG (SUB-ABAS: APARENCIA | ATALHOS | NUVEM)
+            -- 8. ABA CONFIG (5 SUB-ABAS ULTRA-LIMPAS: INTERFACE | WALLPAPERS | TEMAS | ATALHOS | NUVEM)
             local capturingBind = nil
             do
-                local cfgSubs = UI.createSubTabs(pageConfig, { "Aparencia", "Atalhos", "Nuvem" })
+                local cfgSubs = UI.createSubTabs(pageConfig, { "Interface", "Wallpapers", "Temas", "Atalhos", "Nuvem" })
 
-                -- Sub: Aparencia (Grid 2 colunas para Wallpapers, Temas e Cores!)
+                -- Sub: Interface
                 local NAV_EN = {
                     ["Favoritos"] = "Favorites", ["Visuais"] = "Visuals", ["Universal"] = "Universal",
                     ["Musica"] = "Music", ["Piano"] = "Piano", ["Comunidade"] = "Community",
@@ -2094,12 +2321,12 @@ return function(ctx)
                     for key, nav in pairs(navButtons) do
                         nav.lbl.Text = (code == "EN" and NAV_EN[key]) or key
                     end
-                    quickSearch.PlaceholderText = (code == "EN") and "Search tab..." or "Buscar aba..."
+                    quickSearch.PlaceholderText = (code == "EN") and "Search feature..." or "Buscar funcao..."
                 end
                 if profiles.data.lang == "EN" then applyLanguage("EN") end
 
                 local langCard
-                langCard = UI.addActionCard(cfgSubs["Aparencia"], "Idioma / Language: " .. (profiles.data.lang == "EN" and "EN-US" or "PT-BR"), "Alterna entre Portugues (PT-BR) e Ingles (EN-US)", "Trocar >", function()
+                langCard = UI.addActionCard(cfgSubs["Interface"], "Idioma / Language: " .. (profiles.data.lang == "EN" and "EN-US" or "PT-BR"), "Alterna entre Portugues (PT-BR) e Ingles (EN-US)", "Trocar >", function()
                     local nextL = (profiles.data.lang == "EN") and "PT" or "EN"
                     applyLanguage(nextL)
                     if langCard then
@@ -2113,30 +2340,42 @@ return function(ctx)
                     notify("Language", nextL == "EN" and "Switched to English (EN-US)" or "Idioma alterado para PT-BR", "ok")
                 end)
 
-                UI.addToggle(cfgSubs["Aparencia"], "Modo Janela Compacta (Mini-Hub)", "Deixa o menu menor (620x390) para nao tampar o jogo", false, function(v)
+                UI.addSlider(cfgSubs["Interface"], "Escala do Menu (Tamanho UI)", 80, 120, math.floor((tonumber(profiles.data.uiScale) or 1.0) * 100 + 0.5), 5, "%", function(v)
+                    local sc = v / 100
+                    mainScale.Scale = sc
+                    profiles.data.uiScale = sc
+                    profiles:save()
+                end)
+                UI.addToggle(cfgSubs["Interface"], "Modo Janela Compacta (Mini-Hub)", "Deixa o menu menor (620x390) para nao tampar o jogo", false, function(v)
                     isCompact = v
                     if v then isExpanded = false end
                     if not isMinimized then
                         Util.tween(main, 0.24, { Size = currentOpenSize() }, Enum.EasingStyle.Quint)
                     end
                 end)
-                UI.addToggle(cfgSubs["Aparencia"], "HUD Flutuante (FPS / Ping)", "Barra discreta no topo da tela", profiles.data.watermark ~= false, function(v)
+                UI.addToggle(cfgSubs["Interface"], "Lista de Funcoes Ativas (Active HUD)", "Mostra no canto direito so o que esta ligado agora", profiles.data.activeHud ~= false, function(v)
+                    profiles.data.activeHud = v profiles:save() if activeList then activeList.setVisible(v) end
+                end)
+                UI.addToggle(cfgSubs["Interface"], "Voz de Boas-Vindas ao Abrir", "Velych AI fala boas-vindas com voz neural humana ao entrar", profiles.data.welcomeVoice ~= false, function(v)
+                    profiles.data.welcomeVoice = v profiles:save()
+                end)
+                UI.addToggle(cfgSubs["Interface"], "HUD Flutuante (FPS / Ping)", "Barra discreta no topo da tela", profiles.data.watermark ~= false, function(v)
                     profiles.data.watermark = v profiles:save() if watermark then watermark.setVisible(v) end
                 end)
-                UI.addToggle(cfgSubs["Aparencia"], "Mini-Player Flutuante", "Barra compacta de musica no canto", profiles.data.miniPlayer ~= false, function(v)
+                UI.addToggle(cfgSubs["Interface"], "Mini-Player Flutuante", "Barra compacta de musica no canto", profiles.data.miniPlayer ~= false, function(v)
                     profiles.data.miniPlayer = v profiles:save() if miniPlayer then miniPlayer.setVisible(v) end
                 end)
-                UI.addToggle(cfgSubs["Aparencia"], "Modo Streamer (Privacidade)", "Oculta Nick, Key e HWID", profiles.data.streamerMode == true, function(v)
+                UI.addToggle(cfgSubs["Interface"], "Modo Streamer (Privacidade)", "Oculta Nick, Key e HWID", profiles.data.streamerMode == true, function(v)
                     profiles.data.streamerMode = v profiles:save() notify("Privacidade", v and "Modo Streamer ATIVADO!" or "Desativado.", "ok")
                 end)
-                UI.addToggle(cfgSubs["Aparencia"], "Modo Piano Universal", "Mostra/oculta a aba Piano em qualquer jogo", pianoVisible, function(v)
+                UI.addToggle(cfgSubs["Interface"], "Modo Piano Universal", "Mostra/oculta a aba Piano em qualquer jogo", pianoVisible, function(v)
                     pianoVisible = v if pianoNavBtn then pianoNavBtn.Visible = v end
                 end)
-                UI.addToggle(cfgSubs["Aparencia"], "Sons de Interface (UI SFX)", "Cliques sutis nos botoes", profiles.data.uiSfx ~= false, function(v)
+                UI.addToggle(cfgSubs["Interface"], "Sons de Interface (UI SFX)", "Cliques sutis nos botoes", profiles.data.uiSfx ~= false, function(v)
                     profiles.data.uiSfx = v profiles:save()
                 end)
                 local fxCard
-                fxCard = UI.addActionCard(cfgSubs["Aparencia"], "Efeito de Fundo: " .. bgEffect, "Alterna Neve / Brasas / Estrelas / Fogos / Nenhum", "Trocar >", function()
+                fxCard = UI.addActionCard(cfgSubs["Interface"], "Efeito de Fundo: " .. bgEffect, "Alterna Neve / Brasas / Estrelas / Fogos / Nenhum", "Trocar >", function()
                     local order = { "Neve", "Brasas", "Estrelas", "Fogos", "Nenhum" }
                     local ni = 1
                     for i, m in ipairs(order) do if m == bgEffect then ni = (i % #order) + 1 break end end
@@ -2151,12 +2390,29 @@ return function(ctx)
                     end
                     notify("Efeito", "Ativo: " .. bgEffect, "ok")
                 end)
-                UI.addSlider(cfgSubs["Aparencia"], "Transparencia do Wallpaper", 25, 85, 48, 2, "%", function(v)
+                UI.addSlider(cfgSubs["Interface"], "Transparencia do Wallpaper", 25, 85, 48, 2, "%", function(v)
                     glassDim = v / 100 refreshWallpaper()
                 end)
 
-                UI.addSection(cfgSubs["Aparencia"], "Wallpapers")
-                local wpGrid = UI.createGrid(cfgSubs["Aparencia"], 52)
+                UI.addSection(cfgSubs["Interface"], "Cor Principal (Accent Glow)")
+                local accGrid = UI.createGrid(cfgSubs["Interface"], 44)
+                for _, sw in ipairs({
+                    { n = "Laranja Velych", c = Color3.fromRGB(255, 112, 67) },
+                    { n = "Ciano Neon", c = Color3.fromRGB(56, 204, 255) },
+                    { n = "Violeta Cyber", c = Color3.fromRGB(168, 107, 255) },
+                    { n = "Esmeralda", c = Color3.fromRGB(64, 214, 140) },
+                    { n = "Carmesim", c = Color3.fromRGB(242, 74, 96) },
+                    { n = "Ouro Real", c = Color3.fromRGB(248, 202, 78) }
+                }) do
+                    UI.addGridCard(accGrid, sw.n, "Muda o brilho e destaque do menu", "USAR", false, function()
+                        THEME.Accent = sw.c
+                        for _, fn in ipairs(themeHooks) do pcall(fn) end
+                        notify("Accent", "Cor " .. sw.n .. " aplicada!", "ok")
+                    end)
+                end
+
+                -- Sub: Wallpapers
+                local wpGrid = UI.createGrid(cfgSubs["Wallpapers"], 54)
                 for _, wp in ipairs(Themes.Wallpapers) do
                     UI.addGridCard(wpGrid, wp.name, wp.desc, (currentWallpaper == wp.name) and "ATIVO" or "USAR", currentWallpaper == wp.name, function()
                         currentWallpaper = wp.name auth.savedWallpaper = wp.name auth:save() refreshWallpaper()
@@ -2164,8 +2420,8 @@ return function(ctx)
                     end)
                 end
 
-                UI.addSection(cfgSubs["Aparencia"], "Temas Completos")
-                local thGrid = UI.createGrid(cfgSubs["Aparencia"], 52)
+                -- Sub: Temas
+                local thGrid = UI.createGrid(cfgSubs["Temas"], 54)
                 for _, tName in ipairs({ "Natal (Christmas)", "Velych Dark", "Crimson Flame", "Obsidian Gold", "Cyber Violet", "Halloween", "Ano Novo", "Carnaval" }) do
                     local preset = Themes.Presets[tName]
                     UI.addGridCard(thGrid, tName, "Paleta + borda + efeito", "USAR", auth.savedTheme == tName, function()
@@ -2182,16 +2438,22 @@ return function(ctx)
                 for _, bd in ipairs({
                     { id = "ToggleMenu", label = "Ocultar / Exibir Menu" },
                     { id = "PanicHide", label = "Tecla de Panico (Esconder TUDO)" },
+                    { id = "SelfDestruct", label = "Auto-Destruicao (Apagar Menu Completo)" },
                     { id = "AutoClick", label = "Auto Clicker" },
                     { id = "Fly", label = "Fly [VIP]" },
                     { id = "Noclip", label = "Noclip [VIP]" },
                     { id = "PlayerEsp", label = "ESP Master" }
                 }) do
                     local _, curN = profiles:getKeybind(bd.id)
-                    UI.addActionCard(cfgSubs["Atalhos"], "Atalho: " .. bd.label, "Clique e pressione a nova tecla", "[" .. curN .. "]", function()
-                        capturingBind = bd.id notify("Keybind", "Pressione uma tecla para " .. bd.id .. "...", "warn")
+                    local bindCard
+                    bindCard = UI.addActionCard(cfgSubs["Atalhos"], "Atalho: " .. bd.label, "Clique e pressione a nova tecla", "[" .. curN .. "]", function()
+                        capturingBind = { id = bd.id, card = bindCard }
+                        notify("Keybind", "Pressione uma tecla para " .. bd.label .. "...", "warn")
                     end)
                 end
+                UI.addActionCard(cfgSubs["Atalhos"], "Auto-Destruicao Agora (Apagar Tudo)", "Encerra o menu, IA, ESP, HUDs e todos os loops imediatamente", "APAGAR", function()
+                    fullCleanup()
+                end)
 
                 -- Sub: Nuvem & Backup
                 if CloudMod then
@@ -2209,6 +2471,7 @@ return function(ctx)
                             local okC, data, errC = CloudMod.loadCloudConfig(account)
                             if okC and type(data) == "table" then
                                 if type(data.profile) == "table" then for k, v in pairs(data.profile) do profiles.data[k] = v end profiles:save() end
+                                if velychAI and velychAI.refreshSavedScripts then velychAI.refreshSavedScripts() end
                                 if data.wallpaper then currentWallpaper = data.wallpaper auth.savedWallpaper = data.wallpaper auth:save() refreshWallpaper() end
                                 if data.profile and data.profile.bgEffect then bgEffect = data.profile.bgEffect end
                                 notify("Nuvem", "Configuracoes restauradas!", "ok")
@@ -2351,28 +2614,32 @@ return function(ctx)
                         dragging = true moved = false dragStart = inp.Position startPos = floatBtn.Position
                     end
                 end)
-                Util.Services.UserInputService.InputChanged:Connect(function(inp)
+                local fc1 = Util.Services.UserInputService.InputChanged:Connect(function(inp)
                     if dragging and (inp.UserInputType == Enum.UserInputType.MouseMovement or inp.UserInputType == Enum.UserInputType.Touch) then
                         local d = inp.Position - dragStart
                         if d.Magnitude > 5 then moved = true end
                         floatBtn.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + d.X, startPos.Y.Scale, startPos.Y.Offset + d.Y)
                     end
                 end)
-                Util.Services.UserInputService.InputEnded:Connect(function(inp)
+                local fc2 = Util.Services.UserInputService.InputEnded:Connect(function(inp)
                     if dragging and (inp.UserInputType == Enum.UserInputType.MouseButton1 or inp.UserInputType == Enum.UserInputType.Touch) then
                         dragging = false
                         if not moved then
                             playSfx("click")
                             if main.Visible then
-                                Util.tween(main, 0.16, { Size = UDim2.new(0, 740, 0, 470) })
-                                task.delay(0.15, function() main.Visible = false end)
+                                Util.tween(main, 0.14, { Size = UDim2.new(0, 640, 0, 405) })
+                                task.delay(0.14, function() main.Visible = false end)
                             else
-                                main.Size = UDim2.new(0, 740, 0, 470)
+                                main.Size = UDim2.new(0, 640, 0, 405)
                                 main.Visible = true
-                                Util.tween(main, 0.26, { Size = isExpanded and EXPANDED_SIZE or NORMAL_SIZE }, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+                                Util.tween(main, 0.24, { Size = currentOpenSize() }, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
                             end
                         end
                     end
+                end)
+                table.insert(gameCleanup, function()
+                    pcall(function() fc1:Disconnect() end)
+                    pcall(function() fc2:Disconnect() end)
                 end)
             end
 
@@ -2380,7 +2647,7 @@ return function(ctx)
             btnMin.MouseButton1Click:Connect(function()
                 isMinimized = not isMinimized
                 body.Visible = not isMinimized
-                Util.tween(main, 0.24, { Size = isMinimized and UDim2.new(0, 340, 0, 44) or currentOpenSize() }, Enum.EasingStyle.Quint)
+                Util.tween(main, 0.22, { Size = isMinimized and UDim2.new(0, 300, 0, 38) or currentOpenSize() }, Enum.EasingStyle.Quint)
             end)
             btnMax.MouseButton1Click:Connect(function()
                 if isMinimized then isMinimized = false body.Visible = true end
@@ -2390,7 +2657,7 @@ return function(ctx)
             end)
 
             local keyConn
-            local function fullCleanup()
+            fullCleanup = function()
                 hubAlive = false
                 if CloudMod and profiles.data.autoCloudBackup == true then
                     pcall(function()
@@ -2403,6 +2670,8 @@ return function(ctx)
                 if miniPlayer then miniPlayer.destroy() end
                 if toastMgr then toastMgr.destroy() end
                 if radar2d then radar2d.destroy() end
+                if activeList then activeList.destroy() end
+                if autopilot then autopilot:destroy() end
                 if velychAI then velychAI.destroy() end
                 if floatBtn and floatBtn.Parent then floatBtn:Destroy() end
                 if macro then macro:destroy() end
@@ -2414,10 +2683,12 @@ return function(ctx)
                 universal:destroy()
                 for _, fn in ipairs(gameCleanup) do pcall(fn) end
                 if screenGui and screenGui.Parent then screenGui:Destroy() end
+                local gEnv = (getgenv and getgenv()) or _G
+                gEnv.TempoHubCleanup = nil
             end
 
             btnClose.MouseButton1Click:Connect(function()
-                local tw = Util.tween(main, 0.2, { Size = UDim2.new(0, 700, 0, 440), BackgroundTransparency = 1 })
+                local tw = Util.tween(main, 0.18, { Size = UDim2.new(0, 640, 0, 405), BackgroundTransparency = 1 })
                 if tw then tw.Completed:Wait() end
                 fullCleanup()
             end)
@@ -2427,26 +2698,41 @@ return function(ctx)
             keyConn = Util.Services.UserInputService.InputBegan:Connect(function(inp, gp)
                 if gp or inp.UserInputType ~= Enum.UserInputType.Keyboard then return end
                 if capturingBind then
-                    local t = capturingBind capturingBind = nil
-                    profiles:setKeybind(t, inp.KeyCode)
-                    notify("Keybind", t .. " -> " .. inp.KeyCode.Name, "ok")
+                    local tId = type(capturingBind) == "table" and capturingBind.id or capturingBind
+                    local tCard = type(capturingBind) == "table" and capturingBind.card or nil
+                    capturingBind = nil
+                    profiles:setKeybind(tId, inp.KeyCode)
+                    if tCard then
+                        for _, ch in ipairs(tCard:GetChildren()) do
+                            if ch:IsA("TextLabel") and ch.Text:sub(1, 1) == "[" then
+                                ch.Text = "[" .. inp.KeyCode.Name .. "]"
+                                break
+                            end
+                        end
+                    end
+                    notify("Keybind", tId .. " -> " .. inp.KeyCode.Name, "ok")
                     return
                 end
                 local kc = inp.KeyCode
-                if kc == profiles:getKeybind("PanicHide") then
+                if kc == profiles:getKeybind("SelfDestruct") then
+                    fullCleanup()
+                    return
+                elseif kc == profiles:getKeybind("PanicHide") then
                     panicHidden = not panicHidden
                     if panicHidden then
                         panicSaved = {
                             main = main.Visible,
                             wm = watermark and watermark.frame.Visible,
                             mp = miniPlayer and miniPlayer.frame.Visible,
-                            r2 = radar2d and radar2d.frame.Visible
+                            r2 = radar2d and radar2d.frame.Visible,
+                            al = activeList and activeList.frame.Visible
                         }
                         main.Visible = false
                         if floatBtn then floatBtn.Visible = false end
                         if watermark then watermark.setVisible(false) end
                         if miniPlayer then miniPlayer.setVisible(false) end
                         if radar2d then radar2d.setVisible(false) end
+                        if activeList then activeList.setVisible(false) end
                         if velychAI then velychAI.setVisible(false) end
                     else
                         main.Visible = panicSaved.main ~= false
@@ -2454,16 +2740,17 @@ return function(ctx)
                         if watermark and panicSaved.wm then watermark.setVisible(true) end
                         if miniPlayer and panicSaved.mp then miniPlayer.setVisible(true) end
                         if radar2d and panicSaved.r2 then radar2d.setVisible(true) end
+                        if activeList and panicSaved.al then activeList.setVisible(true) end
                         if velychAI then velychAI.setVisible(true) end
                     end
                 elseif kc == profiles:getKeybind("ToggleMenu") then
                     if main.Visible then
-                        Util.tween(main, 0.16, { Size = UDim2.new(0, 740, 0, 470) })
-                        task.delay(0.15, function() main.Visible = false end)
+                        Util.tween(main, 0.14, { Size = UDim2.new(0, 640, 0, 405) })
+                        task.delay(0.14, function() main.Visible = false end)
                     else
-                        main.Size = UDim2.new(0, 740, 0, 470)
+                        main.Size = UDim2.new(0, 640, 0, 405)
                         main.Visible = true
-                        Util.tween(main, 0.26, { Size = isExpanded and EXPANDED_SIZE or NORMAL_SIZE }, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
+                        Util.tween(main, 0.24, { Size = currentOpenSize() }, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
                     end
                 elseif kc == profiles:getKeybind("AutoClick") then
                     universal:setAutoClick(not universal.autoClick)
@@ -2526,7 +2813,7 @@ return function(ctx)
                 end
             end)
 
-            -- Inicializa Velych AI (Bolinha Flutuante + Voz Feminina + Controle do Menu + Executor Lua)
+            -- Inicializa Velych AI (Bolinha Flutuante + Memoria + Raio-X + Controle de Personagem + Voz Feminina + Executor Lua)
             if VelychAIMod and CloudMod then
                 velychAI = VelychAIMod.create({
                     ScreenGui = screenGui,
@@ -2534,7 +2821,38 @@ return function(ctx)
                     Account = account,
                     Detected = Detected,
                     CloudMod = CloudMod,
+                    Profiles = profiles,
+                    Autopilot = autopilot,
                     Notify = notify,
+                    GetContext = function()
+                        local plrs = Util.Services.Players:GetPlayers()
+                        local pNames = {}
+                        local lp = Util.Services.Players.LocalPlayer
+                        for _, p in ipairs(plrs) do
+                            if p ~= lp and #pNames < 12 then
+                                table.insert(pNames, p.DisplayName .. "(@" .. p.Name .. ")")
+                            end
+                        end
+                        local prof = profiles:getGameProfile(game.PlaceId)
+                        local wpNames = {}
+                        for _, w in ipairs(prof.waypoints or {}) do
+                            if #wpNames < 8 then table.insert(wpNames, tostring(w.name)) end
+                        end
+                        local itemInfo = "0"
+                        if visuals and visuals.scanAllWorkspaceItems then
+                            local okI, list = pcall(function() return visuals:scanAllWorkspaceItems() end)
+                            if okI and type(list) == "table" then
+                                local topI = {}
+                                for i = 1, math.min(6, #list) do table.insert(topI, list[i].name) end
+                                itemInfo = tostring(#list) .. (#topI > 0 and (" (" .. table.concat(topI, ", ") .. ")") or "")
+                            end
+                        end
+                        return string.format(
+                            "Jogadores=%d [%s]; Waypoints=[%s]; ItensRadar=%s; Autopilot=%s",
+                            #plrs, table.concat(pNames, ", "), table.concat(wpNames, ", "), itemInfo,
+                            tostring((autopilot and autopilot.status) or "parado")
+                        )
+                    end,
                     OnActions = function(actions)
                         for _, act in ipairs(actions) do
                             local tp, val = tostring(act.type or ""):lower(), act.value
@@ -2548,12 +2866,37 @@ return function(ctx)
                                 elseif tp == "xray" then visuals:setXRay(val == true)
                                 elseif tp == "shader" and type(val) == "string" then visuals:applyShaderPreset(val) end
                             end
+                            if autopilot then
+                                if tp == "walk_to_player" and type(val) == "string" then
+                                    local okA, mA = autopilot:walkToPlayer(val)
+                                    notify("Velych Autopilot", tostring(mA), okA and "ok" or "warn")
+                                elseif tp == "follow_player" and type(val) == "string" then
+                                    local okA, mA = autopilot:followPlayer(val)
+                                    notify("Velych Autopilot", tostring(mA), okA and "ok" or "warn")
+                                elseif tp == "walk_to_waypoint" and type(val) == "string" then
+                                    local prof = profiles:getGameProfile(game.PlaceId)
+                                    local okA, mA = autopilot:walkToWaypoint(prof.waypoints, val)
+                                    notify("Velych Autopilot", tostring(mA), okA and "ok" or "warn")
+                                elseif tp == "start_route" then
+                                    local prof = profiles:getGameProfile(game.PlaceId)
+                                    local okA, mA = autopilot:startRoute(prof.waypoints, autopilot.routePause, autopilot.routeUseWalk)
+                                    notify("Velych Autopilot", tostring(mA), okA and "ok" or "warn")
+                                elseif tp == "stop_route" or tp == "stop_autopilot" then
+                                    autopilot:stop()
+                                    notify("Velych Autopilot", "Controle do personagem parado.", "warn")
+                                elseif tp == "jump_times" and tonumber(val) then autopilot:jump(tonumber(val))
+                                elseif tp == "sit" then autopilot:sit(val == true)
+                                elseif tp == "spin" then autopilot:spin(val == true)
+                                elseif tp == "wander" then autopilot:wander(val == true)
+                                elseif tp == "emote" and type(val) == "string" then autopilot:emote(val) end
+                            end
                             if tp == "radar2d" and radar2d then radar2d.setVisible(val == true)
                             elseif tp == "speed" and tonumber(val) then universal.walkSpeed = tonumber(val) universal.lockSpeed = (tonumber(val) > 16)
                             elseif tp == "jump" and tonumber(val) then universal.jumpPower = tonumber(val) universal.lockJump = (tonumber(val) > 50)
                             elseif tp == "fly" and hasPremium() then universal:setFly(val == true)
                             elseif tp == "noclip" and hasPremium() then universal.noclip = (val == true)
                             elseif tp == "autoclick" then universal:setAutoClick(val == true)
+                            elseif tp == "autosprint" then universal:setAutoSprint(val == true)
                             elseif tp == "infjump" then universal.infJump = (val == true)
                             elseif tp == "clicktp" then universal:setClickTp(val == true)
                             elseif tp == "airwalk" then universal:setAirWalk(val == true)

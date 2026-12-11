@@ -7,6 +7,7 @@ return function(Util)
     local DEFAULT_KEYBINDS = {
         ToggleMenu = "RightShift",
         PanicHide = "End",
+        SelfDestruct = "Delete",
         AutoClick = "F6",
         Fly = "F7",
         Noclip = "F8",
@@ -18,15 +19,21 @@ return function(Util)
         self.data = {
             keybinds = {},
             watermark = true,
+            activeHud = true,
             streamerMode = false,
             miniPlayer = true,
             uiSfx = true,
+            uiScale = 1.0,
+            voiceName = "Aoede",
+            welcomeVoice = true,
             bgEffect = "Neve",
             radioSync = false,
             autoReinject = true,
             autoCloudBackup = false,
             lang = "PT",
             savedServers = {},
+            savedScripts = {},
+            slots = {},
             games = {}
         }
         for k, v in pairs(DEFAULT_KEYBINDS) do
@@ -49,6 +56,21 @@ return function(Util)
                     end
                     if dec.watermark ~= nil then
                         self.data.watermark = (dec.watermark == true)
+                    end
+                    if dec.activeHud ~= nil then
+                        self.data.activeHud = (dec.activeHud == true)
+                    end
+                    if tonumber(dec.uiScale) then
+                        self.data.uiScale = math.clamp(tonumber(dec.uiScale), 0.8, 1.2)
+                    end
+                    if type(dec.voiceName) == "string" then
+                        self.data.voiceName = dec.voiceName
+                    end
+                    if dec.welcomeVoice ~= nil then
+                        self.data.welcomeVoice = (dec.welcomeVoice == true)
+                    end
+                    if type(dec.slots) == "table" then
+                        self.data.slots = dec.slots
                     end
                     if dec.streamerMode ~= nil then
                         self.data.streamerMode = (dec.streamerMode == true)
@@ -76,6 +98,9 @@ return function(Util)
                     end
                     if type(dec.savedServers) == "table" then
                         self.data.savedServers = dec.savedServers
+                    end
+                    if type(dec.savedScripts) == "table" then
+                        self.data.savedScripts = dec.savedScripts
                     end
                     if type(dec.games) == "table" then
                         self.data.games = dec.games
@@ -152,6 +177,36 @@ return function(Util)
     function ProfileMgr:clearSavedServers()
         self.data.savedServers = {}
         self:save()
+    end
+
+    function ProfileMgr:saveScript(name, code)
+        name = tostring(name or ""):gsub("^%s+", ""):gsub("%s+$", "")
+        code = tostring(code or "")
+        if code:gsub("%s+", "") == "" then return false, "Script vazio." end
+        if name == "" then name = "Script #" .. tostring(#self.data.savedScripts + 1) end
+        if type(self.data.savedScripts) ~= "table" then self.data.savedScripts = {} end
+        for i, s in ipairs(self.data.savedScripts) do
+            if s.name == name then
+                s.code = code
+                self:save()
+                return true, name
+            end
+        end
+        table.insert(self.data.savedScripts, 1, { name = name, code = code })
+        while #self.data.savedScripts > 20 do table.remove(self.data.savedScripts) end
+        self:save()
+        return true, name
+    end
+
+    function ProfileMgr:deleteScript(name)
+        if type(self.data.savedScripts) ~= "table" then return end
+        for i, s in ipairs(self.data.savedScripts) do
+            if s.name == name then
+                table.remove(self.data.savedScripts, i)
+                self:save()
+                return
+            end
+        end
     end
 
     function ProfileMgr:getKeybind(action)
