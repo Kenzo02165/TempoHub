@@ -247,7 +247,7 @@ window.TempoFrost = (() => {
           </div>
         </div>
         <div class="footer-bottom">
-          <div>TempoHub v3.0 • Domínio oficial: kenzo02165.github.io/TempoHub • worker: tempohub-log.pvkis-pdc.workers.dev</div>
+          <div>TempoHub v3.0 • Site: tempohub.pvkis-pdc.workers.dev • API: tempohub-log.pvkis-pdc.workers.dev</div>
           <div style="display:flex;gap:8px;align-items:center;">
             <button class="chip" id="fxToggleBtn">${particlesOn ? 'Partículas: ON' : 'Partículas: OFF'}</button>
             <button class="chip" id="langSwitchBtn">PT-BR ▾</button>

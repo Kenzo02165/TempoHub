@@ -1,5 +1,13 @@
 local Util = {}
 
+Util.Config = {
+    Version = "4.0",
+    Brand = "VELYCH",
+    Subtitle = "BEYOND THE LIMITS",
+    BaseUrl = "https://raw.githubusercontent.com/Kenzo02165/TempoHub/main/",
+    RelayUrl = "https://tempohub-log.pvkis-pdc.workers.dev"
+}
+
 local function getService(name)
     local ok, inst = pcall(function()
         local s = game:GetService(name)
@@ -230,6 +238,123 @@ function Util.formatRemaining(expiresAt)
         return string.format("%dd %02dh %02dm", days, hours, mins)
     end
     return string.format("%02dh %02dm %02ds", hours, mins, diff % 60)
+end
+
+function Util.escRichText(str)
+    return tostring(str or "")
+        :gsub("&", "&amp;")
+        :gsub("<", "&lt;")
+        :gsub(">", "&gt;")
+end
+
+function Util.getHttpRequester()
+    local env = (getgenv and getgenv()) or _G
+    return request
+        or http_request
+        or (http and http.request)
+        or (syn and syn.request)
+        or env.request
+        or env.http_request
+end
+
+function Util.requestJson(opts)
+    local url = opts and opts.Url
+    local method = (opts and opts.Method) or "GET"
+    local headers = (opts and opts.Headers) or {}
+    local reqFn = Util.getHttpRequester()
+    local raw, statusCode, networkErr = nil, 0, nil
+
+    if reqFn then
+        local payload = opts and opts.Body
+        if type(payload) == "table" then
+            local okEnc, encStr = pcall(function()
+                return Util.Services.HttpService:JSONEncode(payload)
+            end)
+            if not okEnc then
+                return nil, "Falha ao codificar JSON.", 0
+            end
+            payload = encStr
+            if not headers["Content-Type"] then
+                headers["Content-Type"] = "application/json"
+            end
+        end
+        local ok, res = pcall(reqFn, {
+            Url = url,
+            Method = method,
+            Headers = headers,
+            Body = payload
+        })
+        if ok and type(res) == "table" then
+            statusCode = tonumber(res.StatusCode) or 0
+            raw = res.Body
+        else
+            networkErr = "Sem resposta HTTP."
+        end
+    elseif method == "GET" then
+        local ok, body = pcall(function() return game:HttpGet(url) end)
+        if ok and type(body) == "string" then
+            raw = body
+            statusCode = 200
+        else
+            networkErr = "Falha em HttpGet."
+        end
+    else
+        return nil, "Executor sem suporte a HTTP POST.", 0
+    end
+
+    if type(raw) ~= "string" or raw == "" then
+        return nil, networkErr or "Servidor TempoHub indisponivel.", statusCode
+    end
+    local okDec, decoded = pcall(function()
+        return Util.Services.HttpService:JSONDecode(raw)
+    end)
+    if not okDec or type(decoded) ~= "table" then
+        return nil, "Resposta invalida do servidor (HTTP " .. tostring(statusCode) .. ").", statusCode
+    end
+    return decoded, nil, statusCode
+end
+
+function Util.makeDraggable(handle, target, onMove)
+    if not (handle and target) then
+        return { destroy = function() end }
+    end
+    local dragging, moved, dragStart, startPos = false, false, nil, nil
+    local conns = {}
+    local uis = Util.Services.UserInputService
+
+    table.insert(conns, handle.InputBegan:Connect(function(inp)
+        if inp.UserInputType == Enum.UserInputType.MouseButton1 or inp.UserInputType == Enum.UserInputType.Touch then
+            dragging = true
+            moved = false
+            dragStart = inp.Position
+            startPos = target.Position
+        end
+    end))
+    if uis then
+        table.insert(conns, uis.InputChanged:Connect(function(inp)
+            if dragging and (inp.UserInputType == Enum.UserInputType.MouseMovement or inp.UserInputType == Enum.UserInputType.Touch) then
+                local d = inp.Position - dragStart
+                if d.Magnitude > 4 then moved = true end
+                target.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + d.X, startPos.Y.Scale, startPos.Y.Offset + d.Y)
+                if onMove then pcall(onMove, target.Position) end
+            end
+        end))
+        table.insert(conns, uis.InputEnded:Connect(function(inp)
+            if dragging and (inp.UserInputType == Enum.UserInputType.MouseButton1 or inp.UserInputType == Enum.UserInputType.Touch) then
+                dragging = false
+            end
+        end))
+    end
+
+    return {
+        wasMoved = function() return moved end,
+        destroy = function()
+            for _, c in ipairs(conns) do
+                pcall(function() c:Disconnect() end)
+            end
+            conns = {}
+        end
+    }
 end
 
 return Util

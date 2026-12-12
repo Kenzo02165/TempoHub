@@ -24,10 +24,14 @@ return function(Util)
             miniPlayer = true,
             uiSfx = true,
             uiScale = 1.0,
+            uiOpacity = 0.22,
             voiceName = "Aoede",
             welcomeVoice = true,
-            bgEffect = "Neve",
+            bgEffect = "NeonOrbs",
             radioSync = false,
+            unlockMouse = true,
+            staffDetector = false,
+            staffAutoHop = false,
             autoReinject = true,
             autoCloudBackup = false,
             lang = "PT",
@@ -63,6 +67,9 @@ return function(Util)
                     if tonumber(dec.uiScale) then
                         self.data.uiScale = math.clamp(tonumber(dec.uiScale), 0.8, 1.2)
                     end
+                    if tonumber(dec.uiOpacity) then
+                        self.data.uiOpacity = math.clamp(tonumber(dec.uiOpacity), 0.08, 0.72)
+                    end
                     if type(dec.voiceName) == "string" then
                         self.data.voiceName = dec.voiceName
                     end
@@ -86,6 +93,15 @@ return function(Util)
                     end
                     if dec.radioSync ~= nil then
                         self.data.radioSync = (dec.radioSync == true)
+                    end
+                    if dec.unlockMouse ~= nil then
+                        self.data.unlockMouse = (dec.unlockMouse == true)
+                    end
+                    if dec.staffDetector ~= nil then
+                        self.data.staffDetector = (dec.staffDetector == true)
+                    end
+                    if dec.staffAutoHop ~= nil then
+                        self.data.staffAutoHop = (dec.staffAutoHop == true)
                     end
                     if dec.autoReinject ~= nil then
                         self.data.autoReinject = (dec.autoReinject == true)
@@ -226,8 +242,17 @@ return function(Util)
             v = 1,
             keybinds = self.data.keybinds,
             watermark = self.data.watermark,
+            activeHud = self.data.activeHud,
             streamerMode = self.data.streamerMode,
             miniPlayer = self.data.miniPlayer,
+            uiSfx = self.data.uiSfx,
+            uiScale = self.data.uiScale,
+            uiOpacity = self.data.uiOpacity,
+            voiceName = self.data.voiceName,
+            welcomeVoice = self.data.welcomeVoice,
+            bgEffect = self.data.bgEffect,
+            radioSync = self.data.radioSync,
+            lang = self.data.lang,
             games = self.data.games,
             meta = extraMeta or {}
         }
@@ -264,8 +289,17 @@ return function(Util)
             for k, v in pairs(dec.keybinds) do self.data.keybinds[k] = tostring(v) end
         end
         if dec.watermark ~= nil then self.data.watermark = (dec.watermark == true) end
+        if dec.activeHud ~= nil then self.data.activeHud = (dec.activeHud == true) end
         if dec.streamerMode ~= nil then self.data.streamerMode = (dec.streamerMode == true) end
         if dec.miniPlayer ~= nil then self.data.miniPlayer = (dec.miniPlayer == true) end
+        if dec.uiSfx ~= nil then self.data.uiSfx = (dec.uiSfx == true) end
+        if tonumber(dec.uiScale) then self.data.uiScale = math.clamp(tonumber(dec.uiScale), 0.8, 1.2) end
+        if tonumber(dec.uiOpacity) then self.data.uiOpacity = math.clamp(tonumber(dec.uiOpacity), 0.08, 0.72) end
+        if type(dec.voiceName) == "string" then self.data.voiceName = dec.voiceName end
+        if dec.welcomeVoice ~= nil then self.data.welcomeVoice = (dec.welcomeVoice == true) end
+        if type(dec.bgEffect) == "string" then self.data.bgEffect = dec.bgEffect end
+        if dec.radioSync ~= nil then self.data.radioSync = (dec.radioSync == true) end
+        if type(dec.lang) == "string" then self.data.lang = dec.lang end
         if type(dec.games) == "table" then self.data.games = dec.games end
         self:save()
         return true, dec.meta or {}

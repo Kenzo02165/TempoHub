@@ -1,5 +1,47 @@
 local Themes = {}
 
+local VELYCH_NEON = {
+    Name = "Velych Neon",
+    Bg = Color3.fromRGB(9, 8, 18),
+    Sidebar = Color3.fromRGB(12, 10, 24),
+    Card = Color3.fromRGB(18, 15, 34),
+    CardHover = Color3.fromRGB(28, 22, 52),
+    Input = Color3.fromRGB(13, 11, 26),
+    Border = Color3.fromRGB(84, 48, 148),
+    Text = Color3.fromRGB(246, 244, 255),
+    SubText = Color3.fromRGB(168, 158, 198),
+    Accent = Color3.fromRGB(139, 25, 255),   -- #8B19FF Roxo eletrico
+    Accent2 = Color3.fromRGB(182, 106, 255), -- #B66AFF Violeta
+    Success = Color3.fromRGB(52, 211, 153),
+    Warn = Color3.fromRGB(250, 204, 88),
+    Danger = Color3.fromRGB(244, 63, 94),
+    IsLight = false,
+    Snow = false,
+    DefaultEffect = "NeonOrbs",
+    DefaultWallpaper = "Minimalista"
+}
+
+local WHITE_FROST = {
+    Name = "White Frost",
+    Bg = Color3.fromRGB(243, 246, 251),
+    Sidebar = Color3.fromRGB(233, 239, 248),
+    Card = Color3.fromRGB(255, 255, 255),
+    CardHover = Color3.fromRGB(248, 250, 255),
+    Input = Color3.fromRGB(255, 255, 255),
+    Border = Color3.fromRGB(203, 213, 225),
+    Text = Color3.fromRGB(9, 9, 11),
+    SubText = Color3.fromRGB(82, 82, 91),
+    Accent = Color3.fromRGB(139, 25, 255),
+    Accent2 = Color3.fromRGB(37, 99, 235),
+    Success = Color3.fromRGB(16, 185, 129),
+    Warn = Color3.fromRGB(217, 119, 6),
+    Danger = Color3.fromRGB(225, 29, 72),
+    IsLight = true,
+    Snow = false,
+    DefaultEffect = "NeonOrbs",
+    DefaultWallpaper = "Minimalista"
+}
+
 local NATAL = {
     Name = "Natal (Christmas)",
     Bg = Color3.fromRGB(10, 11, 16),
@@ -101,11 +143,13 @@ local VIOLET = {
 }
 
 Themes.Presets = {
-    ["Natal (Christmas)"] = NATAL,
+    ["Velych Neon"] = VELYCH_NEON,
+    ["White Frost"] = WHITE_FROST,
     ["Velych Dark"] = DARK,
-    ["Crimson Flame"] = CRIMSON,
-    ["Obsidian Gold"] = GOLD,
     ["Cyber Violet"] = VIOLET,
+    ["Obsidian Gold"] = GOLD,
+    ["Crimson Flame"] = CRIMSON,
+    ["Natal (Christmas)"] = NATAL,
     ["Halloween"] = {
         Name = "Halloween",
         Bg = Color3.fromRGB(13, 9, 16), Sidebar = Color3.fromRGB(10, 7, 13),
@@ -138,28 +182,30 @@ Themes.Presets = {
     }
 }
 
+Themes.Order = {
+    "Velych Neon",
+    "White Frost",
+    "Velych Dark",
+    "Cyber Violet",
+    "Obsidian Gold",
+    "Crimson Flame",
+    "Natal (Christmas)",
+    "Halloween",
+    "Ano Novo",
+    "Carnaval"
+}
+
 Themes.Wallpapers = {
-    { name = "Christmas Snow", path = "Assets/wp_christmas_snow.jpg", desc = "Noite de Natal com neve" },
+    { name = "Minimalista", path = "NONE", desc = "Glassmorphism Velych sem imagem" },
     { name = "TempoHub Banner", path = "Assets/wp_tempohub.jpg", desc = "Banner oficial TempoHub" },
     { name = "Tanjiro Flame", path = "Assets/wp_tanjiro.jpg", desc = "Chamas / Demon Slayer" },
+    { name = "Christmas Snow", path = "Assets/wp_christmas_snow.jpg", desc = "Noite de Natal com neve" },
     { name = "Natal Anime", path = "Assets/wp_anime_natal.jpg", desc = "Arte especial de Natal" },
-    { name = "Jogo Atual (Live)", path = nil, desc = "Thumbnail oficial do jogo" },
-    { name = "Minimalista", path = "NONE", desc = "Vidro escuro sem imagem" }
+    { name = "Jogo Atual (Live)", path = nil, desc = "Thumbnail oficial do jogo" }
 }
 
 function Themes.getDefault()
-    local m = tonumber(os.date("%m")) or 1
-    local d = tonumber(os.date("%d")) or 1
-    if (m == 12 and d >= 30) or (m == 1 and d <= 3) then
-        return Themes.Presets["Ano Novo"]
-    elseif m == 12 then
-        return Themes.Presets["Natal (Christmas)"]
-    elseif m == 10 then
-        return Themes.Presets["Halloween"]
-    elseif m == 2 then
-        return Themes.Presets["Carnaval"]
-    end
-    return Themes.Presets["Velych Dark"]
+    return Themes.Presets["Velych Neon"]
 end
 
 return Themes

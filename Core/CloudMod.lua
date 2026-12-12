@@ -3,33 +3,18 @@
 return function(Util)
     local CloudMod = {}
 
-    local RELAY_URL = "https://tempohub-log.pvkis-pdc.workers.dev"
-
-    local function getReq()
-        local env = (getgenv and getgenv()) or _G
-        return request or http_request or (http and http.request) or (syn and syn.request) or env.request or env.http_request
-    end
-
-    local function decode(raw)
-        if type(raw) ~= "string" or raw:sub(1, 1) ~= "{" then return nil end
-        local ok, dec = pcall(function() return Util.Services.HttpService:JSONDecode(raw) end)
-        return ok and type(dec) == "table" and dec or nil
-    end
+    local RELAY_URL = (Util.Config and Util.Config.RelayUrl) or "https://tempohub-log.pvkis-pdc.workers.dev"
 
     local function postJson(path, account, bodyTbl)
-        local reqFn = getReq()
-        if not reqFn then return false, nil, "Executor sem suporte a HTTP POST." end
         if not (account and account.hubToken) then return false, nil, "Faca login novamente." end
         bodyTbl.auth = account.hubToken
-        local ok, res = pcall(reqFn, {
+        local dec, err = Util.requestJson({
             Url = RELAY_URL .. path,
             Method = "POST",
             Headers = { ["Content-Type"] = "application/json" },
-            Body = Util.Services.HttpService:JSONEncode(bodyTbl)
+            Body = bodyTbl
         })
-        if not ok or type(res) ~= "table" then return false, nil, "Sem resposta do servidor." end
-        local dec = decode(res.Body)
-        if not dec then return false, nil, "Resposta invalida." end
+        if not dec then return false, nil, err or "Sem resposta do servidor." end
         return dec.ok == true, dec, dec.error
     end
 
@@ -37,18 +22,8 @@ return function(Util)
         if not (account and account.hubToken) then return false, nil, "Faca login novamente." end
         local sep = path:find("?", 1, true) and "&" or "?"
         local url = RELAY_URL .. path .. sep .. "auth=" .. Util.Services.HttpService:UrlEncode(account.hubToken) .. "&t=" .. tostring(os.time())
-        local reqFn = getReq()
-        local raw
-        if reqFn then
-            local ok, res = pcall(reqFn, { Url = url, Method = "GET" })
-            if ok and type(res) == "table" then raw = res.Body end
-        end
-        if not raw then
-            local ok, r = pcall(function() return game:HttpGet(url) end)
-            if ok then raw = r end
-        end
-        local dec = decode(raw)
-        if not dec then return false, nil, "Falha ao conectar." end
+        local dec, err = Util.requestJson({ Url = url, Method = "GET" })
+        if not dec then return false, nil, err or "Falha ao conectar." end
         return dec.ok == true, dec, dec.error
     end
 

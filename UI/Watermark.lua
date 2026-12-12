@@ -1,21 +1,22 @@
+-- VELYCH // UI/Watermark.lua
 return function(Util)
     local Watermark = {}
 
     function Watermark.create(screenGui, THEME, account, universal, isAliveFn, isStreamerFn)
         local pill = Instance.new("Frame")
-        pill.Size = UDim2.new(0, 450, 0, 28)
-        pill.Position = UDim2.new(0.5, -225, 0, 10)
+        pill.Size = UDim2.new(0, 456, 0, 28)
+        pill.Position = UDim2.new(0.5, -228, 0, 10)
         pill.BackgroundColor3 = THEME.Bg
-        pill.BackgroundTransparency = 0.22
+        pill.BackgroundTransparency = 0.18
         pill.Active = true
         pill.ZIndex = 50
         pill.Parent = screenGui
-        Util.corner(pill, 7)
-        local st = Util.stroke(pill, THEME.Border, 1.3)
+        Util.corner(pill, 14)
+        local st = Util.stroke(pill, THEME.Border, 1.2, 0.28)
 
         local accentDot = Instance.new("Frame")
         accentDot.Size = UDim2.new(0, 6, 0, 6)
-        accentDot.Position = UDim2.new(0, 10, 0.5, -3)
+        accentDot.Position = UDim2.new(0, 11, 0.5, -3)
         accentDot.BackgroundColor3 = THEME.Accent
         accentDot.BorderSizePixel = 0
         accentDot.ZIndex = 51
@@ -23,8 +24,8 @@ return function(Util)
         Util.corner(accentDot, 3)
 
         local lbl = Instance.new("TextLabel")
-        lbl.Size = UDim2.new(1, -26, 1, 0)
-        lbl.Position = UDim2.new(0, 22, 0, 0)
+        lbl.Size = UDim2.new(1, -28, 1, 0)
+        lbl.Position = UDim2.new(0, 24, 0, 0)
         lbl.BackgroundTransparency = 1
         lbl.Text = "VELYCH  •  60 FPS  •  0 ms"
         lbl.Font = Enum.Font.GothamSemibold
@@ -35,29 +36,7 @@ return function(Util)
         lbl.ZIndex = 51
         lbl.Parent = pill
 
-        -- Arrastável
-        local dragConns = {}
-        do
-            local dragging, dragStart, startPos
-            pill.InputBegan:Connect(function(inp)
-                if inp.UserInputType == Enum.UserInputType.MouseButton1 or inp.UserInputType == Enum.UserInputType.Touch then
-                    dragging = true
-                    dragStart = inp.Position
-                    startPos = pill.Position
-                end
-            end)
-            table.insert(dragConns, Util.Services.UserInputService.InputChanged:Connect(function(inp)
-                if dragging and (inp.UserInputType == Enum.UserInputType.MouseMovement or inp.UserInputType == Enum.UserInputType.Touch) then
-                    local d = inp.Position - dragStart
-                    pill.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + d.X, startPos.Y.Scale, startPos.Y.Offset + d.Y)
-                end
-            end))
-            table.insert(dragConns, Util.Services.UserInputService.InputEnded:Connect(function(inp)
-                if inp.UserInputType == Enum.UserInputType.MouseButton1 or inp.UserInputType == Enum.UserInputType.Touch then
-                    dragging = false
-                end
-            end))
-        end
+        local drag = Util.makeDraggable(pill, pill)
 
         local sessionStart = os.clock()
         local function fmtSession(sec)
@@ -65,9 +44,7 @@ return function(Util)
             local h = math.floor(sec / 3600)
             local m = math.floor((sec % 3600) / 60)
             local s = sec % 60
-            if h > 0 then
-                return string.format("%02dh%02dm", h, m)
-            end
+            if h > 0 then return string.format("%02dh%02dm", h, m) end
             return string.format("%02d:%02d", m, s)
         end
 
@@ -100,8 +77,7 @@ return function(Util)
                 local activeStr = (#flags > 0) and ("  •  " .. table.concat(flags, " / ")) or ""
 
                 local displayUser = (isStreamerFn and isStreamerFn()) and "STREAMER" or account.username
-                local sessStr = fmtSession(os.clock() - sessionStart)
-                lbl.Text = string.format("VELYCH [%s]  •  %s  •  %d FPS  •  %d ms%s", displayUser, sessStr, fps, ping, activeStr)
+                lbl.Text = string.format("VELYCH [%s]  •  %s  •  %d FPS  •  %d ms%s", displayUser, fmtSession(os.clock() - sessionStart), fps, ping, activeStr)
                 task.wait(0.5)
             end
             if rsConn then rsConn:Disconnect() end
@@ -117,8 +93,8 @@ return function(Util)
                 lbl.TextColor3 = t.Text
             end,
             destroy = function()
-                if rsConn then rsConn:Disconnect() end
-                for _, c in ipairs(dragConns) do pcall(function() c:Disconnect() end) end
+                if rsConn then pcall(function() rsConn:Disconnect() end) end
+                if drag then drag.destroy() end
                 if pill and pill.Parent then pill:Destroy() end
             end
         }

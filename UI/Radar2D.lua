@@ -1,27 +1,26 @@
--- TempoHub v4.4 // Mini-Mapa / Radar 2D Circular Flutuante (Gira com a Camera + Jogadores + Itens Dourados)
+-- VELYCH // UI/Radar2D.lua
 return function(Util)
     local Radar2D = {}
 
     function Radar2D.create(screenGui, THEME, visuals, isAliveFn)
         local SIZE = 148
         local HALF = SIZE * 0.5
-        local RANGE = 180 -- studs
+        local RANGE = 180
 
         local frame = Instance.new("Frame")
-        frame.Name = "TempoHub_Radar2D"
+        frame.Name = "Velych_Radar2D"
         frame.Size = UDim2.new(0, SIZE, 0, SIZE)
-        frame.Position = UDim2.new(0, 16, 0, 52)
+        frame.Position = UDim2.new(0, 16, 0, 58)
         frame.BackgroundColor3 = THEME.Bg
-        frame.BackgroundTransparency = 0.22
+        frame.BackgroundTransparency = 0.2
         frame.ClipsDescendants = true
         frame.Active = true
         frame.Visible = false
         frame.ZIndex = 52
         frame.Parent = screenGui
         Util.corner(frame, HALF)
-        local st = Util.stroke(frame, THEME.Accent, 1.5, 0.25)
+        local st = Util.stroke(frame, THEME.Accent, 1.5, 0.22)
 
-        -- Cruz sutil de referencia
         local hLine = Instance.new("Frame")
         hLine.Size = UDim2.new(1, -16, 0, 1)
         hLine.Position = UDim2.new(0, 8, 0.5, 0)
@@ -40,11 +39,10 @@ return function(Util)
         vLine.ZIndex = 53
         vLine.Parent = frame
 
-        -- Voce no centro
         local meDot = Instance.new("Frame")
         meDot.Size = UDim2.new(0, 8, 0, 8)
         meDot.Position = UDim2.new(0.5, -4, 0.5, -4)
-        meDot.BackgroundColor3 = Color3.fromRGB(72, 214, 146)
+        meDot.BackgroundColor3 = THEME.Success or Color3.fromRGB(52, 211, 153)
         meDot.BorderSizePixel = 0
         meDot.ZIndex = 56
         meDot.Parent = frame
@@ -54,29 +52,9 @@ return function(Util)
         dotsFolder.Name = "Dots"
         dotsFolder.Parent = frame
 
-        -- Arrastavel
-        local dragConns = {}
-        do
-            local dragging, dragStart, startPos
-            frame.InputBegan:Connect(function(inp)
-                if inp.UserInputType == Enum.UserInputType.MouseButton1 or inp.UserInputType == Enum.UserInputType.Touch then
-                    dragging = true dragStart = inp.Position startPos = frame.Position
-                end
-            end)
-            table.insert(dragConns, Util.Services.UserInputService.InputChanged:Connect(function(inp)
-                if dragging and (inp.UserInputType == Enum.UserInputType.MouseMovement or inp.UserInputType == Enum.UserInputType.Touch) then
-                    local d = inp.Position - dragStart
-                    frame.Position = UDim2.new(startPos.X.Scale, startPos.X.Offset + d.X, startPos.Y.Scale, startPos.Y.Offset + d.Y)
-                end
-            end))
-            table.insert(dragConns, Util.Services.UserInputService.InputEnded:Connect(function(inp)
-                if inp.UserInputType == Enum.UserInputType.MouseButton1 or inp.UserInputType == Enum.UserInputType.Touch then
-                    dragging = false
-                end
-            end))
-        end
-
+        local drag = Util.makeDraggable(frame, frame)
         local pool = {}
+
         local function getDot(idx, col, sz)
             local d = pool[idx]
             if not d then
@@ -119,17 +97,13 @@ return function(Util)
                 d.Position = UDim2.new(0.5, math.floor(-rx * maxR - sz * 0.5), 0.5, math.floor(-rz * maxR - sz * 0.5))
             end
 
-            -- Jogadores ao redor
             for _, plr in ipairs(Util.Services.Players:GetPlayers()) do
                 if plr ~= lp and plr.Character then
                     local pHrp = plr.Character:FindFirstChild("HumanoidRootPart")
-                    if pHrp then
-                        plot(pHrp.Position, THEME.Accent, 6)
-                    end
+                    if pHrp then plot(pHrp.Position, THEME.Accent2 or THEME.Accent, 6) end
                 end
             end
 
-            -- Itens do Radar em dourado
             if visuals and visuals.cfg and visuals.cfg.itemRadar then
                 for i, it in ipairs(visuals:getNearbyItems()) do
                     if i > 18 then break end
@@ -137,9 +111,7 @@ return function(Util)
                 end
             end
 
-            for i = used + 1, #pool do
-                pool[i].Visible = false
-            end
+            for i = used + 1, #pool do pool[i].Visible = false end
         end)
 
         return {
@@ -147,14 +119,15 @@ return function(Util)
             setVisible = function(v) frame.Visible = v end,
             setRange = function(r) RANGE = math.clamp(r, 60, 600) end,
             refreshTheme = function(t)
+                THEME = t
                 frame.BackgroundColor3 = t.Bg
                 st.Color = t.Accent
                 hLine.BackgroundColor3 = t.Border
                 vLine.BackgroundColor3 = t.Border
             end,
             destroy = function()
-                if rsConn then rsConn:Disconnect() end
-                for _, c in ipairs(dragConns) do pcall(function() c:Disconnect() end) end
+                if rsConn then pcall(function() rsConn:Disconnect() end) end
+                if drag then drag.destroy() end
                 if frame and frame.Parent then frame:Destroy() end
             end
         }

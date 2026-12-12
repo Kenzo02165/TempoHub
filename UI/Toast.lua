@@ -1,19 +1,20 @@
--- TempoHub v4.2 // Push Notifications Clean (Slide-In Top-Right + Max 4 + Click-to-Dismiss)
+-- VELYCH // UI/Toast.lua
+-- Notificacoes Glassmorphism no canto inferior direito (Icone, titulo, descricao, entrada/saida suave).
 return function(Util)
     local Toast = {}
 
     function Toast.create(screenGui, THEME)
         local holder = Instance.new("Frame")
-        holder.Name = "TempoHub_PushNotifications"
-        holder.Size = UDim2.new(0, 312, 0, 340)
-        holder.Position = UDim2.new(1, -328, 0, 16)
+        holder.Name = "Velych_Notifications"
+        holder.Size = UDim2.new(0, 320, 0, 350)
+        holder.Position = UDim2.new(1, -336, 1, -366)
         holder.BackgroundTransparency = 1
         holder.ZIndex = 95
         holder.Parent = screenGui
 
         local layout = Instance.new("UIListLayout")
         layout.SortOrder = Enum.SortOrder.LayoutOrder
-        layout.VerticalAlignment = Enum.VerticalAlignment.Top
+        layout.VerticalAlignment = Enum.VerticalAlignment.Bottom
         layout.Padding = UDim.new(0, 8)
         layout.Parent = holder
 
@@ -28,9 +29,9 @@ return function(Util)
             end
             local card = wrap:FindFirstChild("Card")
             if card then
-                Util.tween(card, 0.2, { Position = UDim2.new(0, 340, 0, 0), BackgroundTransparency = 1 }, Enum.EasingStyle.Quint)
+                Util.tween(card, 0.22, { Position = UDim2.new(0, 350, 0, 0), BackgroundTransparency = 1 }, Enum.EasingStyle.Quint)
             end
-            task.delay(0.22, function()
+            task.delay(0.24, function()
                 if wrap and wrap.Parent then wrap:Destroy() end
             end)
         end
@@ -38,29 +39,28 @@ return function(Util)
         local function show(title, msg, kind, duration)
             if not holder or not holder.Parent then return end
             duration = duration or 3.8
-            orderSeq = orderSeq - 1 -- mais nova no topo
+            orderSeq = orderSeq + 1
 
-            -- Mantem no maximo 4 notificacoes limpas na tela
             while #activeCards >= 4 do
                 local oldest = table.remove(activeCards, 1)
                 dismissCard(oldest)
             end
 
-            local accent = currentTheme.Accent
-            local glyph = "•"
+            local accent = currentTheme.Accent2 or currentTheme.Accent
+            local glyph = "◈"
             if kind == "err" or kind == "error" then
-                accent = Color3.fromRGB(244, 86, 98)
+                accent = currentTheme.Danger or Color3.fromRGB(244, 63, 94)
                 glyph = "!"
             elseif kind == "warn" then
-                accent = Color3.fromRGB(250, 202, 86)
+                accent = currentTheme.Warn or Color3.fromRGB(250, 204, 88)
                 glyph = "★"
             elseif kind == "ok" or kind == "success" then
-                accent = Color3.fromRGB(72, 214, 146)
+                accent = currentTheme.Success or Color3.fromRGB(52, 211, 153)
                 glyph = "✓"
             end
 
             local wrap = Instance.new("Frame")
-            wrap.Size = UDim2.new(1, 0, 0, 60)
+            wrap.Size = UDim2.new(1, 0, 0, 62)
             wrap.BackgroundTransparency = 1
             wrap.ClipsDescendants = true
             wrap.LayoutOrder = orderSeq
@@ -71,7 +71,7 @@ return function(Util)
             local card = Instance.new("TextButton")
             card.Name = "Card"
             card.Size = UDim2.new(1, 0, 1, 0)
-            card.Position = UDim2.new(0, 330, 0, 0)
+            card.Position = UDim2.new(0, 340, 0, 0)
             card.BackgroundColor3 = currentTheme.Bg
             card.BackgroundTransparency = 0.08
             card.Text = ""
@@ -79,12 +79,21 @@ return function(Util)
             card.ClipsDescendants = true
             card.ZIndex = 96
             card.Parent = wrap
-            Util.corner(card, 10)
-            Util.stroke(card, accent, 1.2, 0.25)
+            Util.corner(card, 11)
+            Util.stroke(card, accent, 1.2, 0.22)
+
+            local glowBar = Instance.new("Frame")
+            glowBar.Size = UDim2.new(0, 3, 1, -14)
+            glowBar.Position = UDim2.new(0, 0, 0, 7)
+            glowBar.BackgroundColor3 = accent
+            glowBar.BorderSizePixel = 0
+            glowBar.ZIndex = 97
+            glowBar.Parent = card
+            Util.corner(glowBar, 2)
 
             local badge = Instance.new("TextLabel")
-            badge.Size = UDim2.new(0, 28, 0, 28)
-            badge.Position = UDim2.new(0, 12, 0.5, -14)
+            badge.Size = UDim2.new(0, 30, 0, 30)
+            badge.Position = UDim2.new(0, 12, 0.5, -15)
             badge.BackgroundColor3 = accent
             badge.BackgroundTransparency = 0.82
             badge.Text = glyph
@@ -93,13 +102,13 @@ return function(Util)
             badge.TextColor3 = accent
             badge.ZIndex = 97
             badge.Parent = card
-            Util.corner(badge, 8)
+            Util.corner(badge, 9)
 
             local tLbl = Instance.new("TextLabel")
-            tLbl.Size = UDim2.new(1, -94, 0, 17)
-            tLbl.Position = UDim2.new(0, 48, 0, 9)
+            tLbl.Size = UDim2.new(1, -96, 0, 16)
+            tLbl.Position = UDim2.new(0, 50, 0, 10)
             tLbl.BackgroundTransparency = 1
-            tLbl.Text = tostring(title or "TempoHub")
+            tLbl.Text = tostring(title or "VELYCH")
             tLbl.Font = Enum.Font.GothamBold
             tLbl.TextSize = 11
             tLbl.TextColor3 = currentTheme.Text
@@ -121,8 +130,8 @@ return function(Util)
             timeLbl.Parent = card
 
             local mLbl = Instance.new("TextLabel")
-            mLbl.Size = UDim2.new(1, -58, 0, 24)
-            mLbl.Position = UDim2.new(0, 48, 0, 27)
+            mLbl.Size = UDim2.new(1, -60, 0, 24)
+            mLbl.Position = UDim2.new(0, 50, 0, 27)
             mLbl.BackgroundTransparency = 1
             mLbl.Text = tostring(msg or "")
             mLbl.Font = Enum.Font.Gotham
@@ -144,7 +153,6 @@ return function(Util)
             prog.ZIndex = 98
             prog.Parent = card
 
-            -- Push Slide-In suave
             Util.tween(card, 0.28, { Position = UDim2.new(0, 0, 0, 0) }, Enum.EasingStyle.Back, Enum.EasingDirection.Out)
             Util.tween(prog, duration, { Size = UDim2.new(0, 0, 0, 2) }, Enum.EasingStyle.Linear)
 

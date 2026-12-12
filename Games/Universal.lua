@@ -105,12 +105,14 @@ return function(Util, notify)
 
     function Universal:setAutoClick(enabled)
         self.autoClick = enabled
+        self._clickRunId = (self._clickRunId or 0) + 1
+        local myId = self._clickRunId
         if not enabled then return end
         task.spawn(function()
             local uis = Util.Services.UserInputService
             local vim = Util.Services.VIM
             local vu = Util.Services.VirtualUser
-            while self.autoClick do
+            while self.autoClick and self._clickRunId == myId do
                 local cps = math.clamp(self.autoClickCps or 18, 1, 60)
                 local delaySec = 1 / cps
                 pcall(function()
@@ -137,10 +139,12 @@ return function(Util, notify)
 
     function Universal:setAutoKeyE(enabled)
         self.autoKeyE = enabled
+        self._keyERunId = (self._keyERunId or 0) + 1
+        local myId = self._keyERunId
         if not enabled then return end
         task.spawn(function()
             local vim = Util.Services.VIM
-            while self.autoKeyE do
+            while self.autoKeyE and self._keyERunId == myId do
                 if vim then
                     pcall(function()
                         vim:SendKeyEvent(true, Enum.KeyCode.E, false, game)
@@ -260,11 +264,13 @@ return function(Util, notify)
 
     function Universal:setPlayerEsp(enabled)
         self.playerEsp = enabled
+        self._espRunId = (self._espRunId or 0) + 1
+        local myId = self._espRunId
         self:clearEsp("PLAYER")
         if not enabled or not Util.Services.Players then return end
         local lp = Util.Services.Players.LocalPlayer
         task.spawn(function()
-            while self.playerEsp do
+            while self.playerEsp and self._espRunId == myId do
                 for _, plr in ipairs(Util.Services.Players:GetPlayers()) do
                     if plr ~= lp and plr.Character then
                         self:addHighlight(plr.Character, Color3.fromRGB(96, 175, 255), "PLAYER")
@@ -485,12 +491,14 @@ return function(Util, notify)
 
     function Universal:setAutoReequip(enabled)
         self.autoReequip = enabled
+        self._reequipRunId = (self._reequipRunId or 0) + 1
+        local myId = self._reequipRunId
         if not enabled then return end
         local lp = Util.Services.Players and Util.Services.Players.LocalPlayer
         if not lp then return end
         local lastToolName = nil
         task.spawn(function()
-            while self.autoReequip do
+            while self.autoReequip and self._reequipRunId == myId do
                 pcall(function()
                     local char = lp.Character
                     local hum = char and char:FindFirstChildOfClass("Humanoid")
@@ -735,7 +743,7 @@ return function(Util, notify)
         end
     end
 
-    function Universal:setAfkEcoMode(enabled, screenGui)
+    function Universal:setAfkEcoMode(enabled, screenGui, onDismiss)
         self.afkEco = enabled
         if Util.Services.RunService and Util.Services.RunService.Set3dRenderingEnabled then
             pcall(function() Util.Services.RunService:Set3dRenderingEnabled(not enabled) end)
@@ -745,15 +753,16 @@ return function(Util, notify)
             local ov = Instance.new("TextButton")
             ov.Name = "TempoHub_AfkEco"
             ov.Size = UDim2.new(1, 0, 1, 0)
-            ov.BackgroundColor3 = Color3.fromRGB(8, 9, 14)
-            ov.Text = "TempoHub v2.1  •  Modo AFK Ultra-Economico Ativo (Render 3D OFF)\nClique em qualquer lugar para voltar ao 3D"
+            ov.BackgroundColor3 = Color3.fromRGB(9, 8, 18)
+            ov.Text = "VELYCH  •  Modo AFK Ultra-Economico Ativo (Render 3D OFF)\nClique em qualquer lugar para voltar ao 3D"
             ov.Font = Enum.Font.GothamBold
             ov.TextSize = 15
-            ov.TextColor3 = Color3.fromRGB(220, 226, 240)
+            ov.TextColor3 = Color3.fromRGB(238, 236, 255)
             ov.ZIndex = 2
             ov.Parent = screenGui
             ov.MouseButton1Click:Connect(function()
                 self:setAfkEcoMode(false, screenGui)
+                if onDismiss then pcall(onDismiss) end
             end)
             self._afkOverlay = ov
         end

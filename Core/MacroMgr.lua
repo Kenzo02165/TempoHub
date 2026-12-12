@@ -12,6 +12,7 @@ return function(Util)
         self._startTick = 0
         self._conns = {}
         self._playId = 0
+        self._heldKeys = {}
         return self
     end
 
@@ -29,7 +30,8 @@ return function(Util)
             if inp.UserInputType == Enum.UserInputType.Keyboard then
                 table.insert(self.events, { t = t, kind = "key", key = inp.KeyCode, down = true })
             elseif inp.UserInputType == Enum.UserInputType.MouseButton1 then
-                table.insert(self.events, { t = t, kind = "click", down = true })
+                local pos = uis:GetMouseLocation()
+                table.insert(self.events, { t = t, kind = "click", down = true, x = pos.X, y = pos.Y })
             end
         end))
 
@@ -39,7 +41,8 @@ return function(Util)
             if inp.UserInputType == Enum.UserInputType.Keyboard then
                 table.insert(self.events, { t = t, kind = "key", key = inp.KeyCode, down = false })
             elseif inp.UserInputType == Enum.UserInputType.MouseButton1 then
-                table.insert(self.events, { t = t, kind = "click", down = false })
+                local pos = uis:GetMouseLocation()
+                table.insert(self.events, { t = t, kind = "click", down = false, x = pos.X, y = pos.Y })
             end
         end))
     end
@@ -76,9 +79,10 @@ return function(Util)
                     if vim then
                         pcall(function()
                             if ev.kind == "key" and ev.key then
+                                self._heldKeys[ev.key] = ev.down and true or nil
                                 vim:SendKeyEvent(ev.down, ev.key, false, game)
                             elseif ev.kind == "click" then
-                                local pos = Util.Services.UserInputService:GetMouseLocation()
+                                local pos = (ev.x and ev.y) and Vector2.new(ev.x, ev.y) or Util.Services.UserInputService:GetMouseLocation()
                                 vim:SendMouseButtonEvent(pos.X, pos.Y, 0, ev.down, game, 1)
                             end
                         end)
@@ -101,6 +105,13 @@ return function(Util)
     function MacroMgr:stopPlayback()
         self.playing = false
         self._playId = self._playId + 1
+        local vim = Util.Services.VIM
+        if vim then
+            for k in pairs(self._heldKeys) do
+                pcall(function() vim:SendKeyEvent(false, k, false, game) end)
+            end
+        end
+        self._heldKeys = {}
     end
 
     function MacroMgr:clear()

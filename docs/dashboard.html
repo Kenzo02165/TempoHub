@@ -122,7 +122,7 @@
             <p style="font-size:12px;color:var(--muted);">Cada visitante único pelo seu link entra para o placar no Cloudflare D1.</p>
           </div>
           <div class="loader-bar">
-            <code id="refLinkCode">https://kenzo02165.github.io/TempoHub/</code>
+            <code id="refLinkCode">https://tempohub.pvkis-pdc.workers.dev/</code>
             <button class="btn btn-ink btn-sm" id="copyRefBtn">Copiar</button>
           </div>
           <div class="frost-row">
@@ -191,7 +191,8 @@
       document.getElementById('prefActiveHud').checked = cloudData.profile.activeHud !== false;
       renderScripts();
 
-      const refUrl = 'https://kenzo02165.github.io/TempoHub/?ref=' + encodeURIComponent(s.account.username);
+      const siteBase = window.location.origin + window.location.pathname.replace(/[^/]*$/, '');
+      const refUrl = siteBase + '?ref=' + encodeURIComponent(s.account.username);
       document.getElementById('refLinkCode').textContent = refUrl;
       document.getElementById('copyRefBtn').onclick = () => copyText(refUrl, 'Link de indicação copiado!');
       fetch(API + '/ref/stats?auth=' + encodeURIComponent(s.token)).then(x => x.json()).then(d => {

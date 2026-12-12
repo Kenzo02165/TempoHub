@@ -328,6 +328,7 @@ return function(Util)
 
     function Visuals:setClockTime(hour)
         if Util.Services.Lighting then
+            if self._origClock == nil then self._origClock = Util.Services.Lighting.ClockTime end
             pcall(function() Util.Services.Lighting.ClockTime = hour end)
         end
     end
@@ -335,7 +336,8 @@ return function(Util)
     function Visuals:setNoFog(enabled)
         self.cfg.noFog = enabled
         if Util.Services.Lighting then
-            pcall(function() Util.Services.Lighting.FogEnd = enabled and 1000000 or 1000 end)
+            if enabled and self._origFogEnd == nil then self._origFogEnd = Util.Services.Lighting.FogEnd end
+            pcall(function() Util.Services.Lighting.FogEnd = enabled and 1000000 or (self._origFogEnd or 1000) end)
         end
     end
 
@@ -719,7 +721,7 @@ return function(Util)
         self._auraInst = pe
     end
 
-    -- Camera Livre (Freecam: WASD + Q/E + Shift)
+    -- Camera Livre (Freecam: WASD + Q/E + Shift, zero roll via yaw/pitch separados)
     function Visuals:setFreecam(enabled)
         self.cfg.freecam = enabled
         local cam = workspace.CurrentCamera
@@ -733,24 +735,30 @@ return function(Util)
             return
         end
         if not cam then return end
-        self._freecamCF = cam.CFrame
+        local pitch, yaw = cam.CFrame:ToEulerAnglesYXZ()
+        local fcPos = cam.CFrame.Position
         cam.CameraType = Enum.CameraType.Scriptable
         if hrp then hrp.Anchored = true end
 
         local uis = Util.Services.UserInputService
         self._freecamConn = Util.Services.RunService.RenderStepped:Connect(function(dt)
             if not self.cfg.freecam then return end
+            local delta = uis:GetMouseDelta()
+            if uis:IsMouseButtonPressed(Enum.UserInputType.MouseButton2) then
+                yaw = yaw - delta.X * 0.004
+                pitch = math.clamp(pitch - delta.Y * 0.004, -1.48, 1.48)
+            end
+            local rotCF = CFrame.Angles(0, yaw, 0) * CFrame.Angles(pitch, 0, 0)
             local spd = (self.cfg.freecamSpeed or 1.6) * (uis:IsKeyDown(Enum.KeyCode.LeftShift) and 110 or 45) * dt
             local move = Vector3.new()
-            if uis:IsKeyDown(Enum.KeyCode.W) then move = move + self._freecamCF.LookVector end
-            if uis:IsKeyDown(Enum.KeyCode.S) then move = move - self._freecamCF.LookVector end
-            if uis:IsKeyDown(Enum.KeyCode.D) then move = move + self._freecamCF.RightVector end
-            if uis:IsKeyDown(Enum.KeyCode.A) then move = move - self._freecamCF.RightVector end
+            if uis:IsKeyDown(Enum.KeyCode.W) then move = move + rotCF.LookVector end
+            if uis:IsKeyDown(Enum.KeyCode.S) then move = move - rotCF.LookVector end
+            if uis:IsKeyDown(Enum.KeyCode.D) then move = move + rotCF.RightVector end
+            if uis:IsKeyDown(Enum.KeyCode.A) then move = move - rotCF.RightVector end
             if uis:IsKeyDown(Enum.KeyCode.E) or uis:IsKeyDown(Enum.KeyCode.Space) then move = move + Vector3.new(0, 1, 0) end
             if uis:IsKeyDown(Enum.KeyCode.Q) or uis:IsKeyDown(Enum.KeyCode.LeftControl) then move = move - Vector3.new(0, 1, 0) end
-            local delta = uis:GetMouseDelta()
-            local rot = CFrame.Angles(0, -delta.X * 0.004, 0) * CFrame.Angles(-delta.Y * 0.004, 0, 0)
-            self._freecamCF = (self._freecamCF + move * spd) * (uis:IsMouseButtonPressed(Enum.UserInputType.MouseButton2) and rot or CFrame.new())
+            fcPos = fcPos + move * spd
+            self._freecamCF = CFrame.new(fcPos) * rotCF
             cam.CFrame = self._freecamCF
         end)
     end
@@ -835,8 +843,9 @@ return function(Util)
                                         local idTag = pack.assetId and ("#" .. tostring(pack.id) .. " | ID:" .. pack.assetId) or ("#" .. tostring(pack.id))
                                         pack.lbl.Text = string.format("[%s] %s (%dm)", idTag, obj.Name, math.floor(dist))
                                     end
-                                    if self.cfg.itemAutoCollect then
-                                        self:pullItemInstance(obj)
+                                    if self.cfg.itemAutoCollect and (not pack._lastPull or os.clock() - pack._lastPull > 1.8) then
+                                        pack._lastPull = os.clock()
+                                        task.spawn(function() self:pullItemInstance(obj) end)
                                     end
                                 end
                             end

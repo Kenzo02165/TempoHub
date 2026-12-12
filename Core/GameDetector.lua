@@ -446,7 +446,7 @@ return function(Util)
 
         return {
             profile = "UNIVERSAL",
-            modulePath = "Games/ClickerSimulator.lua",
+            modulePath = "Games/UniversalQuick.lua",
             tabName = "Jogo Atual",
             badge = "Modo Universal",
             gameName = gameName,

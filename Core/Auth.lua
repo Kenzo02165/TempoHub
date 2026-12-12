@@ -5,45 +5,16 @@ return function(Util, BASE_URL, HUB_VERSION)
     local Auth = {}
     Auth.__index = Auth
 
-    local RELAY_URL = "https://tempohub-log.pvkis-pdc.workers.dev"
+    local RELAY_URL = (Util.Config and Util.Config.RelayUrl) or "https://tempohub-log.pvkis-pdc.workers.dev"
     local PROFILE_FILE = "TempoHub_Velych_Profile.json"
 
-    local function getHttpRequester()
-        local env = (getgenv and getgenv()) or _G
-        return request
-            or http_request
-            or (http and http.request)
-            or (syn and syn.request)
-            or env.request
-            or env.http_request
-    end
-
     local function postJson(path, body)
-        local reqFn = getHttpRequester()
-        if not reqFn then
-            return nil, "Seu executor nao suporta requisicoes HTTP (request)."
-        end
-        local okEnc, encoded = pcall(function()
-            return Util.Services.HttpService:JSONEncode(body)
-        end)
-        if not okEnc then return nil, "Falha ao montar a requisicao." end
-
-        local ok, res = pcall(reqFn, {
+        return Util.requestJson({
             Url = RELAY_URL .. path,
             Method = "POST",
             Headers = { ["Content-Type"] = "application/json" },
-            Body = encoded
+            Body = body
         })
-        if not ok or type(res) ~= "table" or type(res.Body) ~= "string" then
-            return nil, "Servidor TempoHub indisponivel. Tente novamente."
-        end
-        local okDec, decoded = pcall(function()
-            return Util.Services.HttpService:JSONDecode(res.Body)
-        end)
-        if not okDec or type(decoded) ~= "table" then
-            return nil, "Resposta invalida do servidor (HTTP " .. tostring(res.StatusCode) .. ")."
-        end
-        return decoded, nil
     end
 
     local function clientInfo(detected)
@@ -186,9 +157,12 @@ return function(Util, BASE_URL, HUB_VERSION)
     -- Revalida a sessao no servidor (ban, manutencao, licenca) e renova o token.
     function Auth:verifyActiveSession()
         if not self.token then return false, "Sessao invalida." end
-        local data = postJson("/auth/check", { auth = self.token })
+        local data, _, statusCode = postJson("/auth/check", { auth = self.token })
         if not data then
-            return true, "OfflineGrace" -- sem internet momentanea: nao derruba o usuario
+            if statusCode and statusCode >= 400 and statusCode < 500 then
+                return false, "Sessao rejeitada (HTTP " .. tostring(statusCode) .. ")."
+            end
+            return true, "OfflineGrace"
         end
         if data.ok ~= true then
             return false, tostring(data.error or "Sessao expirada.")

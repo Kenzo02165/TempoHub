@@ -47,7 +47,10 @@ return function(Util)
         local self = setmetatable({}, MusicPlayer)
         self.tracks = {}
         for _, t in ipairs(BUILTIN_TRACKS) do
-            table.insert(self.tracks, t)
+            local copyT = {}
+            for k, v in pairs(t) do copyT[k] = v end
+            copyT._builtin = true
+            table.insert(self.tracks, copyT)
         end
         self.favorites = {}
         self.history = {}
@@ -69,13 +72,19 @@ return function(Util)
                 if type(saved) == "table" then
                     if type(saved.custom) == "table" then
                         for _, t in ipairs(saved.custom) do
-                            table.insert(self.tracks, t)
+                            if type(t) == "table" and t.title and t.source then
+                                t._custom = true
+                                table.insert(self.tracks, t)
+                            end
                         end
                         if type(saved.favorites) == "table" then self.favorites = saved.favorites end
                         if type(saved.history) == "table" then self.history = saved.history end
                     else
                         for _, t in ipairs(saved) do
-                            table.insert(self.tracks, t)
+                            if type(t) == "table" and t.title and t.source then
+                                t._custom = true
+                                table.insert(self.tracks, t)
+                            end
                         end
                     end
                 end
@@ -86,8 +95,16 @@ return function(Util)
     function MusicPlayer:saveCustom()
         if not writefile then return end
         local custom = {}
-        for i = #BUILTIN_TRACKS + 1, #self.tracks do
-            table.insert(custom, self.tracks[i])
+        for _, t in ipairs(self.tracks) do
+            if t._custom and not t._builtin and not t._remote then
+                table.insert(custom, {
+                    title = t.title,
+                    artist = t.artist,
+                    category = t.category,
+                    source = t.source,
+                    kind = t.kind
+                })
+            end
         end
         pcall(function()
             writefile(MUSIC_FILE, Util.Services.HttpService:JSONEncode({
@@ -155,8 +172,22 @@ return function(Util)
                 local fname = "TempoHub_Audio_" .. Util.hash(src):sub(1, 12) .. ".mp3"
                 local ok, asset = pcall(function()
                     if not (isfile and isfile(fname)) then
-                        local raw = game:HttpGet(src)
-                        if type(raw) == "string" and #raw > 512 then
+                        local raw = nil
+                        local reqFn = Util.getHttpRequester and Util.getHttpRequester()
+                        if reqFn then
+                            local okR, res = pcall(reqFn, { Url = src, Method = "GET" })
+                            if okR and type(res) == "table" and res.StatusCode == 200 and type(res.Body) == "string" then
+                                raw = res.Body
+                            end
+                        else
+                            local okG, body = pcall(function() return game:HttpGet(src) end)
+                            if okG then raw = body end
+                        end
+                        local isAudio = type(raw) == "string" and #raw > 512 and (
+                            raw:sub(1, 3) == "ID3" or raw:sub(1, 4) == "OggS" or raw:sub(1, 4) == "RIFF" or raw:sub(1, 4) == "fLaC"
+                            or raw:byte(1) == 0xFF
+                        )
+                        if isAudio then
                             writefile(fname, raw)
                         else
                             return nil
@@ -166,7 +197,7 @@ return function(Util)
                 end)
                 if ok and asset then return asset, "Online MP3" end
             end
-            return nil, "Executor sem suporte a getcustomasset para MP3 online"
+            return nil, "Executor sem suporte a getcustomasset ou arquivo de audio invalido"
         end
         return nil, "Informe um ID do Roblox ou link direto .mp3/.ogg"
     end
@@ -245,7 +276,8 @@ return function(Util)
             artist = "Custom",
             category = "Online / Custom",
             source = rawSource,
-            kind = kindOrErr
+            kind = kindOrErr,
+            _custom = true
         }
         table.insert(self.tracks, item)
         self:saveCustom()
@@ -256,6 +288,13 @@ return function(Util)
         if not track then return false, "Faixa invalida" end
         local resolved, err = self:_resolveSource(track.source)
         if not resolved then return false, err end
+
+        for idx, t in ipairs(self.tracks) do
+            if t == track or t.source == track.source then
+                self.currentIndex = idx
+                break
+            end
+        end
 
         local s = self:_ensureSound()
         s:Stop()

@@ -12,8 +12,9 @@ return function(ctx)
                 while roleEsp and ctx.Alive() do
                     for _, plr in ipairs(Util.Services.Players:GetPlayers()) do
                         if plr ~= lp and plr.Character then
-                            local knife = plr.Backpack:FindFirstChild("Knife") or plr.Character:FindFirstChild("Knife")
-                            local gun = plr.Backpack:FindFirstChild("Gun") or plr.Character:FindFirstChild("Gun")
+                            local bp = plr:FindFirstChild("Backpack")
+                            local knife = (bp and bp:FindFirstChild("Knife")) or plr.Character:FindFirstChild("Knife")
+                            local gun = (bp and bp:FindFirstChild("Gun")) or plr.Character:FindFirstChild("Gun")
                             local col = Color3.fromRGB(220, 224, 235)
                             if knife then col = Color3.fromRGB(235, 75, 90)
                             elseif gun then col = Color3.fromRGB(85, 170, 255) end

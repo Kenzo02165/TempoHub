@@ -1,13 +1,12 @@
--- TempoHub v3.0 // UI/ActiveList.lua
--- HUD Minimalista no canto superior direito mostrando apenas funcoes ativas
+-- VELYCH // UI/ActiveList.lua
 return function(Util)
     local ActiveList = {}
 
     function ActiveList.create(screenGui, THEME, getFlagsFn, aliveFn)
         local wrap = Instance.new("Frame")
-        wrap.Name = "TempoHub_ActiveList"
+        wrap.Name = "Velych_ActiveList"
         wrap.Size = UDim2.new(0, 178, 0, 0)
-        wrap.Position = UDim2.new(1, -190, 0, 56)
+        wrap.Position = UDim2.new(1, -194, 0, 16)
         wrap.AutomaticSize = Enum.AutomaticSize.Y
         wrap.BackgroundTransparency = 1
         wrap.ZIndex = 45
@@ -28,18 +27,18 @@ return function(Util)
             end
             for i, name in ipairs(items) do
                 local pill = Instance.new("Frame")
-                pill.Size = UDim2.new(0, math.clamp(#name * 7 + 22, 76, 174), 0, 22)
+                pill.Size = UDim2.new(0, math.clamp(#name * 7 + 24, 76, 174), 0, 22)
                 pill.BackgroundColor3 = THEME.Bg
-                pill.BackgroundTransparency = 0.18
+                pill.BackgroundTransparency = 0.16
                 pill.LayoutOrder = i
                 pill.ZIndex = 46
                 pill.Parent = wrap
-                Util.corner(pill, 5)
+                Util.corner(pill, 6)
                 Util.stroke(pill, THEME.Border, 1, 0.35)
 
                 local bar = Instance.new("Frame")
-                bar.Size = UDim2.new(0, 3, 1, -4)
-                bar.Position = UDim2.new(1, -4, 0, 2)
+                bar.Size = UDim2.new(0, 3, 1, -6)
+                bar.Position = UDim2.new(1, -5, 0, 3)
                 bar.BackgroundColor3 = THEME.Accent
                 bar.BorderSizePixel = 0
                 bar.ZIndex = 47
@@ -47,7 +46,7 @@ return function(Util)
                 Util.corner(bar, 2)
 
                 local lbl = Instance.new("TextLabel")
-                lbl.Size = UDim2.new(1, -14, 1, 0)
+                lbl.Size = UDim2.new(1, -16, 1, 0)
                 lbl.Position = UDim2.new(0, 6, 0, 0)
                 lbl.BackgroundTransparency = 1
                 lbl.Text = name
