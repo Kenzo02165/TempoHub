@@ -3,86 +3,76 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>TempoHub v3.0 — Dashboard Privado na Nuvem</title>
+  <title>Dashboard Privado na Nuvem — TempoHub v3.0</title>
   <link rel="icon" type="image/jpeg" href="https://raw.githubusercontent.com/Kenzo02165/TempoHub/main/Assets/logo_tempohub.jpg" />
   <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-  <div class="aurora"></div>
   <div class="wrap">
-    <nav class="nav">
-      <a class="brand" href="index.html">
-        <img src="https://raw.githubusercontent.com/Kenzo02165/TempoHub/main/Assets/logo_tempohub.jpg" alt="TempoHub" />
-        TempoHub <span class="ver-badge">CLOUD</span>
-      </a>
-      <div class="nav-links">
-        <a href="index.html">Loja</a>
-        <a href="dashboard.html" class="active">Dashboard</a>
-        <a href="status.html">Status</a>
-        <a href="tema.html">Criar Tema</a>
-      </div>
-      <div class="nav-right">
-        <button class="btn btn-sm btn-ghost" id="logoutBtn" style="display:none;">Sair</button>
-      </div>
-    </nav>
+    <div id="siteNav"></div>
 
-    <!-- LOGIN GATE (SE NAO LOGADO) -->
-    <section id="loginGate" style="max-width:440px;margin:40px auto;">
-      <div class="glass" style="padding:26px;">
-        <span class="tag-pill">ACESSO PROTEGIDO • HMAC TLS</span>
-        <h2 style="margin:10px 0 6px;font-size:22px;">Entrar no seu Dashboard</h2>
+    <!-- LOGIN GATE -->
+    <section id="loginGate" style="max-width:440px;margin:32px auto 64px;">
+      <div class="glass" style="padding:28px;">
+        <span class="tag" style="margin-bottom:10px;display:inline-block;">ACESSO PRIVADO • HMAC TLS</span>
+        <h1 style="font-size:24px;font-weight:800;letter-spacing:-0.03em;margin-bottom:6px;">Entrar no Dashboard</h1>
         <p style="font-size:13px;color:var(--muted);margin-bottom:18px;">
-          Seus dados ficam protegidos no Cloudflare D1 e só são liberados após validação da sua conta KeyAuth.
+          Gerencie seus Scripts Lua salvos na nuvem, voz neural, chat cross-platform e link de indicação.
         </p>
         <div style="display:flex;flex-direction:column;gap:10px;">
           <input id="uIn" class="in-field" placeholder="Usuário KeyAuth" autocomplete="username" />
           <input id="pIn" class="in-field" type="password" placeholder="Senha" autocomplete="current-password" />
           <div id="errBox" style="font-size:12px;color:var(--danger);min-height:16px;"></div>
-          <button class="btn" id="loginBtn">Entrar com Segurança</button>
+          <button class="btn btn-ink" id="loginBtn">Entrar com Segurança</button>
+          <a class="btn btn-frost btn-sm" href="https://discord.gg/tfbJDjdHMt" target="_blank" rel="noopener">Não tem conta? Pegue sua Key no Discord</a>
         </div>
       </div>
     </section>
 
-    <!-- DASHBOARD PRIVADO (APENAS LOGADO) -->
+    <!-- DASHBOARD AREA -->
     <section id="dashArea" style="display:none;">
-      <div class="metrics">
-        <div class="glass metric"><div class="metric-lbl">Usuário</div><div class="metric-val" id="dUser">--</div></div>
-        <div class="glass metric"><div class="metric-lbl">Plano</div><div class="metric-val" id="dTier" style="color:var(--accent);">--</div></div>
-        <div class="glass metric"><div class="metric-lbl">Scripts Salvos</div><div class="metric-val" id="dScriptsCount">0</div></div>
-        <div class="glass metric"><div class="metric-lbl">Backup Nuvem</div><div class="metric-val" id="dCloudState" style="font-size:15px;">Carregando...</div></div>
+      <div class="sec-head">
+        <div>
+          <span class="sec-kicker">TempoHub Cloud</span>
+          <h2>Painel da Sua Conta</h2>
+          <p>Alterações salvas aqui sincronizam com o TempoHub dentro do Roblox em 1 clique.</p>
+        </div>
+        <button class="btn btn-frost btn-sm" id="logoutBtn">Sair da Sessão</button>
       </div>
 
-      <div class="hero-grid" style="align-items:start;">
-        <!-- COLUNA 1: GERENCIADOR DE SCRIPTS LUA NA NUVEM -->
-        <div class="glass" style="padding:20px;">
-          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+      <div class="stats-strip" style="margin-bottom:28px;">
+        <div class="glass stat-box"><div class="stat-num" id="dUser" style="font-size:22px;">--</div><div class="stat-lbl">Usuário</div></div>
+        <div class="glass stat-box"><div class="stat-num" id="dTier" style="font-size:22px;color:var(--blue);">--</div><div class="stat-lbl">Licença</div></div>
+        <div class="glass stat-box"><div class="stat-num" id="dScriptsCount">0</div><div class="stat-lbl">Scripts Lua na Nuvem</div></div>
+        <div class="glass stat-box"><div class="stat-num" id="dCloudState" style="font-size:20px;">--</div><div class="stat-lbl">Status da Nuvem</div></div>
+      </div>
+
+      <div class="split-feature" style="align-items:start;margin-bottom:28px;">
+        <div class="glass" style="padding:22px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px;">
             <div>
-              <h3 style="font-size:16px;">Biblioteca de Scripts Lua (Nuvem)</h3>
-              <p style="font-size:12px;color:var(--muted);">Adicione aqui e rode direto no Executor Lua da Velych AI dentro do Roblox.</p>
+              <h3 style="font-size:17px;">Biblioteca de Scripts Lua</h3>
+              <p style="font-size:12px;color:var(--muted);">Rodam direto no Mini-Executor da Velych AI.</p>
             </div>
-            <button class="btn btn-sm" id="saveCloudBtn">Salvar na Nuvem</button>
+            <button class="btn btn-ink btn-sm" id="saveCloudBtn">Salvar Nuvem</button>
           </div>
-
           <div style="display:flex;flex-direction:column;gap:8px;margin-bottom:16px;">
-            <input id="scName" class="in-field" placeholder="Nome do script (ex: Meu Script FPS)" />
-            <textarea id="scCode" class="in-field" placeholder="-- Cole seu codigo Lua aqui..."></textarea>
-            <button class="btn btn-ghost btn-sm" id="addScriptBtn">+ Adicionar à Lista</button>
+            <input id="scName" class="in-field" placeholder="Nome do script (ex: Meu FPS Boost)" />
+            <textarea id="scCode" class="in-field" placeholder="-- Cole seu script Lua seguro aqui..."></textarea>
+            <button class="btn btn-frost btn-sm" id="addScriptBtn">+ Adicionar à Lista</button>
           </div>
-
           <div id="scriptsList" style="display:flex;flex-direction:column;gap:8px;"></div>
         </div>
 
-        <!-- COLUNA 2: PREFERENCIAS NA NUVEM -->
-        <div class="glass" style="padding:20px;display:flex;flex-direction:column;gap:14px;">
+        <div class="glass" style="padding:22px;display:flex;flex-direction:column;gap:14px;">
           <div>
-            <h3 style="font-size:16px;">Preferências Sincronizadas</h3>
-            <p style="font-size:12px;color:var(--muted);">Ajuste sua voz neural, wallpaper e HUD pelo navegador.</p>
+            <h3 style="font-size:17px;">Preferências Sincronizadas</h3>
+            <p style="font-size:12px;color:var(--muted);">Voz neural da Velych AI, wallpaper e interface.</p>
           </div>
-
           <div>
-            <label style="font-size:11px;color:var(--muted);display:block;margin-bottom:4px;">Voz Neural da Velych AI</label>
+            <label style="font-size:11px;font-weight:700;color:var(--muted);display:block;margin-bottom:5px;">Voz Neural PT-BR</label>
             <select id="prefVoice" class="in-field">
               <option value="Aoede">Aoede (Suave e Natural)</option>
               <option value="Kore">Kore (Clara e Elegante)</option>
@@ -91,83 +81,70 @@
               <option value="OFF">Desativada (OFF)</option>
             </select>
           </div>
-
           <div>
-            <label style="font-size:11px;color:var(--muted);display:block;margin-bottom:4px;">Wallpaper Ativo</label>
+            <label style="font-size:11px;font-weight:700;color:var(--muted);display:block;margin-bottom:5px;">Wallpaper Ativo</label>
             <input id="prefWp" class="in-field" placeholder="Ex: Tanjiro Flame" />
           </div>
-
-          <label class="mini-row" style="cursor:pointer;">
-            <span><strong>Voz de Boas-Vindas ao Abrir</strong><small>Toca saudação neural quando o menu inicia</small></span>
+          <label class="frost-row" style="cursor:pointer;">
+            <div><strong>Voz de Boas-Vindas</strong><small>Saudação neural ao abrir o menu no Roblox</small></div>
             <input type="checkbox" id="prefWelcome" checked />
           </label>
-
-          <label class="mini-row" style="cursor:pointer;">
-            <span><strong>Active HUD (Lista de Ativos)</strong><small>Mostra funções ligadas no canto direito</small></span>
+          <label class="frost-row" style="cursor:pointer;">
+            <div><strong>Active HUD (Lista de Ativos)</strong><small>Mostra funções ligadas no canto superior direito</small></div>
             <input type="checkbox" id="prefActiveHud" checked />
           </label>
-
-          <button class="btn" id="saveCloudBtn2">Sincronizar Alterações na Nuvem</button>
+          <button class="btn btn-ink" id="saveCloudBtn2">Sincronizar na Nuvem</button>
         </div>
       </div>
 
-      <!-- LINHA 2: CHAT CROSS-PLATFORM (WEB <-> ROBLOX) + INDIQUE E GANHE -->
-      <div class="hero-grid" style="align-items:start;margin-top:24px;">
-        <div class="glass" style="padding:20px;display:flex;flex-direction:column;gap:12px;">
+      <div class="split-feature" style="align-items:start;">
+        <div class="glass" style="padding:22px;display:flex;flex-direction:column;gap:12px;">
           <div style="display:flex;justify-content:space-between;align-items:center;">
             <div>
-              <h3 style="font-size:16px;">Chat Privado Cross-Platform (Web ↔ Roblox)</h3>
-              <p style="font-size:12px;color:var(--muted);">Converse em tempo real com quem está jogando dentro do Roblox.</p>
+              <h3 style="font-size:17px;">Chat Cross-Platform (Web ↔ Roblox)</h3>
+              <p style="font-size:12px;color:var(--muted);">Converse com usuários conectados dentro do jogo.</p>
             </div>
             <button class="chip" id="refreshChatBtn">Atualizar</button>
           </div>
-          <div id="webChatFeed" style="max-height:240px;overflow-y:auto;display:flex;flex-direction:column;gap:6px;padding-right:4px;">
+          <div id="webChatFeed" style="max-height:240px;overflow-y:auto;display:flex;flex-direction:column;gap:6px;">
             <div style="font-size:12px;color:var(--muted);">Carregando mensagens...</div>
           </div>
           <div style="display:flex;gap:8px;">
             <input id="webChatIn" class="in-field" placeholder="Escreva para o Chat do TempoHub (Enter envia)..." />
-            <button class="btn btn-sm" id="webChatSend">Enviar</button>
+            <button class="btn btn-ink btn-sm" id="webChatSend">Enviar</button>
           </div>
         </div>
 
-        <div class="glass" style="padding:20px;display:flex;flex-direction:column;gap:12px;">
+        <div class="glass" style="padding:22px;display:flex;flex-direction:column;gap:12px;">
           <div>
-            <span class="tag-pill">INDIQUE E GANHE</span>
-            <h3 style="font-size:16px;margin-top:6px;">Seu Link de Convite</h3>
-            <p style="font-size:12px;color:var(--muted);">Compartilhe seu link único. Cada visitante único conta no seu placar de indicações.</p>
+            <span class="tag" style="margin-bottom:6px;display:inline-block;">INDIQUE E GANHE</span>
+            <h3 style="font-size:17px;">Seu Link de Convite</h3>
+            <p style="font-size:12px;color:var(--muted);">Cada visitante único pelo seu link entra para o placar no Cloudflare D1.</p>
           </div>
           <div class="loader-bar">
             <code id="refLinkCode">https://kenzo02165.github.io/TempoHub/</code>
-            <button class="btn btn-sm" id="copyRefBtn">Copiar</button>
+            <button class="btn btn-ink btn-sm" id="copyRefBtn">Copiar</button>
           </div>
-          <div class="mini-row">
-            <div><strong>Suas Indicações Confirmadas</strong><small>Atualizado em tempo real no Cloudflare D1</small></div>
-            <span class="tag-pill" id="myRefCount">0 indicações</span>
+          <div class="frost-row">
+            <div><strong>Suas Indicações Confirmadas</strong><small>Atualizado em tempo real</small></div>
+            <span class="tag" id="myRefCount">0 indicações</span>
           </div>
           <div>
-            <div style="font-size:11px;color:var(--muted);font-weight:700;margin-bottom:6px;text-transform:uppercase;">Top 5 Indicadores</div>
+            <div style="font-size:11px;font-weight:700;color:var(--muted);text-transform:uppercase;margin-bottom:6px;">Top 5 Indicadores</div>
             <div id="topRefs" style="display:flex;flex-direction:column;gap:5px;font-size:12px;color:var(--muted);">Carregando...</div>
           </div>
         </div>
       </div>
     </section>
 
-    <footer>
-      <div>TempoHub Cloud • Sessão privada encerrada automaticamente ao fechar a aba.</div>
-      <a href="index.html">← Voltar para a Loja</a>
-    </footer>
+    <div id="siteFooter"></div>
   </div>
 
-  <div id="toast">Salvo!</div>
-
+  <script src="shared.js"></script>
   <script>
-    const API = 'https://tempohub-log.pvkis-pdc.workers.dev';
-    const toastEl = document.getElementById('toast');
-    function showToast(m) { toastEl.textContent = m; toastEl.classList.add('show'); setTimeout(() => toastEl.classList.remove('show'), 2500); }
-
+    TempoFrost.renderChrome('dash');
+    const { API, esc, toast, copyText, getSession, setSession } = TempoFrost;
     let cloudData = { profile: { savedScripts: [], voiceName: 'Aoede', welcomeVoice: true, activeHud: true }, theme: 'Natal (Christmas)', wallpaper: 'Tanjiro Flame' };
-
-    function getSession() { try { return JSON.parse(sessionStorage.getItem('th_session') || 'null'); } catch { return null; } }
 
     function renderScripts() {
       const list = cloudData.profile?.savedScripts || [];
@@ -177,10 +154,10 @@
       if (!list.length) { wrap.innerHTML = '<div style="font-size:12px;color:var(--muted);">Nenhum script salvo ainda.</div>'; return; }
       list.forEach((sc, idx) => {
         const row = document.createElement('div');
-        row.className = 'mini-row';
-        row.innerHTML = `<div><strong>${(sc.name || 'Script').replace(/</g,'&lt;')}</strong><small>${(sc.code || '').slice(0, 64).replace(/</g,'&lt;')}...</small></div>
+        row.className = 'frost-row';
+        row.innerHTML = `<div><strong>${esc(sc.name || 'Script')}</strong><small>${esc((sc.code || '').slice(0, 60))}...</small></div>
           <div style="display:flex;gap:6px;"><button class="chip cp">Copiar</button><button class="chip del" style="color:var(--danger);">Excluir</button></div>`;
-        row.querySelector('.cp').onclick = () => { navigator.clipboard?.writeText(sc.code || ''); showToast('Script copiado!'); };
+        row.querySelector('.cp').onclick = () => copyText(sc.code || '', 'Script copiado!');
         row.querySelector('.del').onclick = () => { list.splice(idx, 1); renderScripts(); };
         wrap.appendChild(row);
       });
@@ -191,12 +168,10 @@
       if (!s?.token || !s?.account) {
         document.getElementById('loginGate').style.display = 'block';
         document.getElementById('dashArea').style.display = 'none';
-        document.getElementById('logoutBtn').style.display = 'none';
         return;
       }
       document.getElementById('loginGate').style.display = 'none';
       document.getElementById('dashArea').style.display = 'block';
-      document.getElementById('logoutBtn').style.display = 'inline-flex';
       document.getElementById('dUser').textContent = s.account.username;
       document.getElementById('dTier').textContent = s.account.tier || 'Standard';
 
@@ -207,45 +182,47 @@
           cloudData.profile = cloudData.profile || {};
           cloudData.profile.savedScripts = Array.isArray(cloudData.profile.savedScripts) ? cloudData.profile.savedScripts : [];
           document.getElementById('dCloudState').textContent = 'Sincronizado';
-        } else {
-          document.getElementById('dCloudState').textContent = 'Novo Backup';
-        }
-      } catch {
-        document.getElementById('dCloudState').textContent = 'Offline';
-      }
+        } else document.getElementById('dCloudState').textContent = 'Novo Backup';
+      } catch { document.getElementById('dCloudState').textContent = 'Offline'; }
+
       document.getElementById('prefVoice').value = cloudData.profile.voiceName || 'Aoede';
       document.getElementById('prefWp').value = cloudData.wallpaper || '';
       document.getElementById('prefWelcome').checked = cloudData.profile.welcomeVoice !== false;
       document.getElementById('prefActiveHud').checked = cloudData.profile.activeHud !== false;
       renderScripts();
 
-      // Link de indicacao + stats
       const refUrl = 'https://kenzo02165.github.io/TempoHub/?ref=' + encodeURIComponent(s.account.username);
       document.getElementById('refLinkCode').textContent = refUrl;
-      document.getElementById('copyRefBtn').onclick = () => { navigator.clipboard?.writeText(refUrl); showToast('Link de indicação copiado!'); };
+      document.getElementById('copyRefBtn').onclick = () => copyText(refUrl, 'Link de indicação copiado!');
       fetch(API + '/ref/stats?auth=' + encodeURIComponent(s.token)).then(x => x.json()).then(d => {
         if (d.ok) {
           document.getElementById('myRefCount').textContent = (d.count || 0) + ' indicações';
-          const topEl = document.getElementById('topRefs');
-          topEl.innerHTML = (d.top && d.top.length)
-            ? d.top.map((r, i) => `<div><b>#${i+1} ${String(r.user).replace(/</g,'&lt;')}</b> — ${r.c} indicações</div>`).join('')
-            : 'Nenhuma indicação registrada ainda.';
+          document.getElementById('topRefs').innerHTML = (d.top && d.top.length)
+            ? d.top.map((r, i) => `<div><b>#${i+1} ${esc(r.user)}</b> — ${Number(r.c)} indicações</div>`).join('')
+            : 'Nenhuma indicação ainda.';
         }
       }).catch(() => {});
-
       loadWebChat();
     }
 
-    // Chat Cross-Platform (Web <-> Roblox)
+    async function saveCloud() {
+      const s = getSession(); if (!s?.token) return;
+      cloudData.profile = cloudData.profile || {};
+      cloudData.profile.voiceName = document.getElementById('prefVoice').value;
+      cloudData.profile.welcomeVoice = document.getElementById('prefWelcome').checked;
+      cloudData.profile.activeHud = document.getElementById('prefActiveHud').checked;
+      if (document.getElementById('prefWp').value.trim()) cloudData.wallpaper = document.getElementById('prefWp').value.trim();
+      const r = await fetch(API + '/cloud', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ auth: s.token, data: cloudData }) }).then(x => x.json()).catch(() => ({ error: 'Falha de rede.' }));
+      toast(r.ok ? 'Backup salvo na Nuvem!' : (r.error || 'Erro ao salvar.'));
+      if (r.ok) document.getElementById('dCloudState').textContent = 'Salvo agora';
+    }
+
     function renderWebChat(msgs) {
       const feed = document.getElementById('webChatFeed');
-      if (!Array.isArray(msgs) || !msgs.length) {
-        feed.innerHTML = '<div style="font-size:12px;color:var(--muted);">Nenhuma mensagem ainda. Mande um salve para quem está no Roblox!</div>';
-        return;
-      }
+      if (!Array.isArray(msgs) || !msgs.length) { feed.innerHTML = '<div style="font-size:12px;color:var(--muted);">Nenhuma mensagem ainda.</div>'; return; }
       feed.innerHTML = msgs.slice(-20).map(m => {
-        const badge = m.isOwner ? '<span style="color:var(--warn);font-weight:700;">[DONO] </span>' : (m.isVip ? '<span style="color:var(--accent);font-weight:700;">[VIP] </span>' : '');
-        return `<div class="mini-row" style="padding:8px 10px;"><div>${badge}<strong>${String(m.user || '?').replace(/</g,'&lt;')}</strong> <span style="font-size:10px;color:var(--muted);">• ${String(m.game || 'Roblox').replace(/</g,'&lt;')}</span><small style="color:var(--text);margin-top:2px;">${String(m.text || '').replace(/</g,'&lt;')}</small></div></div>`;
+        const bdg = m.isOwner ? '<span style="color:var(--warn);font-weight:800;">[DONO] </span>' : (m.isVip ? '<span style="color:var(--blue);font-weight:800;">[VIP] </span>' : '');
+        return `<div class="frost-row"><div>${bdg}<strong>${esc(m.user || '?')}</strong> <span style="font-size:11px;color:var(--muted);">• ${esc(m.game || 'Roblox')}</span><small style="color:var(--ink);">${esc(m.text || '')}</small></div></div>`;
       }).join('');
       feed.scrollTop = feed.scrollHeight;
     }
@@ -259,61 +236,37 @@
       const inp = document.getElementById('webChatIn');
       const txt = inp.value.trim(); if (!txt) return;
       inp.value = '';
-      const r = await fetch(API + '/chat', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ auth: s.token, game: 'Web Dashboard', text: txt })
-      }).then(x => x.json()).catch(() => ({ error: 'Falha de conexão.' }));
-      if (r.ok) renderWebChat(r.messages || []);
-      else showToast(r.error || 'Erro ao enviar.');
-    }
-    document.getElementById('webChatSend').onclick = sendWebChat;
-    document.getElementById('webChatIn').addEventListener('keydown', e => { if (e.key === 'Enter') sendWebChat(); });
-    document.getElementById('refreshChatBtn').onclick = loadWebChat;
-    setInterval(() => { if (getSession()?.token) loadWebChat(); }, 7000);
-
-    async function saveCloud() {
-      const s = getSession(); if (!s?.token) return;
-      cloudData.profile = cloudData.profile || {};
-      cloudData.profile.voiceName = document.getElementById('prefVoice').value;
-      cloudData.profile.welcomeVoice = document.getElementById('prefWelcome').checked;
-      cloudData.profile.activeHud = document.getElementById('prefActiveHud').checked;
-      if (document.getElementById('prefWp').value.trim()) cloudData.wallpaper = document.getElementById('prefWp').value.trim();
-
-      const r = await fetch(API + '/cloud', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ auth: s.token, data: cloudData })
-      }).then(x => x.json()).catch(() => ({ error: 'Falha de conexão.' }));
-      showToast(r.ok ? 'Backup salvo na Nuvem!' : (r.error || 'Erro ao salvar.'));
-      if (r.ok) document.getElementById('dCloudState').textContent = 'Salvo agora';
+      const r = await fetch(API + '/chat', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ auth: s.token, game: 'Web Dashboard', text: txt }) }).then(x => x.json()).catch(() => ({ error: 'Falha de rede.' }));
+      if (r.ok) renderWebChat(r.messages || []); else toast(r.error || 'Erro ao enviar.');
     }
 
     document.getElementById('addScriptBtn').onclick = () => {
       const n = document.getElementById('scName').value.trim() || ('Script #' + ((cloudData.profile.savedScripts?.length || 0) + 1));
       const c = document.getElementById('scCode').value.trim();
-      if (!c) { showToast('Cole um código Lua primeiro.'); return; }
+      if (!c) { toast('Cole um código Lua primeiro.'); return; }
       cloudData.profile.savedScripts = cloudData.profile.savedScripts || [];
       cloudData.profile.savedScripts.unshift({ name: n, code: c });
       document.getElementById('scName').value = ''; document.getElementById('scCode').value = '';
-      renderScripts(); showToast('Adicionado! Clique em Salvar na Nuvem.');
+      renderScripts(); toast('Adicionado! Clique em Salvar Nuvem.');
     };
     document.getElementById('saveCloudBtn').onclick = saveCloud;
     document.getElementById('saveCloudBtn2').onclick = saveCloud;
+    document.getElementById('webChatSend').onclick = sendWebChat;
+    document.getElementById('webChatIn').onkeydown = e => { if (e.key === 'Enter') sendWebChat(); };
+    document.getElementById('refreshChatBtn').onclick = loadWebChat;
+    setInterval(() => { if (getSession()?.token) loadWebChat(); }, 7000);
 
     document.getElementById('loginBtn').onclick = async () => {
       const u = document.getElementById('uIn').value.trim(), p = document.getElementById('pIn').value;
       const err = document.getElementById('errBox'); err.textContent = '';
       if (u.length < 3 || p.length < 4) { err.textContent = 'Preencha usuário e senha.'; return; }
-      const r = await fetch(API + '/auth/login', {
-        method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ username: u, password: p, hwid: 'WEB-' + u.toLowerCase(), roblox: 'WebDashboard', game: 'TempoHub Cloud', executor: 'Browser', version: '3.0' })
-      }).then(x => x.json()).catch(() => ({ error: 'Erro de rede.' }));
+      const r = await fetch(API + '/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username: u, password: p, hwid: 'WEB-' + u.toLowerCase(), roblox: 'WebDashboard', game: 'TempoHub Cloud', executor: 'Browser', version: '3.0' }) }).then(x => x.json()).catch(() => ({ error: 'Erro de rede.' }));
       if (!r.ok || !r.token) { err.textContent = r.error || 'Falha no login.'; return; }
-      sessionStorage.setItem('th_session', JSON.stringify({ token: r.token, account: r.account }));
+      setSession({ token: r.token, account: r.account });
       document.getElementById('pIn').value = '';
       loadDashboard();
     };
-    document.getElementById('logoutBtn').onclick = () => { sessionStorage.removeItem('th_session'); loadDashboard(); showToast('Sessão encerrada.'); };
-
+    document.getElementById('logoutBtn').onclick = () => { setSession(null); loadDashboard(); toast('Sessão encerrada.'); };
     loadDashboard();
   </script>
 </body>

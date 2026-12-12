@@ -3,42 +3,29 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>TempoHub v3.0 — Guia de Instalação</title>
+  <title>Como Instalar — TempoHub v3.0</title>
   <link rel="icon" type="image/jpeg" href="https://raw.githubusercontent.com/Kenzo02165/TempoHub/main/Assets/logo_tempohub.jpg" />
   <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-  <div class="aurora"></div>
   <div class="wrap">
-    <nav class="nav">
-      <a class="brand" href="index.html">
-        <img src="https://raw.githubusercontent.com/Kenzo02165/TempoHub/main/Assets/logo_tempohub.jpg" alt="TempoHub" />
-        TempoHub <span class="ver-badge">GUIA</span>
-      </a>
-      <div class="nav-links">
-        <a href="index.html">Loja</a>
-        <a href="dashboard.html">Dashboard</a>
-        <a href="status.html">Status</a>
-        <a href="instalar.html" class="active">Instalar</a>
-      </div>
-      <div class="nav-right">
-        <a class="btn btn-sm" href="https://discord.gg/tfbJDjdHMt" target="_blank" rel="noopener">Discord</a>
-      </div>
-    </nav>
+    <div id="siteNav"></div>
 
     <section>
       <div class="sec-head">
         <div>
+          <span class="sec-kicker">Guia Rápido</span>
           <h2>Como Instalar o TempoHub v3.0</h2>
-          <p>Escolha seu executor abaixo, copie o Loader e siga os 3 passos rápidos.</p>
+          <p>Copie o Loadstring abaixo e siga os passos para o seu executor.</p>
         </div>
+        <a class="btn btn-frost btn-sm" href="docs.html">Abrir Documentação →</a>
       </div>
 
-      <div class="loader-bar" style="margin-bottom:24px;">
+      <div class="loader-bar" style="margin-bottom:22px;">
         <code id="lCode">loadstring(game:HttpGet("https://raw.githubusercontent.com/Kenzo02165/TempoHub/main/Loader.lua"))()</code>
-        <button class="btn btn-sm" id="cpBtn">Copiar Loader</button>
+        <button class="btn btn-ink btn-sm" onclick="TempoFrost.copyText(TempoFrost.LOADER, 'Loader copiado!')">Copiar Loader</button>
       </div>
 
       <div style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:18px;">
@@ -48,51 +35,45 @@
         <button class="chip" data-ex="codex">Codex (Mobile)</button>
       </div>
 
-      <div class="glass" style="padding:22px;display:flex;flex-direction:column;gap:12px;" id="stepsBox"></div>
+      <div class="glass" style="padding:22px;display:flex;flex-direction:column;gap:10px;" id="stepsBox"></div>
     </section>
 
-    <footer>
-      <div>TempoHub v3.0 Obsidian Suite • Atalhos: RightShift (Menu) • End (Pânico) • Delete (Auto-Destruição)</div>
-      <a href="index.html">← Voltar para a Loja</a>
-    </footer>
+    <div id="siteFooter"></div>
   </div>
-  <div id="toast">Copiado!</div>
 
+  <script src="shared.js"></script>
   <script>
+    TempoFrost.renderChrome('instalar');
     const STEPS = {
       solara: [
-        ['1. Conecte ao Roblox', 'Entre em qualquer jogo suportado, abra o Solara e clique no ícone de Attach (clip) até ficar verde.'],
-        ['2. Cole e Execute o Loader', 'Cole o Loadstring acima na aba de script do Solara e aperte Execute.'],
-        ['3. Faça Login ou Registre sua Key', 'No primeiro acesso clique em REGISTRAR com sua Key do Discord. Nos próximos, use apenas usuário e senha.']
+        ['1. Conecte ao Roblox', 'Entre no jogo desejado, abra o Solara e clique no ícone de Attach até conectar.'],
+        ['2. Execute o Loadstring', 'Cole o Loadstring acima na aba de edição do Solara e clique em Execute.'],
+        ['3. Autentique com sua Key', 'Na primeira vez clique em REGISTRAR e informe sua Key do Discord. Depois, entre apenas com usuário e senha.']
       ],
       wave: [
-        ['1. Abra o Wave no Jogo', 'Com o Roblox aberto, aguarde o Wave injetar automaticamente na instância.'],
-        ['2. Execute o Loadstring', 'Cole o código acima na área de edição e clique em Execute. O Auto-Reinject manterá o menu ao trocar de servidor.'],
-        ['3. Personalize no Dashboard', 'Salve seus scripts Lua, tema e voz neural da Velych AI na Nuvem para usar em qualquer PC.']
+        ['1. Inicie o Wave no Jogo', 'Com o Roblox aberto, aguarde o Wave finalizar a injeção automática.'],
+        ['2. Cole e Execute', 'Rode o Loadstring acima. O Auto-Reinject reabre o menu ao trocar de servidor.'],
+        ['3. Sincronize na Nuvem', 'Gerencie scripts Lua e voz neural pelo Dashboard Web em dashboard.html.']
       ],
       delta: [
-        ['1. Abra o Menu do Delta no Celular', 'Entre no jogo pelo Roblox com Delta instalado e toque no ícone flutuante do Delta.'],
-        ['2. Salve na Aba Scripts', 'Cole o Loadstring em Upload/Execute e salve nos favoritos do Delta para abrir com 1 toque.'],
-        ['3. Use o Botão Flutuante', 'O TempoHub v3.0 possui botão redondo compacto com a logo para abrir/fechar facilmente no touch.']
+        ['1. Abra o Delta Mobile', 'Entre no jogo pelo cliente Delta e toque no botão flutuante do executor.'],
+        ['2. Salve nos Favoritos', 'Cole o Loadstring na aba de scripts do Delta para executar em 1 toque.'],
+        ['3. Arraste a Logo Flutuante', 'Use o botão redondo compacto do TempoHub para abrir/minimizar no touch.']
       ],
       codex: [
-        ['1. Abra o Codex dentro do Jogo', 'Toque no botão flutuante do Codex após carregar o mapa.'],
-        ['2. Cole o Loader na Aba Executor', 'Cole o Loadstring acima e toque em Execute.'],
-        ['3. Ajuste o Tamanho (Escala UI)', 'Em Config > Interface, ajuste a Escala do Menu (80% a 120%) para o tamanho da sua tela.']
+        ['1. Abra o Codex', 'Aguarde o mapa carregar e toque no menu do Codex.'],
+        ['2. Execute o Loader', 'Cole o Loadstring acima na aba Executor e toque em Run.'],
+        ['3. Ajuste a Escala UI', 'Em Config > Interface, ajuste a Escala do Menu (80%–120%) para telas menores.']
       ]
     };
     function render(k) {
-      document.getElementById('stepsBox').innerHTML = STEPS[k].map(([t, d]) => `<div class="mini-row"><div><strong>${t}</strong><small>${d}</small></div><span class="tag-pill">PASSO</span></div>`).join('');
+      document.getElementById('stepsBox').innerHTML = STEPS[k].map(([t, d]) => `<div class="frost-row"><div><strong>${t}</strong><small>${d}</small></div><span class="tag">PASSO</span></div>`).join('');
     }
     document.querySelectorAll('[data-ex]').forEach(b => b.onclick = () => {
       document.querySelectorAll('[data-ex]').forEach(x => x.classList.remove('active'));
       b.classList.add('active'); render(b.dataset.ex);
     });
     render('solara');
-    document.getElementById('cpBtn').onclick = () => {
-      navigator.clipboard?.writeText(document.getElementById('lCode').textContent);
-      const t = document.getElementById('toast'); t.classList.add('show'); setTimeout(() => t.classList.remove('show'), 2200);
-    };
   </script>
 </body>
 </html>

@@ -3,100 +3,90 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>TempoHub v3.0 — Painel do Dono (Admin)</title>
+  <title>Console Administrativo — TempoHub v3.0</title>
   <link rel="icon" type="image/jpeg" href="https://raw.githubusercontent.com/Kenzo02165/TempoHub/main/Assets/logo_tempohub.jpg" />
   <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-  <div class="aurora"></div>
   <div class="wrap">
-    <nav class="nav">
-      <a class="brand" href="index.html">
-        <img src="https://raw.githubusercontent.com/Kenzo02165/TempoHub/main/Assets/logo_tempohub.jpg" alt="TempoHub" />
-        TempoHub <span class="ver-badge">ADMIN</span>
-      </a>
-      <div class="nav-links">
-        <a href="index.html">Loja</a>
-        <a href="dashboard.html">Dashboard</a>
-        <a href="status.html">Status</a>
-      </div>
-      <div class="nav-right">
-        <button class="btn btn-sm btn-ghost" id="refreshBtn" style="display:none;">Atualizar</button>
-        <button class="btn btn-sm btn-ghost" id="logoutBtn" style="display:none;">Sair</button>
-      </div>
-    </nav>
+    <div id="siteNav"></div>
 
-    <section id="loginView" style="max-width:420px;margin:48px auto;">
-      <div class="glass" style="padding:26px;">
-        <span class="tag-pill">ACESSO RESTRITO • DONO</span>
-        <h2 style="margin:10px 0 6px;font-size:22px;">Painel Administrativo</h2>
+    <section id="loginView" style="max-width:420px;margin:36px auto;">
+      <div class="glass" style="padding:28px;">
+        <span class="tag" style="margin-bottom:10px;display:inline-block;">ACESSO RESTRITO • DONO</span>
+        <h1 style="font-size:24px;font-weight:800;letter-spacing:-0.03em;margin-bottom:6px;">Console do Dono</h1>
         <p style="font-size:13px;color:var(--muted);margin-bottom:16px;">Informe a senha configurada em <code>ADMIN_PASSWORD</code> no Cloudflare Worker.</p>
         <div style="display:flex;flex-direction:column;gap:10px;">
           <input id="passIn" type="password" class="in-field" placeholder="ADMIN_PASSWORD" />
           <div id="loginErr" style="font-size:12px;color:var(--danger);min-height:16px;"></div>
-          <button class="btn" id="loginBtn">Desbloquear Painel</button>
+          <button class="btn btn-ink" id="loginBtn">Desbloquear Console</button>
         </div>
       </div>
     </section>
 
     <section id="dashView" style="display:none;">
+      <div class="sec-head">
+        <div>
+          <span class="sec-kicker">Controle Global</span>
+          <h2>Console Administrativo</h2>
+        </div>
+        <div style="display:flex;gap:8px;">
+          <button class="btn btn-frost btn-sm" id="refreshBtn">Atualizar</button>
+          <button class="btn btn-ink btn-sm" id="logoutBtn">Sair</button>
+        </div>
+      </div>
+
       <div class="grid-3" style="margin-bottom:20px;">
-        <div class="glass" style="padding:18px;display:flex;flex-direction:column;gap:10px;">
+        <div class="glass" style="padding:20px;display:flex;flex-direction:column;gap:10px;">
           <h3>Manutenção &amp; Anúncio</h3>
           <div style="display:flex;gap:8px;">
-            <button class="btn btn-sm" onclick="runAct('manutencao',{ativo:true})">Pausar Hub</button>
-            <button class="btn btn-sm btn-ghost" onclick="runAct('manutencao',{ativo:false})">Liberar Hub</button>
+            <button class="btn btn-ink btn-sm" onclick="runAct('manutencao',{ativo:true})">Pausar Hub</button>
+            <button class="btn btn-frost btn-sm" onclick="runAct('manutencao',{ativo:false})">Liberar Hub</button>
           </div>
           <input id="annTxt" class="in-field" placeholder="Novo anúncio global..." />
-          <button class="btn btn-sm btn-ghost" onclick="runAct('anuncio',{texto:val('annTxt')})">Atualizar Anúncio</button>
+          <button class="btn btn-frost btn-sm" onclick="runAct('anuncio',{texto:val('annTxt')})">Atualizar Anúncio</button>
           <input id="urgT" class="in-field" placeholder="Título do Push Urgente..." />
           <input id="urgM" class="in-field" placeholder="Mensagem Push Urgente..." />
-          <button class="btn btn-sm" onclick="runAct('urgente',{titulo:val('urgT'),mensagem:val('urgM')})">Disparar Push Urgente</button>
+          <button class="btn btn-ink btn-sm" onclick="runAct('urgente',{titulo:val('urgT'),mensagem:val('urgM')})">Disparar Push</button>
         </div>
 
-        <div class="glass" style="padding:18px;display:flex;flex-direction:column;gap:10px;">
+        <div class="glass" style="padding:20px;display:flex;flex-direction:column;gap:10px;">
           <h3>Rádio, Changelog &amp; Enquete</h3>
           <input id="radT" class="in-field" placeholder="Nome da música na Rádio..." />
-          <input id="radS" class="in-field" placeholder="Roblox Audio ID ou link .mp3..." />
-          <button class="btn btn-sm" onclick="runAct('radio',{titulo:val('radT'),fonte:val('radS')})">Tocar na Rádio</button>
-          <input id="chgNote" class="in-field" placeholder="Nota de atualização (Changelog)..." />
-          <button class="btn btn-sm btn-ghost" onclick="runAct('changelog',{nota:val('chgNote')})">Publicar Changelog</button>
+          <input id="radS" class="in-field" placeholder="Roblox Audio ID ou .mp3..." />
+          <button class="btn btn-ink btn-sm" onclick="runAct('radio',{titulo:val('radT'),fonte:val('radS')})">Tocar na Rádio</button>
+          <input id="chgNote" class="in-field" placeholder="Nota no Changelog..." />
+          <button class="btn btn-frost btn-sm" onclick="runAct('changelog',{nota:val('chgNote')})">Publicar Changelog</button>
           <input id="pollQ" class="in-field" placeholder="Pergunta da enquete..." />
-          <div style="display:flex;gap:6px;">
-            <input id="poll1" class="in-field" placeholder="Opção 1" />
-            <input id="poll2" class="in-field" placeholder="Opção 2" />
-          </div>
-          <div style="display:flex;gap:6px;">
-            <button class="btn btn-sm" onclick="runAct('enquete',{pergunta:val('pollQ'),op1:val('poll1'),op2:val('poll2')})">Abrir</button>
-            <button class="btn btn-sm btn-ghost" onclick="runAct('enquete',{pergunta:'off'})">Fechar</button>
-          </div>
+          <div style="display:flex;gap:6px;"><input id="poll1" class="in-field" placeholder="Opção 1" /><input id="poll2" class="in-field" placeholder="Opção 2" /></div>
+          <div style="display:flex;gap:6px;"><button class="btn btn-ink btn-sm" onclick="runAct('enquete',{pergunta:val('pollQ'),op1:val('poll1'),op2:val('poll2')})">Abrir</button><button class="btn btn-frost btn-sm" onclick="runAct('enquete',{pergunta:'off'})">Fechar</button></div>
         </div>
 
-        <div class="glass" style="padding:18px;display:flex;flex-direction:column;gap:10px;">
+        <div class="glass" style="padding:20px;display:flex;flex-direction:column;gap:10px;">
           <h3>Moderação &amp; Versão</h3>
           <input id="modAlvo" class="in-field" placeholder="Usuário KeyAuth ou HWID..." />
           <input id="modMotivo" class="in-field" placeholder="Motivo (opcional)..." />
           <div style="display:flex;gap:6px;flex-wrap:wrap;">
-            <button class="btn btn-sm" onclick="runAct('banir',{alvo:val('modAlvo'),motivo:val('modMotivo')})">Banir</button>
-            <button class="btn btn-sm btn-ghost" onclick="runAct('desbanir',{alvo:val('modAlvo')})">Desbanir</button>
-            <button class="btn btn-sm btn-ghost" onclick="runAct('mutar',{alvo:val('modAlvo'),motivo:val('modMotivo')})">Mutar</button>
-            <button class="btn btn-sm btn-ghost" onclick="runAct('desmutar',{alvo:val('modAlvo')})">Desmutar</button>
+            <button class="btn btn-ink btn-sm" onclick="runAct('banir',{alvo:val('modAlvo'),motivo:val('modMotivo')})">Banir</button>
+            <button class="btn btn-frost btn-sm" onclick="runAct('desbanir',{alvo:val('modAlvo')})">Desbanir</button>
+            <button class="btn btn-frost btn-sm" onclick="runAct('mutar',{alvo:val('modAlvo'),motivo:val('modMotivo')})">Mutar</button>
+            <button class="btn btn-frost btn-sm" onclick="runAct('desmutar',{alvo:val('modAlvo')})">Desmutar</button>
           </div>
           <div style="display:flex;gap:6px;margin-top:6px;">
             <input id="minVer" class="in-field" placeholder="Versão mínima (ex: 3.0)" />
-            <button class="btn btn-sm btn-ghost" onclick="runAct('versao',{minima:val('minVer')})">Definir</button>
+            <button class="btn btn-frost btn-sm" onclick="runAct('versao',{minima:val('minVer')})">Definir</button>
           </div>
         </div>
       </div>
 
-      <div class="hero-grid" style="align-items:start;">
-        <div class="glass" style="padding:18px;">
+      <div class="split-feature" style="align-items:start;">
+        <div class="glass" style="padding:20px;">
           <h3 style="margin-bottom:10px;">Online Agora (<span id="onCount">0</span>)</h3>
           <div id="onlineList" style="display:flex;flex-direction:column;gap:6px;max-height:260px;overflow-y:auto;"></div>
         </div>
-        <div class="glass" style="padding:18px;">
+        <div class="glass" style="padding:20px;">
           <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
             <h3>Chat Privado</h3>
             <button class="chip" onclick="runAct('limparchat',{})">Limpar Chat</button>
@@ -106,18 +96,16 @@
       </div>
     </section>
 
-    <footer>
-      <div>TempoHub Owner Console • Protegido via Bearer Auth em sessionStorage</div>
-      <a href="index.html">← Voltar para a Loja</a>
-    </footer>
+    <div id="siteFooter"></div>
   </div>
-  <div id="toast"></div>
 
+  <script src="shared.js"></script>
   <script>
-    const API = 'https://tempohub-log.pvkis-pdc.workers.dev';
+    TempoFrost.renderChrome('admin');
+    const { API, esc, toast } = TempoFrost;
     let adminPass = sessionStorage.getItem('th_admin') || '';
     const val = (id) => document.getElementById(id).value.trim();
-    function toast(m) { const t = document.getElementById('toast'); t.textContent = m; t.classList.add('show'); setTimeout(() => t.classList.remove('show'), 2500); }
+
     async function apiPost(path, body = {}) {
       const r = await fetch(API + path, { method: 'POST', headers: { 'Content-Type': 'application/json', 'Authorization': 'Bearer ' + adminPass }, body: JSON.stringify(body) });
       return r.json();
@@ -128,16 +116,14 @@
       sessionStorage.setItem('th_admin', adminPass);
       document.getElementById('loginView').style.display = 'none';
       document.getElementById('dashView').style.display = 'block';
-      document.getElementById('refreshBtn').style.display = 'inline-flex';
-      document.getElementById('logoutBtn').style.display = 'inline-flex';
       const on = d.online || [];
       document.getElementById('onCount').textContent = on.length;
       document.getElementById('onlineList').innerHTML = on.length
-        ? on.map(s => `<div class="mini-row"><div><strong>${String(s.hub_user).replace(/</g,'&lt;')}</strong> <small>${String(s.roblox).replace(/</g,'&lt;')} • ${String(s.game).replace(/</g,'&lt;')} • ${String(s.executor).replace(/</g,'&lt;')}</small></div><span class="tag-pill">v${s.version || '?'}</span></div>`).join('')
+        ? on.map(s => `<div class="frost-row"><div><strong>${esc(s.hub_user)}</strong><small>${esc(s.roblox)} • ${esc(s.game)} • ${esc(s.executor)}</small></div><span class="tag">v${esc(s.version || '?')}</span></div>`).join('')
         : '<div style="font-size:12px;color:var(--muted);">Nenhum usuário ativo nos últimos 5 min.</div>';
       const ch = (d.chat || []).slice().reverse();
       document.getElementById('chatList').innerHTML = ch.length
-        ? ch.map(m => `<div class="mini-row"><div><strong>${m.isOwner ? '[DONO] ' : ''}${String(m.user).replace(/</g,'&lt;')}</strong> <small>${String(m.game).replace(/</g,'&lt;')} — ${String(m.text).replace(/</g,'&lt;')}</small></div></div>`).join('')
+        ? ch.map(m => `<div class="frost-row"><div><strong>${m.isOwner ? '[DONO] ' : ''}${esc(m.user)}</strong><small>${esc(m.game)} — ${esc(m.text)}</small></div></div>`).join('')
         : '<div style="font-size:12px;color:var(--muted);">Chat vazio.</div>';
     }
     async function runAct(action, opts) {
@@ -146,7 +132,7 @@
       if (d.ok) loadOverview();
     }
     document.getElementById('loginBtn').onclick = () => { adminPass = val('passIn'); document.getElementById('loginErr').textContent = ''; loadOverview(); };
-    document.getElementById('passIn').addEventListener('keydown', e => { if (e.key === 'Enter') document.getElementById('loginBtn').click(); });
+    document.getElementById('passIn').onkeydown = e => { if (e.key === 'Enter') document.getElementById('loginBtn').click(); };
     document.getElementById('refreshBtn').onclick = () => { loadOverview(); toast('Atualizado!'); };
     document.getElementById('logoutBtn').onclick = () => { sessionStorage.removeItem('th_admin'); location.reload(); };
     if (adminPass) loadOverview();

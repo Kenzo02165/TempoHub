@@ -3,251 +3,417 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>TempoHub v3.0 — Obsidian Store &amp; Cloud Suite</title>
+  <title>TempoHub v3.0 — Multi-Game Suite, Velych AI &amp; Auto-Piano 61-Key</title>
   <link rel="icon" type="image/jpeg" href="https://raw.githubusercontent.com/Kenzo02165/TempoHub/main/Assets/logo_tempohub.jpg" />
-  <meta name="description" content="Loja oficial do TempoHub v3.0 Obsidian Glass: Velych AI com Voz Neural PT-BR, Autopilot, 23+ jogos dedicados, Auto-Piano 61 teclas, Hub Store e Dashboard na Nuvem." />
+  <meta name="description" content="TempoHub v3.0: Suíte modular em Obsidian &amp; Frost Glass para Roblox com Velych AI + Voz Neural PT-BR, Autopilot, Auto-Piano 61 teclas, 23+ jogos, Hub Store e Nuvem segura." />
   <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
-  <canvas id="fxCanvas"></canvas>
-  <div class="aurora"></div>
-
   <div class="wrap">
-    <!-- NAVBAR -->
-    <nav class="nav">
-      <a class="brand" href="index.html">
-        <img src="https://raw.githubusercontent.com/Kenzo02165/TempoHub/main/Assets/logo_tempohub.jpg" alt="TempoHub" />
-        TempoHub <span class="ver-badge">v3.0</span>
-      </a>
+    <div id="siteNav"></div>
 
-      <div class="nav-links">
-        <a href="#planos">Loja &amp; Planos</a>
-        <a href="#hubstore">Hub Store</a>
-        <a href="#wallpapers">Wallpapers</a>
-        <a href="#jogos">23+ Jogos</a>
-        <a href="status.html">Status</a>
-        <a href="instalar.html">Instalar</a>
+    <!-- HERO (CENTERED EDITORIAL LIKE PROJECTREAL, IN WHITE TRANSLUCENT FROST) -->
+    <section class="hero" id="produto">
+      <div class="pill" id="announcePill">
+        <span class="dot" id="statusDot"></span>
+        <span id="announceTxt">TempoHub v3.0 • Online • Velych AI Neural &amp; 23+ Jogos</span>
       </div>
 
-      <div class="nav-right">
-        <a class="pill" href="status.html" style="text-decoration:none;">
-          <span class="dot" id="statusDot"></span>
-          <span id="statusText">Online</span>
-          <span id="pingTxt" style="color:var(--muted);">--ms</span>
-        </a>
-        <button class="chip" id="cmdBtn" title="Busca Rápida (Ctrl+K)">Ctrl+K</button>
-        <button class="chip" id="accentBtn" title="Trocar cor do site">Cor</button>
-        <button class="btn btn-sm" id="accountBtn">Entrar</button>
+      <h1 id="heroTitle">Domine cada <span>script e jogo.</span></h1>
+      <p class="hero-sub" id="heroSub">
+        Uma suíte moderna em vidro translúcido para Roblox: Velych AI com voz neural humana, Autopilot seguro, Auto-Piano de 61 teclas, Radar 2D e sincronização na nuvem.
+      </p>
+
+      <div class="hero-cta">
+        <button class="btn btn-ink btn-lg" id="copyLoaderBtn">Copiar Loadstring</button>
+        <a class="btn btn-frost btn-lg" href="#planos">Ver planos</a>
+        <a class="btn btn-frost btn-lg" href="docs.html">Documentação ↗</a>
       </div>
-    </nav>
-
-    <!-- HERO SPLIT STOREFRONT -->
-    <section class="hero-grid">
-      <div>
-        <div class="eyebrow" id="announceTxt">
-          <span class="dot"></span> TempoHub v3.0 Obsidian Glass • Velych AI + Voz Neural
-        </div>
-        <h1 class="hero-h1">A suíte definitiva em <span>Obsidian Glass</span> para Roblox.</h1>
-        <p class="hero-p">
-          Interface translúcida de alto padrão com Velych AI (voz neural humana PT-BR + Autopilot), 23+ módulos de jogos, Auto-Piano 61 teclas, Radar 2D, Auto-Destruição e sincronização segura na nuvem.
-        </p>
-
-        <div class="hero-cta">
-          <a class="btn" href="#planos">Ver Planos VIP</a>
-          <button class="btn btn-ghost" id="copyLoaderHero">Copiar Loader</button>
-          <a class="btn btn-ghost" href="dashboard.html">Meu Dashboard</a>
-        </div>
-
-        <div class="trust-row">
-          <span><i></i> Autenticação KeyAuth TLS</span>
-          <span><i></i> Dados criptografados (HMAC)</span>
-          <span><i></i> Updates automáticos</span>
-          <span><i></i> Suporte Discord 24/7</span>
-        </div>
-      </div>
-
-      <!-- INTERACTIVE OBSIDIAN SHOWCASE -->
-      <div class="glass glow-hover showcase">
-        <div class="showcase-top">
-          <span>TEMPOHUB v3.0  •  PREVIEW INTERATIVO</span>
-          <span style="color:var(--ok);">● 60 FPS</span>
-        </div>
-        <div class="showcase-tabs">
-          <button class="chip active" data-pane="pane-ai">Velych AI</button>
-          <button class="chip" data-pane="pane-piano">Piano 61-Key</button>
-          <button class="chip" data-pane="pane-vis">Visuais &amp; HUD</button>
-          <button class="chip" data-pane="pane-loader">Loader</button>
-        </div>
-
-        <div class="showcase-pane active" id="pane-ai">
-          <div class="mini-row">
-            <div><strong>Voz Neural Feminina PT-BR</strong><small>Gemini Neural TTS — vozes Aoede, Kore, Leda e Zephyr</small></div>
-            <span class="tag-pill">STUDIO WAV</span>
-          </div>
-          <div class="mini-row">
-            <div><strong>Autopilot de Personagem</strong><small>Pathfinding natural, seguir jogadores, rotas de Waypoints e emotes</small></div>
-            <span class="tag-pill">AUTOPILOT</span>
-          </div>
-          <div class="mini-row">
-            <div><strong>Executor Lua + Biblioteca Nuvem</strong><small>Salve até 20 scripts favoritos sincronizados com sua conta</small></div>
-            <span class="tag-pill">CLOUD SYNC</span>
-          </div>
-        </div>
-
-        <div class="showcase-pane" id="pane-piano">
-          <div class="mini-row">
-            <div><strong>Teclado Web Audio ao Vivo</strong><small>Clique nas teclas ou teste a prévia do Auto-Piano</small></div>
-            <button class="btn btn-sm" id="playDemoBtn">▶ Demo</button>
-          </div>
-          <div class="piano-keys" id="pianoBoard"></div>
-        </div>
-
-        <div class="showcase-pane" id="pane-vis">
-          <div class="mini-row">
-            <div><strong>ESP Master + Radar 2D Circular</strong><small>Box 2D 8-cantos, Esqueleto R15/R6, Chams e Radar de Itens</small></div>
-            <span class="tag-pill">PRECISAO</span>
-          </div>
-          <div class="mini-row">
-            <div><strong>Active HUD + 3 Slots de Perfil</strong><small>Lista minimalista de funções ativas e combos em 1 clique</small></div>
-            <span class="tag-pill">OBSIDIAN</span>
-          </div>
-          <div class="mini-row">
-            <div><strong>Auto-Destruição Bindável (Delete)</strong><small>Encerra menu, HUDs, IA e conexões instantaneamente</small></div>
-            <span class="tag-pill">SAFE EXIT</span>
-          </div>
-        </div>
-
-        <div class="showcase-pane" id="pane-loader">
-          <div class="loader-bar">
-            <code id="loaderCode">loadstring(game:HttpGet("https://raw.githubusercontent.com/Kenzo02165/TempoHub/main/Loader.lua"))()</code>
-            <button class="btn btn-sm" id="copyLoaderCard">Copiar</button>
-          </div>
-          <div class="mini-row">
-            <div><strong>Compatível com os principais executores</strong><small>Solara, Wave, Delta, Codex e executores com suporte HTTP</small></div>
-            <a class="chip" href="instalar.html" style="text-decoration:none;">Guia →</a>
-          </div>
-        </div>
+      <div class="hero-note">
+        Compatível com Solara, Wave, Delta e Codex • <a href="instalar.html">Ver guia de instalação</a> • Autenticação KeyAuth TLS
       </div>
     </section>
 
-    <!-- METRICS STRIP -->
-    <div class="metrics">
-      <div class="glass glow-hover metric">
-        <div class="metric-lbl">Status Global</div>
-        <div class="metric-val" id="statStatus">Operacional</div>
+    <!-- INTERACTIVE HERO MOCKUP WINDOW -->
+    <div class="app-mockup" id="showcase">
+      <div class="app-chrome">
+        <div class="traffic"><span></span><span></span><span></span><strong style="font-size:12px;margin-left:8px;">TEMPOHUB v3.0 — PREVIEW INTERATIVO</strong></div>
+        <div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center;">
+          <span class="tag" id="pingBadge">Latência: --ms</span>
+          <span class="tag" id="onlineBadge">Online: --</span>
+          <a class="chip" href="docs.html" style="text-decoration:none;">Docs →</a>
+        </div>
       </div>
-      <div class="glass glow-hover metric">
-        <div class="metric-lbl">Online Agora</div>
-        <div class="metric-val" id="statOnline">--</div>
-      </div>
-      <div class="glass glow-hover metric">
-        <div class="metric-lbl">Jogos Dedicados</div>
-        <div class="metric-val">23+ Módulos</div>
-      </div>
-      <div class="glass glow-hover metric">
-        <div class="metric-lbl">Rádio TempoHub</div>
-        <div class="metric-val" id="statRadio" style="font-size:15px;">Pronta (/radio)</div>
+
+      <div class="app-body">
+        <div class="app-side">
+          <button class="app-nav active" data-pane="mp-piano">Piano Studio 61-Key</button>
+          <button class="app-nav" data-pane="mp-ai">Velych AI &amp; Autopilot</button>
+          <button class="app-nav" data-pane="mp-vis">Visuais &amp; Radar 2D</button>
+          <button class="app-nav" data-pane="mp-loader">Loadstring &amp; Segurança</button>
+        </div>
+
+        <div class="app-main">
+          <!-- PANE: PIANO -->
+          <div class="app-pane active" id="mp-piano">
+            <div class="frost-row">
+              <div><strong>Teclado Web Audio Interativo</strong><small>Clique nas teclas abaixo ou rode a prévia oficial do Auto-Piano.</small></div>
+              <button class="btn btn-ink btn-sm" id="playDemoBtn">▶ Tocar Demo</button>
+            </div>
+            <div class="piano-keys" id="pianoBoard"></div>
+            <div class="frost-row">
+              <div><strong>Motor 61 Teclas Drift-Free + 30 Partituras</strong><small>Natal, Desenhos, Melancólicas, Anime &amp; Jogos, Clássicas e VP Sheets custom.</small></div>
+              <a class="tag" href="docs.html#piano" style="text-decoration:none;">Ver Partituras ↗</a>
+            </div>
+          </div>
+
+          <!-- PANE: VELYCH AI -->
+          <div class="app-pane" id="mp-ai">
+            <div class="frost-row">
+              <div><strong>Voz Neural Feminina PT-BR (Gemini TTS)</strong><small>Áudio natural em estúdio WAV 24kHz — escolha entre Aoede, Kore, Leda ou Zephyr.</small></div>
+              <span class="tag">NEURAL TTS</span>
+            </div>
+            <div class="frost-row">
+              <div><strong>Autopilot + Memória + Raio-X do Servidor</strong><small>Caminhe até jogadores (<code>PathfindingService</code>), inicie Auto-Rotas ou faça emotes por comando.</small></div>
+              <span class="tag">AUTOPILOT</span>
+            </div>
+            <div class="frost-row">
+              <div><strong>Mini-Executor Lua + Biblioteca na Nuvem</strong><small>Gere scripts utilitários com a IA, salve até 20 favoritos e rode em 1 clique.</small></div>
+              <span class="tag">LUA RUNNER</span>
+            </div>
+          </div>
+
+          <!-- PANE: VISUAIS -->
+          <div class="app-pane" id="mp-vis">
+            <div class="frost-row">
+              <div><strong>ESP Master + Esqueleto R15/R6 + Radar 2D Circular</strong><small>Bounding Box projetada nos 8 cantos, barras de vida, Chams e Radar rotativo.</small></div>
+              <span class="tag">DRAWING API</span>
+            </div>
+            <div class="frost-row">
+              <div><strong>Radar de Itens (#ID &amp; AssetId) + Detector de Staff</strong><small>Localize drops no mapa e receba alerta instantâneo se o criador/staff entrar.</small></div>
+              <span class="tag">ANTI-STAFF</span>
+            </div>
+            <div class="frost-row">
+              <div><strong>Active HUD + 3 Slots Rápidos + Auto-Destruição (Delete)</strong><small>Gerencie combos em 1 clique e encerre toda a suíte com uma tecla bindável.</small></div>
+              <span class="tag">OBSIDIAN UI</span>
+            </div>
+          </div>
+
+          <!-- PANE: LOADER -->
+          <div class="app-pane" id="mp-loader">
+            <div class="loader-bar">
+              <code id="heroLoaderCode">loadstring(game:HttpGet("https://raw.githubusercontent.com/Kenzo02165/TempoHub/main/Loader.lua"))()</code>
+              <button class="btn btn-ink btn-sm" onclick="TempoFrost.copyText(TempoFrost.LOADER, 'Loadstring copiado!')">Copiar</button>
+            </div>
+            <div class="frost-row">
+              <div><strong>Sessão Protegida por HMAC-SHA256</strong><small>Nenhuma chave secreta ou webhook fica no script público. Validação via Cloudflare Worker.</small></div>
+              <a class="tag" href="docs.html#seguranca" style="text-decoration:none;">Arquitetura ↗</a>
+            </div>
+          </div>
+        </div>
       </div>
     </div>
 
-    <!-- STOREFRONT PRICING -->
-    <section id="planos">
-      <div class="sec-head">
-        <div>
-          <h2>Planos &amp; Licenças</h2>
-          <p>Escolha seu ciclo e aplique cupons promocionais (ex: <code>NATAL20</code> ou <code>VELYCH10</code>).</p>
-        </div>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
-          <button class="chip active" data-cycle="monthly">Mensal</button>
-          <button class="chip" data-cycle="quarterly">Trimestral (-15%)</button>
-          <button class="chip" data-cycle="lifetime">Lifetime</button>
-          <input id="couponIn" class="in-field" style="width:140px;padding:6px 10px;font-size:12px;" placeholder="Cupom (ex: NATAL20)" />
-          <button class="btn btn-sm btn-ghost" id="applyCouponBtn">Aplicar</button>
-        </div>
+    <!-- TECH MARQUEE & 4 STATS STRIP -->
+    <div style="text-align:center;font-size:12px;font-weight:700;color:var(--subtle);text-transform:uppercase;letter-spacing:0.06em;margin-bottom:8px;">
+      Tecnologia integrada &amp; executores compatíveis
+    </div>
+    <div class="marquee-wrap">
+      <div class="marquee-track">
+        <span>Solara</span><span>Wave</span><span>Delta Mobile</span><span>Codex</span>
+        <span>KeyAuth TLS</span><span>Cloudflare D1</span><span>Gemini Neural TTS</span><span>Audius Audio API</span>
+        <span>Discord Components v2</span><span>61-Key Piano Engine</span>
+        <span>Solara</span><span>Wave</span><span>Delta Mobile</span><span>Codex</span>
+        <span>KeyAuth TLS</span><span>Cloudflare D1</span><span>Gemini Neural TTS</span><span>Audius Audio API</span>
+        <span>Discord Components v2</span><span>61-Key Piano Engine</span>
       </div>
+    </div>
 
-      <div class="pricing-grid">
-        <div class="glass glow-hover price-card">
-          <div>
-            <span class="price-tag">Acesso Gratuito</span>
-            <div class="price-num">Standard <span>/ Free Key</span></div>
-            <p style="font-size:12px;color:var(--muted);margin-bottom:14px;">Ideal para testar a suíte Obsidian Glass completa.</p>
-            <ul class="feat-list">
-              <li>Interface Obsidian Glass v3.0 + Wallpapers</li>
-              <li>Detecção automática de 23+ jogos</li>
-              <li>Velych AI + Voz Neural PT-BR + Autopilot</li>
-              <li>Auto-Piano 61 teclas + 30+ partituras</li>
-              <li>ESP Master, Radar 2D, Auto-Sprint e Slots</li>
-              <li>Chat Privado, Party, Ranking e Nuvem</li>
-            </ul>
+    <div class="stats-strip">
+      <div class="glass stat-box"><div class="stat-num">23+</div><div class="stat-lbl">Jogos com detecção automática</div></div>
+      <div class="glass stat-box"><div class="stat-num">61</div><div class="stat-lbl">Teclas no Auto-Piano Concert</div></div>
+      <div class="glass stat-box"><div class="stat-num" id="statOnCount">--</div><div class="stat-lbl">Usuários ativos no servidor</div></div>
+      <div class="glass stat-box"><div class="stat-num" id="statPingMs">--ms</div><div class="stat-lbl">Latência Cloudflare Edge</div></div>
+    </div>
+
+    <!-- 4 ALTERNATING SHOWCASE SECTIONS (MATCHING REAL) -->
+    <section id="showcase-ai" class="split-feature">
+      <div class="glass split-visual grad-lavender">
+        <div class="frost-row"><strong>Velych AI • Autopilot &amp; Neural TTS</strong><span class="tag">ATIVO</span></div>
+        <div style="display:flex;flex-direction:column;gap:8px;">
+          <div class="frost-row"><span>“Segue o Fulano e analisa o servidor.”</span><span class="tag">Usuário</span></div>
+          <div class="frost-row" style="background:rgba(9,9,11,0.9);color:#fff;">
+            <span>“Indo até @Fulano! Detectei 14 jogadores e 6 itens no radar.”</span>
+            <span class="tag" style="background:#fff;color:#09090b;">Voz: Aoede</span>
           </div>
-          <button class="btn btn-ghost" data-buy="Standard (Free Key)">Gerar Key Grátis</button>
         </div>
-
-        <div class="glass glow-hover price-card featured">
-          <div>
-            <span class="price-tag" id="vipTag">Mais Escolhido • Acesso Total</span>
-            <div class="price-num" id="vipPrice">R$ 19,90 <span>/ mês</span></div>
-            <p id="vipPromoNote" style="font-size:12px;color:var(--muted);margin-bottom:14px;">Desbloqueie 100% dos recursos avançados e prioridade.</p>
-            <ul class="feat-list">
-              <li>Tudo do plano Standard incluso</li>
-              <li>Fly Livre com velocidade customizável</li>
-              <li>Noclip com atalho rápido personalizável</li>
-              <li>Server Hop Inteligente (vazio ou cheio)</li>
-              <li>Badge VIP exclusiva no Chat &amp; Ranking</li>
-              <li>Suporte prioritário e acesso antecipado</li>
-            </ul>
-          </div>
-          <button class="btn" data-buy="VIP Suite">Adquirir VIP Agora</button>
-        </div>
-
-        <div class="glass glow-hover price-card">
-          <div>
-            <span class="price-tag">Comunidade &amp; Criadores</span>
-            <div class="price-num">Booster <span>/ Server Boost</span></div>
-            <p style="font-size:12px;color:var(--muted);margin-bottom:14px;">Recompensa para quem impulsiona nosso Discord.</p>
-            <ul class="feat-list">
-              <li>Benefícios VIP enquanto o Boost estiver ativo</li>
-              <li>Destaque especial na Hub Store e Ranking</li>
-              <li>Pedido prioritário de novos módulos de jogos</li>
-              <li>Acesso ao canal fechado de testes Beta</li>
-            </ul>
-          </div>
-          <button class="btn btn-ghost" data-buy="Discord Booster">Impulsionar Discord</button>
+        <div style="font-size:12px;color:var(--muted);font-weight:600;">Memória de 6 turnos • Visão por link de imagem • Gera Lua seguro</div>
+      </div>
+      <div class="split-text">
+        <h3>Controle tudo por texto e voz neural natural.</h3>
+        <p>
+          A Velych AI vive em um botão compacto dentro do jogo: entende pedidos naturais, lembra do contexto da conversa, analisa jogadores e itens ao redor, fala com voz feminina PT-BR de estúdio e executa ações reais no menu e no personagem.
+        </p>
+        <div class="pill-grid-2">
+          <div class="feat-pill">Voz Neural (Aoede / Kore)</div>
+          <div class="feat-pill">Autopilot Pathfinding</div>
+          <div class="feat-pill">Raio-X do Servidor</div>
+          <div class="feat-pill">Biblioteca Lua na Nuvem</div>
         </div>
       </div>
     </section>
 
-    <!-- HUB STORE (COMUNIDADE D1) -->
+    <section id="showcase-vis" class="split-feature reverse">
+      <div class="glass split-visual grad-sky">
+        <div class="frost-row"><strong>Motor de Visuais &amp; Radar 2D</strong><span class="tag">DRAWING API</span></div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+          <div class="frost-row"><strong>Box 2D 8-Cantos</strong><span class="tag">ON</span></div>
+          <div class="frost-row"><strong>Esqueleto R15/R6</strong><span class="tag">ON</span></div>
+          <div class="frost-row"><strong>Radar Itens #ID</strong><span class="tag">ON</span></div>
+          <div class="frost-row"><strong>Detector Staff</strong><span class="tag">ATIVO</span></div>
+        </div>
+        <div style="font-size:12px;color:var(--muted);font-weight:600;">Cosméticos 3D locais (China Hat, Anel Neon, Trail) • Shaders cinematográficos</div>
+      </div>
+      <div class="split-text">
+        <h3>Precisão visual e alertas inteligentes em tempo real.</h3>
+        <p>
+          Rendering leve via Drawing API com Box 2D projetada, Esqueleto anatômico, Chams 3D e Radar Circular 2D rotativo. Inclui scanner de itens por #ID/AssetId e Detector de Admin/Staff com Auto Server Hop opcional.
+        </p>
+        <div class="pill-grid-2">
+          <div class="feat-pill">ESP + Esqueleto R15/R6</div>
+          <div class="feat-pill">Radar 2D Rotativo</div>
+          <div class="feat-pill">Item Puller (Coleta Real)</div>
+          <div class="feat-pill">Detector Admin / Staff</div>
+        </div>
+      </div>
+    </section>
+
+    <section id="showcase-piano" class="split-feature">
+      <div class="glass split-visual grad-mint">
+        <div class="frost-row"><strong>Piano Studio 61-Key &amp; Audius MP3</strong><span class="tag">DRIFT-FREE</span></div>
+        <div class="frost-row"><div><strong>River Flows in You • Interstellar • Gravity Falls</strong><small>Biblioteca pronta em <code>Songs/Library.lua</code> + VP Sheets custom</small></div><span class="tag">30 SHEETS</span></div>
+        <div class="frost-row"><div><strong>Música Online sem ID + Rádio Discord</strong><small>Catálogo Roblox por categoria e busca completa no Audius</small></div><span class="tag">PLAYER</span></div>
+      </div>
+      <div class="split-text">
+        <h3>Auto-Piano de concerto e música completa no mesmo hub.</h3>
+        <p>
+          Motor de piano de 61 teclas sem perda de ritmo com Controle de Velocidade, Transposição, Modo Treino guiado e Gravador que transforma suas teclas em VP Sheet pronta — além de Player Roblox e busca MP3 Audius.
+        </p>
+        <div class="pill-grid-2">
+          <div class="feat-pill">61 Teclas Drift-Free</div>
+          <div class="feat-pill">Modo Treino &amp; Gravador</div>
+          <div class="feat-pill">18+ Faixas Roblox Sem ID</div>
+          <div class="feat-pill">Busca MP3 Audius</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="split-feature reverse">
+      <div class="glass split-visual grad-rose">
+        <div class="frost-row"><strong>Segurança, Slots &amp; Ecossistema Web</strong><span class="tag">CLOUDFLARE D1</span></div>
+        <div class="frost-row"><div><strong>Auto-Destruição (Tecla Delete)</strong><small>Encerra GUI, ESP, HUDs, IA e conexões instantaneamente</small></div><span class="tag">BINDÁVEL</span></div>
+        <div class="frost-row"><div><strong>Chat Cross-Game + Convite Party</strong><small>Converse pelo jogo ou pelo Dashboard Web e convide amigos em 1 clique</small></div><span class="tag">CROSS-PLAY</span></div>
+      </div>
+      <div class="split-text">
+        <h3>Feito para rodar limpo, rápido e sincronizado na nuvem.</h3>
+        <p>
+          Gerencie Waypoints com Auto-Rota (<code>PathfindingService</code>), ative o modo Não Ficar Cansado (<code>Auto-Sprint</code>), salve 3 Slots de combos, compartilhe temas na Hub Store e controle tudo pelo Dashboard ou Bot <code>/painel</code> do Discord.
+        </p>
+        <div class="pill-grid-2">
+          <div class="feat-pill">Auto-Sprint (Sem Cansar)</div>
+          <div class="feat-pill">Auto-Rota de Waypoints</div>
+          <div class="feat-pill">Auto-Destruição (Delete)</div>
+          <div class="feat-pill">Painel /painel Discord</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 4-COLUMN PRICING (MATCHING REAL + CUPOM) -->
+    <section id="planos">
+      <div class="sec-head">
+        <div>
+          <span class="sec-kicker">Planos &amp; Licenças</span>
+          <h2>Comece grátis. Evolua quando quiser.</h2>
+          <p>Escolha seu plano ou aplique um cupom promocional (ex: <code>NATAL20</code> ou <code>VELYCH10</code>).</p>
+        </div>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+          <input id="couponIn" class="in-field" style="width:160px;padding:8px 12px;border-radius:999px;" placeholder="Cupom (NATAL20)" />
+          <button class="btn btn-frost btn-sm" id="applyCouponBtn">Aplicar</button>
+        </div>
+      </div>
+
+      <div class="pricing-4">
+        <div class="glass tier">
+          <div>
+            <div class="tier-name">Standard</div>
+            <div class="tier-price">R$ 0 <span>/ KeyAuth</span></div>
+            <div class="tier-desc">Suíte completa gratuita gerada no servidor do Discord.</div>
+            <ul class="tier-list">
+              <li>23+ jogos auto-detectados</li>
+              <li>Velych AI + Voz Neural PT-BR</li>
+              <li>Auto-Piano 61 teclas + Gravador</li>
+              <li>ESP Master, Radar 2D &amp; Itens</li>
+              <li>Auto-Sprint &amp; Auto-Destruição</li>
+              <li>Chat Privado &amp; Cloud Backup</li>
+            </ul>
+          </div>
+          <button class="btn btn-frost" data-buy="Standard Free Key">Gerar Key Grátis</button>
+        </div>
+
+        <div class="glass tier">
+          <div>
+            <div class="tier-name">Booster</div>
+            <div class="tier-price">Boost <span>/ Discord</span></div>
+            <div class="tier-desc">Impulsione o Discord do TempoHub e ganhe vantagens VIP.</div>
+            <ul class="tier-list">
+              <li>Tudo do plano Standard incluso</li>
+              <li>Recursos VIP ativos durante o Boost</li>
+              <li>Cargo exclusivo no Discord</li>
+              <li>Destaque na Hub Store</li>
+              <li>Pedidos prioritários de jogos</li>
+              <li>Acesso antecipado Beta</li>
+            </ul>
+          </div>
+          <button class="btn btn-frost" data-buy="Discord Booster">Impulsionar Servidor</button>
+        </div>
+
+        <div class="glass tier">
+          <div>
+            <div class="tier-name">VIP Mensal</div>
+            <div class="tier-price" id="vipMonthlyPrice">R$ 19,90 <span>/ 30 dias</span></div>
+            <div class="tier-desc" id="vipMonthlyNote">Libere movimento VIP e prioridade máxima sem anúncios.</div>
+            <ul class="tier-list">
+              <li>Tudo do Standard 100% liberado</li>
+              <li>Fly Livre com velocidade custom</li>
+              <li>Noclip com atalho VIP</li>
+              <li>Server Hop (vazio ou cheio)</li>
+              <li>Badge VIP no Chat &amp; Ranking</li>
+              <li>Suporte prioritário no Discord</li>
+            </ul>
+          </div>
+          <button class="btn btn-ink" data-buy="VIP Mensal">Adquirir Mensal</button>
+        </div>
+
+        <div class="glass tier inverted">
+          <div>
+            <div class="tier-name">VIP Lifetime • Melhor Valor</div>
+            <div class="tier-price" id="vipLifePrice">R$ 89,90 <span>/ vitalício</span></div>
+            <div class="tier-desc" id="vipLifeNote">Pagamento único. Acesso VIP permanente em todas as versões.</div>
+            <ul class="tier-list">
+              <li>Todos os recursos VIP para sempre</li>
+              <li>Todas as futuras atualizações (v3.x+)</li>
+              <li>Armazenamento Cloud prioritário</li>
+              <li>Selo exclusivo no Chat &amp; Site</li>
+              <li>Atendimento VIP direto com a equipe</li>
+              <li>Key vinculada à sua conta KeyAuth</li>
+            </ul>
+          </div>
+          <button class="btn btn-ink" data-buy="VIP Lifetime">Adquirir Vitalício</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- COMPARISON MATRIX -->
+    <section id="comparacao">
+      <div class="sec-head">
+        <div>
+          <span class="sec-kicker">Transparência total</span>
+          <h2>Compare os níveis do TempoHub.</h2>
+          <p>Recursos reais de cada acesso lado a lado.</p>
+        </div>
+      </div>
+      <div class="glass table-wrap">
+        <table class="cmp">
+          <thead>
+            <tr>
+              <th>Recurso</th>
+              <th>Standard Free</th>
+              <th>Discord Booster</th>
+              <th>VIP Suite / Lifetime</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr class="group-row"><td colspan="4">Core, IA &amp; Visuais</td></tr>
+            <tr><td>23+ Jogos Auto-Detectados</td><td class="chk">✓</td><td class="chk">✓</td><td class="chk">✓</td></tr>
+            <tr><td>Velych AI + Voz Neural (Aoede/Kore/Leda) + Autopilot</td><td class="chk">✓</td><td class="chk">✓</td><td class="chk">✓</td></tr>
+            <tr><td>ESP Master (Box 2D, Esqueleto R15/R6, Chams, Radar 2D)</td><td class="chk">✓</td><td class="chk">✓</td><td class="chk">✓</td></tr>
+            <tr><td>Auto-Piano 61 Teclas + Gravador + Catálogo Música</td><td class="chk">✓</td><td class="chk">✓</td><td class="chk">✓</td></tr>
+            <tr><td>Detector de Admin / Staff + Auto-Destruição</td><td class="chk">✓</td><td class="chk">✓</td><td class="chk">✓</td></tr>
+            <tr class="group-row"><td colspan="4">Movimento VIP &amp; Utilitários</td></tr>
+            <tr><td>Fly Livre &amp; Controle de Velocidade no Ar</td><td class="crs">—</td><td class="chk">✓</td><td class="chk">✓</td></tr>
+            <tr><td>Noclip &amp; Atalhos VIP Personalizáveis</td><td class="crs">—</td><td class="chk">✓</td><td class="chk">✓</td></tr>
+            <tr><td>Server Hop Inteligente (Vazio / Movimentado)</td><td class="chk">✓</td><td class="chk">✓</td><td class="chk">✓</td></tr>
+            <tr class="group-row"><td colspan="4">Nuvem &amp; Comunidade</td></tr>
+            <tr><td>Dashboard Web, Chat Cross-Game, Party &amp; Hub Store</td><td class="chk">✓</td><td class="chk">✓</td><td class="chk">✓</td></tr>
+            <tr><td>Badge VIP no Chat Privado &amp; Suporte Prioritário</td><td class="crs">—</td><td class="chk">✓</td><td class="chk">✓</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- GUIDES 3-CARD PASTEL ROW (MATCHING REAL) -->
+    <section id="guias">
+      <div class="sec-head">
+        <div>
+          <span class="sec-kicker">Documentação &amp; Guias</span>
+          <h2>Aprenda o TempoHub rápido.</h2>
+        </div>
+        <a class="btn btn-frost btn-sm" href="docs.html">Ver toda documentação →</a>
+      </div>
+
+      <div class="guides-3">
+        <a class="glass guide-card" href="instalar.html">
+          <div class="guide-art grad-lavender">
+            <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#1e293b" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+          </div>
+          <span class="tag" style="width:fit-content;">Guia</span>
+          <h3>Instalação</h3>
+          <p>Passo a passo para rodar o Loadstring no Solara, Wave, Delta e Codex sem erros.</p>
+        </a>
+
+        <a class="glass guide-card" href="docs.html">
+          <div class="guide-art grad-sky">
+            <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#0f172a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+          </div>
+          <span class="tag" style="width:fit-content;">Documentação</span>
+          <h3>Documentação Completa</h3>
+          <p>Manual técnico da Velych AI, Autopilot, Auto-Piano, Radar 2D, Atalhos e API do Worker.</p>
+        </a>
+
+        <a class="glass guide-card" href="dashboard.html">
+          <div class="guide-art grad-mint">
+            <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#0f172a" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="18" height="18" rx="3"/><path d="M3 9h18M9 21V9"/></svg>
+          </div>
+          <span class="tag" style="width:fit-content;">Nuvem</span>
+          <h3>Dashboard &amp; Hub Store</h3>
+          <p>Gerencie scripts Lua na nuvem, converse via chat cross-game e publique temas.</p>
+        </a>
+      </div>
+    </section>
+
+    <!-- HUB STORE + LIVE WALLPAPERS -->
     <section id="hubstore">
       <div class="sec-head">
         <div>
-          <h2>Hub Store — Temas &amp; Partituras da Comunidade</h2>
-          <p>Copie temas <code>VELYCH1-...</code> e partituras VP Sheets criados pelos usuários ou publique os seus.</p>
+          <span class="sec-kicker">Ecossistema Aberto</span>
+          <h2>Hub Store &amp; Galeria de Wallpapers</h2>
+          <p>Copie temas <code>VELYCH1-...</code>, partituras da comunidade e visualize wallpapers sincronizados com o Discord.</p>
         </div>
         <div style="display:flex;gap:8px;flex-wrap:wrap;">
           <button class="chip active" data-store="all">Todos</button>
           <button class="chip" data-store="theme">Temas</button>
           <button class="chip" data-store="sheet">Partituras</button>
-          <a class="chip" href="tema.html" style="text-decoration:none;">Criar Tema</a>
-          <button class="btn btn-sm" id="openPublishBtn">+ Publicar</button>
+          <a class="chip" href="tema.html" style="text-decoration:none;">Estúdio de Tema</a>
+          <button class="btn btn-ink btn-sm" id="openPublishBtn">+ Publicar</button>
         </div>
       </div>
-      <div class="grid-3" id="storeGrid">
-        <div class="glass store-card"><p>Carregando itens da Hub Store...</p></div>
-      </div>
-    </section>
 
-    <!-- WALLPAPERS GALLERY -->
-    <section id="wallpapers">
-      <div class="sec-head">
-        <div>
-          <h2>Galeria de Wallpapers ao Vivo</h2>
-          <p>Sincronizada com o servidor. Clique em qualquer fundo para pré-visualizar em tela cheia.</p>
-        </div>
+      <div class="grid-3" id="storeGrid" style="margin-bottom:28px;">
+        <div class="glass card-box"><p>Carregando itens da Hub Store...</p></div>
       </div>
+
       <div class="wp-grid" id="wpGallery"></div>
     </section>
 
@@ -255,49 +421,47 @@
     <section id="jogos">
       <div class="sec-head">
         <div>
-          <h2>23+ Jogos Suportados Automaticamente</h2>
-          <p>O TempoHub identifica o jogo ao entrar e carrega apenas os módulos compatíveis.</p>
+          <span class="sec-kicker">Detecção Automática</span>
+          <h2>23+ Jogos Suportados</h2>
+          <p>Entre no jogo e execute o Loader: apenas as opções compatíveis com aquele servidor são carregadas.</p>
         </div>
       </div>
-      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px;align-items:center;">
-        <input class="in-field" id="gameSearch" style="max-width:340px;" placeholder="Pesquisar jogo (Doors, Blox Fruits, Fisch, Piano...)" />
+      <div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:18px;align-items:center;">
+        <input class="in-field" id="gameSearch" style="max-width:340px;border-radius:999px;padding-left:16px;" placeholder="Pesquisar jogo (Doors, Blox Fruits, Fisch, Piano...)" />
         <div id="gameCats" style="display:flex;gap:6px;flex-wrap:wrap;"></div>
       </div>
       <div class="grid-3" id="gamesGrid"></div>
     </section>
 
-    <!-- RANKING & SUGGESTIONS -->
-    <section id="comunidade">
+    <!-- LIVE RANKING & SUGGESTIONS -->
+    <section id="ranking">
       <div class="sec-head">
         <div>
+          <span class="sec-kicker">Tempo Real</span>
           <h2>Ranking Global &amp; Sugestões</h2>
-          <p>Líderes em tempo real (apenas nick público, zero dados privados expostos).</p>
+          <p>Dados públicos agregados via Cloudflare D1 (nenhuma informação sensível é exibida).</p>
         </div>
-        <a class="chip" href="status.html" style="text-decoration:none;">Ver Status &amp; Gráfico 24h →</a>
+        <a class="btn btn-frost btn-sm" href="status.html">Status &amp; Gráfico 24h →</a>
       </div>
 
-      <div class="pricing-grid" style="margin-bottom:16px;">
-        <div class="glass store-card">
+      <div class="guides-3" style="margin-bottom:20px;">
+        <div class="glass card-box">
           <h3>Top Tempo Online</h3>
-          <div id="rankMins" style="display:flex;flex-direction:column;gap:6px;font-size:12px;color:var(--muted);">Carregando...</div>
+          <div id="rankMins" style="display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--muted);">Carregando...</div>
         </div>
-        <div class="glass store-card">
+        <div class="glass card-box">
           <h3>Top Auto-Piano</h3>
-          <div id="rankSongs" style="display:flex;flex-direction:column;gap:6px;font-size:12px;color:var(--muted);">Carregando...</div>
+          <div id="rankSongs" style="display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--muted);">Carregando...</div>
         </div>
-        <div class="glass store-card">
+        <div class="glass card-box">
           <h3>Top Chat Privado</h3>
-          <div id="rankMsgs" style="display:flex;flex-direction:column;gap:6px;font-size:12px;color:var(--muted);">Carregando...</div>
+          <div id="rankMsgs" style="display:flex;flex-direction:column;gap:6px;font-size:13px;color:var(--muted);">Carregando...</div>
         </div>
       </div>
 
-      <div class="glass" style="padding:20px;">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;flex-wrap:wrap;gap:8px;">
-          <div>
-            <strong style="font-size:15px;">Sugerir Jogo, Função ou Reportar Bug</strong>
-            <div style="font-size:12px;color:var(--muted);">Enviado diretamente para a equipe do TempoHub via canal seguro.</div>
-          </div>
-        </div>
+      <div class="glass" id="sugerir" style="padding:24px;">
+        <strong style="font-size:16px;display:block;margin-bottom:4px;">Sugerir Jogo ou Reportar Problema</strong>
+        <p style="font-size:13px;color:var(--muted);margin-bottom:14px;">Sua mensagem chega diretamente na equipe TempoHub pelo canal privado.</p>
         <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin-bottom:10px;">
           <input id="sugAuthor" class="in-field" placeholder="Seu nick (opcional)" />
           <select id="sugKind" class="in-field">
@@ -307,32 +471,65 @@
           </select>
         </div>
         <div style="display:flex;gap:10px;flex-wrap:wrap;">
-          <input id="sugMsg" class="in-field" style="flex:1;" placeholder="Descreva sua ideia ou bug..." />
-          <button class="btn" id="sugBtn">Enviar</button>
+          <input id="sugMsg" class="in-field" style="flex:1;" placeholder="Descreva sua sugestão ou bug..." />
+          <button class="btn btn-ink" id="sugBtn">Enviar</button>
         </div>
       </div>
     </section>
 
-    <footer>
-      <div>TempoHub v3.0 Obsidian Suite • Protegido por KeyAuth TLS &amp; Cloudflare</div>
-      <div style="display:flex;gap:16px;flex-wrap:wrap;">
-        <a href="dashboard.html">Dashboard</a>
-        <a href="status.html">Status</a>
-        <a href="tema.html">Criador de Tema</a>
-        <a href="instalar.html">Instalar</a>
-        <a href="admin.html">Admin</a>
-        <a href="https://discord.gg/tfbJDjdHMt" target="_blank" rel="noopener" style="color:var(--accent);font-weight:700;">Discord</a>
+    <!-- 2-COLUMN FAQ (MATCHING REAL) -->
+    <section id="faq" class="faq-split">
+      <div>
+        <span class="sec-kicker">FAQ</span>
+        <h2 style="font-size:34px;font-weight:800;letter-spacing:-0.035em;margin-bottom:10px;">Perguntas frequentes</h2>
+        <p style="font-size:14px;color:var(--muted);">Respostas rápidas sobre licença, segurança, Velych AI e funcionamento.</p>
       </div>
-    </footer>
+      <div class="faq-list">
+        <div class="faq-item">
+          <button class="faq-q">O TempoHub tem plano gratuito? <span>+</span></button>
+          <div class="faq-a">Sim. O acesso Standard libera os 23+ jogos, Velych AI com voz neural, Autopilot, Auto-Piano 61 teclas, ESP Master, Radar 2D, Chat e Backup na Nuvem usando uma Key gratuita do nosso Discord.</div>
+        </div>
+        <div class="faq-item">
+          <button class="faq-q">Como faço meu primeiro login? <span>+</span></button>
+          <div class="faq-a">Ao executar o Loadstring no Roblox, escolha a aba <b>REGISTRAR</b>, crie seu usuário e senha e informe sua Key. Nos próximos acessos (e aqui no Dashboard Web) basta entrar com usuário e senha.</div>
+        </div>
+        <div class="faq-item">
+          <button class="faq-q">Como funciona a proteção dos meus dados? <span>+</span></button>
+          <div class="faq-a">O login passa por HTTPS pelo Cloudflare Worker (<code>tempohub-log</code>) usando KeyAuth TLS e tokens assinados em HMAC-SHA256. No site, seu token fica apenas em <code>sessionStorage</code> e é apagado ao fechar a aba.</div>
+        </div>
+        <div class="faq-item">
+          <button class="faq-q">Quais são os atalhos padrão do teclado? <span>+</span></button>
+          <div class="faq-a"><b>RightShift</b> abre e fecha o menu, <b>End</b> oculta todos os painéis (Tecla de Pânico) e <b>Delete</b> executa a Auto-Destruição completa. Todos podem ser alterados em Config &gt; Atalhos.</div>
+        </div>
+        <div class="faq-item">
+          <button class="faq-q">Preciso saber programar para usar a Velych AI? <span>+</span></button>
+          <div class="faq-a">Não. Basta pedir em português na bolinha da Velych AI (ex: “liga o ESP”, “segue o Lucas”, “toca Gravity Falls” ou “não ficar cansado”). Para quem quiser, ela também gera scripts Lua seguros direto no Mini-Executor.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- COMMUNITY CTA BANNER (MATCHING REAL) -->
+    <section>
+      <div class="glass cta-banner">
+        <div>
+          <span class="sec-kicker" style="margin-bottom:4px;">Comunidade Oficial</span>
+          <h2>Entre no Discord do TempoHub.</h2>
+          <p style="font-size:14px;color:var(--muted);margin-top:4px;">Keys diárias, suporte direto, sugestões de jogos e atualizações em tempo real.</p>
+        </div>
+        <a class="btn btn-ink btn-lg" href="https://discord.gg/tfbJDjdHMt" target="_blank" rel="noopener">Entrar no Discord ↗</a>
+      </div>
+    </section>
+
+    <div id="siteFooter"></div>
   </div>
 
-  <!-- MODAL LOGIN SEGURO (KEYAUTH -> HMAC TOKEN EM SESSIONSTORAGE) -->
+  <!-- MODAIS -->
   <div class="modal-bg" id="authModal">
     <div class="glass modal-card">
       <div class="modal-head">
         <div>
-          <strong style="font-size:16px;">Minha Conta TempoHub</strong>
-          <div style="font-size:11px;color:var(--muted);">Login seguro via Worker TLS • Token mantido apenas na sessão</div>
+          <strong style="font-size:17px;">Entrar no TempoHub</strong>
+          <div style="font-size:12px;color:var(--muted);">Autenticação KeyAuth via TLS • Token só em sessão</div>
         </div>
         <button class="modal-close" data-close="authModal">×</button>
       </div>
@@ -340,34 +537,32 @@
         <input id="authUser" class="in-field" placeholder="Usuário KeyAuth" autocomplete="username" />
         <input id="authPass" class="in-field" type="password" placeholder="Senha" autocomplete="current-password" />
         <div id="authErr" style="font-size:12px;color:var(--danger);min-height:16px;"></div>
-        <button class="btn" id="authSubmit">Entrar com Segurança</button>
-        <a class="btn btn-ghost btn-sm" href="https://discord.gg/tfbJDjdHMt" target="_blank" rel="noopener">Não tem conta? Pegue sua Key no Discord</a>
+        <button class="btn btn-ink" id="authSubmit">Entrar com Segurança</button>
+        <a class="btn btn-frost btn-sm" href="https://discord.gg/tfbJDjdHMt" target="_blank" rel="noopener">Pegar Key no Discord</a>
       </div>
     </div>
   </div>
 
-  <!-- MODAL CHECKOUT / ADQUIRIR PLANO -->
   <div class="modal-bg" id="buyModal">
     <div class="glass modal-card">
       <div class="modal-head">
-        <strong id="buyTitle" style="font-size:16px;">Adquirir Acesso</strong>
+        <strong id="buyTitle" style="font-size:17px;">Adquirir Acesso</strong>
         <button class="modal-close" data-close="buyModal">×</button>
       </div>
-      <p style="font-size:13px;color:var(--muted);margin-bottom:14px;">
-        Para garantir entrega imediata e proteção da sua licença, todas as Keys (Free, VIP e Booster) são geradas e vinculadas diretamente no nosso servidor oficial do Discord.
+      <p style="font-size:13px;color:var(--muted);margin-bottom:16px;">
+        Todas as Keys (Free, Booster, Mensal e Lifetime) são geradas e vinculadas à sua conta através do servidor oficial do Discord para evitar fraudes e garantir suporte imediato.
       </p>
       <div style="display:flex;flex-direction:column;gap:8px;">
-        <a class="btn" href="https://discord.gg/tfbJDjdHMt" target="_blank" rel="noopener">Continuar no Discord Oficial ↗</a>
-        <a class="btn btn-ghost btn-sm" href="instalar.html">Ver Guia de Instalação</a>
+        <a class="btn btn-ink" href="https://discord.gg/tfbJDjdHMt" target="_blank" rel="noopener">Continuar no Discord Oficial ↗</a>
+        <a class="btn btn-frost btn-sm" href="instalar.html">Ver Guia de Instalação</a>
       </div>
     </div>
   </div>
 
-  <!-- MODAL PUBLICAR NA HUB STORE -->
   <div class="modal-bg" id="pubModal">
     <div class="glass modal-card">
       <div class="modal-head">
-        <strong style="font-size:16px;">Publicar na Hub Store</strong>
+        <strong style="font-size:17px;">Publicar na Hub Store</strong>
         <button class="modal-close" data-close="pubModal">×</button>
       </div>
       <div style="display:flex;flex-direction:column;gap:10px;">
@@ -375,223 +570,88 @@
           <option value="theme">Tema Personalizado (VELYCH1-...)</option>
           <option value="sheet">Partitura Piano (VP Sheet)</option>
         </select>
-        <input id="pubTitle" class="in-field" placeholder="Nome do tema ou música (ex: Neon Crimson)" />
+        <input id="pubTitle" class="in-field" placeholder="Nome do tema ou música" />
         <input id="pubDesc" class="in-field" placeholder="Descrição curta (opcional)" />
-        <textarea id="pubPayload" class="in-field" placeholder="Cole o código VELYCH1-... ou sua VP Sheet aqui..."></textarea>
-        <button class="btn" id="pubSubmit">Publicar na Loja</button>
+        <textarea id="pubPayload" class="in-field" placeholder="Cole seu código VELYCH1-... ou VP Sheet aqui..."></textarea>
+        <button class="btn btn-ink" id="pubSubmit">Publicar na Loja</button>
       </div>
     </div>
   </div>
 
-  <!-- COMMAND PALETTE (CTRL+K) -->
-  <div class="modal-bg" id="cmdModal">
-    <div class="glass modal-card" style="padding:14px;">
-      <input id="cmdIn" class="in-field" placeholder="Buscar ação, página, plano ou jogo... (ESC fecha)" />
-      <div id="cmdList" style="display:flex;flex-direction:column;gap:6px;margin-top:10px;max-height:280px;overflow-y:auto;"></div>
-    </div>
-  </div>
-
-  <!-- LIGHTBOX WALLPAPER -->
   <div class="modal-bg" id="wpModal" onclick="this.classList.remove('open')">
-    <img id="wpModalImg" src="" alt="Preview" style="max-width:92vw;max-height:84vh;border-radius:12px;border:1px solid var(--accent);" />
+    <img id="wpModalImg" src="" alt="Preview" style="max-width:92vw;max-height:84vh;border-radius:16px;box-shadow:0 30px 90px rgba(15,23,42,0.25);" />
   </div>
 
-  <!-- FLOATING VELYCH AI CONCIERGE -->
-  <button id="aiOrb" title="Velych AI Suporte">AI</button>
+  <!-- FLOATING AI CONCIERGE -->
+  <button id="aiOrb" title="Velych AI Assistente">AI</button>
   <div class="glass" id="aiPanel">
     <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 14px;border-bottom:1px solid var(--border);font-size:12px;font-weight:700;">
       <span>VELYCH AI • ASSISTENTE</span>
       <button id="aiClose" class="modal-close" style="font-size:16px;">×</button>
     </div>
     <div class="ai-feed" id="aiFeed">
-      <div class="ai-msg"><b>Velych AI</b><br/>Olá! Posso explicar os planos VIP, instalação, Dashboard na Nuvem, Hub Store ou atalhos do menu v3.0.</div>
+      <div class="ai-msg"><b>Velych AI</b><br/>Olá! Tire dúvidas sobre instalação, documentação, planos VIP, Dashboard ou atalhos do TempoHub v3.0.</div>
     </div>
     <div style="display:flex;gap:6px;flex-wrap:wrap;padding:0 12px 8px;">
       <button class="chip" data-ai="Como instalar?">Instalar</button>
+      <button class="chip" data-ai="Documentacao">Docs</button>
       <button class="chip" data-ai="Diferenca Free e VIP">VIP</button>
-      <button class="chip" data-ai="O que tem no Dashboard?">Dashboard</button>
       <button class="chip" data-ai="Quais atalhos existem?">Atalhos</button>
     </div>
     <div style="display:flex;gap:6px;padding:8px 12px 12px;border-top:1px solid var(--border);">
       <input id="aiIn" class="in-field" style="padding:7px 10px;font-size:12px;" placeholder="Pergunte algo..." />
-      <button class="btn btn-sm" id="aiSend">Enviar</button>
+      <button class="btn btn-ink btn-sm" id="aiSend">Enviar</button>
     </div>
   </div>
 
-  <div id="toast">Pronto!</div>
-
+  <script src="shared.js"></script>
   <script>
-    const API = 'https://tempohub-log.pvkis-pdc.workers.dev';
-    const LOADER_STR = 'loadstring(game:HttpGet("https://raw.githubusercontent.com/Kenzo02165/TempoHub/main/Loader.lua"))()';
+    TempoFrost.renderChrome('home');
+    const { API, esc, toast, copyText, getSession, setSession } = TempoFrost;
 
-    // Toast
-    const toastEl = document.getElementById('toast');
-    let toastTimer;
-    function showToast(msg) {
-      toastEl.textContent = msg;
-      toastEl.classList.add('show');
-      clearTimeout(toastTimer);
-      toastTimer = setTimeout(() => toastEl.classList.remove('show'), 2500);
-    }
+    // Hero & Mockup buttons
+    document.getElementById('copyLoaderBtn').onclick = () => copyText(TempoFrost.LOADER, 'Loadstring v3.0 copiado!');
 
-    // Session Auth (apenas sessionStorage — nunca expoe dados privados)
-    function getSession() {
-      try { return JSON.parse(sessionStorage.getItem('th_session') || 'null'); } catch { return null; }
-    }
-    function saveSession(s) {
-      sessionStorage.setItem('th_session', JSON.stringify(s));
-      updateAccountBtn();
-    }
-    function updateAccountBtn() {
-      const s = getSession();
-      const btn = document.getElementById('accountBtn');
-      if (s && s.token && s.account) {
-        btn.textContent = s.account.username + ' • Dashboard';
-        btn.onclick = () => location.href = 'dashboard.html';
-      } else {
-        btn.textContent = 'Entrar';
-        btn.onclick = () => document.getElementById('authModal').classList.add('open');
-      }
-    }
-    updateAccountBtn();
+    // Mockup tabs
+    document.querySelectorAll('[data-pane]').forEach(btn => btn.onclick = () => {
+      document.querySelectorAll('[data-pane]').forEach(x => x.classList.remove('active'));
+      document.querySelectorAll('.app-pane').forEach(x => x.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById(btn.dataset.pane).classList.add('active');
+    });
 
     // Modals close
-    document.querySelectorAll('[data-close]').forEach(b => b.addEventListener('click', () => document.getElementById(b.dataset.close).classList.remove('open')));
+    document.querySelectorAll('[data-close]').forEach(b => b.onclick = () => document.getElementById(b.dataset.close).classList.remove('open'));
     document.querySelectorAll('.modal-bg').forEach(m => m.addEventListener('click', e => { if (e.target === m) m.classList.remove('open'); }));
 
-    // Login Handler (Worker /auth/login)
-    document.getElementById('authSubmit').addEventListener('click', async () => {
+    // Login
+    document.getElementById('authSubmit').onclick = async () => {
       const u = document.getElementById('authUser').value.trim();
       const p = document.getElementById('authPass').value;
       const err = document.getElementById('authErr');
       err.textContent = '';
       if (u.length < 3 || p.length < 4) { err.textContent = 'Preencha usuário e senha.'; return; }
-      const btn = document.getElementById('authSubmit');
-      btn.textContent = 'Validando...';
+      const b = document.getElementById('authSubmit');
+      b.textContent = 'Validando...';
       try {
-        const r = await fetch(API + '/auth/login', {
+        const d = await fetch(API + '/auth/login', {
           method: 'POST', headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({ username: u, password: p, hwid: 'WEB-' + u.toLowerCase(), roblox: 'WebStore', game: 'TempoHub Web', executor: 'Browser', version: '3.0' })
-        });
-        const d = await r.json();
-        if (!d.ok || !d.token) { err.textContent = d.error || 'Credenciais inválidas.'; }
+        }).then(r => r.json());
+        if (!d.ok || !d.token) err.textContent = d.error || 'Credenciais inválidas.';
         else {
-          saveSession({ token: d.token, account: d.account });
+          setSession({ token: d.token, account: d.account });
           document.getElementById('authModal').classList.remove('open');
           document.getElementById('authPass').value = '';
-          showToast('Bem-vindo, ' + d.account.username + '!');
+          toast('Bem-vindo, ' + d.account.username + '!');
         }
-      } catch { err.textContent = 'Falha de conexão com o servidor.'; }
-      btn.textContent = 'Entrar com Segurança';
-    });
-
-    // Pricing Cycle + Coupon Calculator
-    const VIP_PLANS = {
-      monthly: { base: 19.90, suffix: '/ mês', label: 'VIP Mensal' },
-      quarterly: { base: 49.90, suffix: '/ 3 meses', label: 'VIP Trimestral' },
-      lifetime: { base: 89.90, suffix: '/ vitalício', label: 'VIP Lifetime' }
+      } catch { err.textContent = 'Falha de conexão.'; }
+      b.textContent = 'Entrar com Segurança';
     };
-    let curCycle = 'monthly', activeCoupon = null;
-    function updateVipPrice() {
-      const p = VIP_PLANS[curCycle];
-      const finalVal = activeCoupon ? (p.base * (1 - activeCoupon.pct / 100)) : p.base;
-      document.getElementById('vipPrice').innerHTML = `R$ ${finalVal.toFixed(2).replace('.', ',')} <span>${p.suffix}</span>`;
-      document.getElementById('vipPromoNote').textContent = activeCoupon
-        ? `Cupom ${activeCoupon.code} aplicado (${activeCoupon.label})!`
-        : 'Desbloqueie 100% dos recursos avançados e prioridade.';
-    }
-    document.querySelectorAll('[data-cycle]').forEach(b => b.addEventListener('click', () => {
-      curCycle = b.dataset.cycle;
-      document.querySelectorAll('[data-cycle]').forEach(x => x.classList.remove('active'));
-      b.classList.add('active');
-      updateVipPrice();
-    }));
-    document.getElementById('applyCouponBtn').addEventListener('click', async () => {
-      const code = document.getElementById('couponIn').value.trim().toUpperCase();
-      if (!code) { activeCoupon = null; updateVipPrice(); return; }
-      const r = await fetch(API + '/coupon/check?code=' + encodeURIComponent(code)).then(x => x.json()).catch(() => ({ error: 'Falha de rede.' }));
-      if (r.ok) { activeCoupon = r; updateVipPrice(); showToast('Cupom ' + r.code + ' aplicado (' + r.pct + '% OFF)!'); }
-      else { activeCoupon = null; updateVipPrice(); showToast(r.error || 'Cupom inválido.'); }
-    });
-    updateVipPrice();
 
-    // Pricing Buy Modal
-    document.querySelectorAll('[data-buy]').forEach(b => b.addEventListener('click', () => {
-      const extra = b.dataset.buy === 'VIP Suite'
-        ? ` — ${VIP_PLANS[curCycle].label}${activeCoupon ? ' (' + activeCoupon.code + ')' : ''}`
-        : '';
-      document.getElementById('buyTitle').textContent = 'Adquirir: ' + b.dataset.buy + extra;
-      document.getElementById('buyModal').classList.add('open');
-    }));
-
-    // Rastreamento silencioso de indicacao (?ref=nick)
-    const urlRef = new URLSearchParams(location.search).get('ref');
-    if (urlRef && urlRef.length >= 2) {
-      fetch(API + '/ref/track', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ref: urlRef }) }).catch(() => {});
-    }
-
-    // Copy Loader
-    function copyLoader() {
-      navigator.clipboard?.writeText(LOADER_STR);
-      showToast('Loadstring v3.0 copiado!');
-    }
-    document.getElementById('copyLoaderHero').addEventListener('click', copyLoader);
-    document.getElementById('copyLoaderCard').addEventListener('click', copyLoader);
-
-    // Accent Switcher
-    const ACCENTS = [
-      { a: '#ff5b45', b: '#ff9248', g: 'rgba(255, 91, 69, 0.24)', n: 'Obsidian Flame' },
-      { a: '#38ccff', b: '#6f8cff', g: 'rgba(56, 204, 255, 0.22)', n: 'Cyber Cyan' },
-      { a: '#f5c451', b: '#ff9a3d', g: 'rgba(245, 196, 81, 0.22)', n: 'Royal Gold' },
-      { a: '#3cd88a', b: '#27c2a8', g: 'rgba(60, 216, 138, 0.22)', n: 'Emerald' }
-    ];
-    let accIdx = 0;
-    document.getElementById('accentBtn').addEventListener('click', () => {
-      accIdx = (accIdx + 1) % ACCENTS.length;
-      const t = ACCENTS[accIdx];
-      document.documentElement.style.setProperty('--accent', t.a);
-      document.documentElement.style.setProperty('--accent-2', t.b);
-      document.documentElement.style.setProperty('--accent-glow', t.g);
-      showToast('Paleta: ' + t.n);
-    });
-
-    // Magnetic hover glow on glass cards
-    document.addEventListener('mousemove', e => {
-      document.querySelectorAll('.glow-hover').forEach(el => {
-        const r = el.getBoundingClientRect();
-        el.style.setProperty('--mx', (e.clientX - r.left) + 'px');
-        el.style.setProperty('--my', (e.clientY - r.top) + 'px');
-      });
-    });
-
-    // Subtle Starfield Canvas
-    const cv = document.getElementById('fxCanvas'), ctx = cv.getContext('2d');
-    let W, H, pts = [];
-    function resize() {
-      W = cv.width = innerWidth; H = cv.height = innerHeight;
-      pts = Array.from({ length: 48 }, () => ({ x: Math.random() * W, y: Math.random() * H, r: Math.random() * 1.4 + 0.4, vy: Math.random() * 0.25 + 0.08, a: Math.random() * 0.4 + 0.15 }));
-    }
-    resize(); addEventListener('resize', resize);
-    (function loop() {
-      ctx.clearRect(0, 0, W, H);
-      pts.forEach(p => {
-        p.y += p.vy; if (p.y > H) { p.y = -4; p.x = Math.random() * W; }
-        ctx.fillStyle = `rgba(240,244,255,${p.a})`;
-        ctx.beginPath(); ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2); ctx.fill();
-      });
-      requestAnimationFrame(loop);
-    })();
-
-    // Showcase Tabs + Playable Piano
-    document.querySelectorAll('[data-pane]').forEach(btn => btn.addEventListener('click', () => {
-      document.querySelectorAll('[data-pane]').forEach(x => x.classList.remove('active'));
-      document.querySelectorAll('.showcase-pane').forEach(x => x.classList.remove('active'));
-      btn.classList.add('active');
-      document.getElementById(btn.dataset.pane).classList.add('active');
-    }));
-
+    // Playable Web Audio Piano inside Mockup
     let actx;
-    function tone(f) {
+    function playTone(f) {
       actx = actx || new (window.AudioContext || window.webkitAudioContext)();
       const o = actx.createOscillator(), g = actx.createGain();
       o.type = 'triangle'; o.frequency.value = f;
@@ -601,8 +661,8 @@
       o.connect(g); g.connect(actx.destination); o.start(); o.stop(actx.currentTime + 0.48);
     }
     const KEYS = [
-      { n:'C4', f:261.6, b:false }, { n:'C#4', f:277.2, b:true, l:5.8 },
-      { n:'D4', f:293.7, b:false }, { n:'D#4', f:311.1, b:true, l:14.2 },
+      { n:'C4', f:261.6, b:false }, { n:'C#4', f:277.2, b:true, l:6.0 },
+      { n:'D4', f:293.7, b:false }, { n:'D#4', f:311.1, b:true, l:14.4 },
       { n:'E4', f:329.6, b:false }, { n:'F4', f:349.2, b:false },
       { n:'F#4', f:370.0, b:true, l:31.2 }, { n:'G4', f:392.0, b:false },
       { n:'G#4', f:415.3, b:true, l:39.8 }, { n:'A4', f:440.0, b:false },
@@ -615,20 +675,45 @@
       const d = document.createElement('div');
       d.className = k.b ? 'pk-b' : 'pk-w';
       if (k.b) d.style.left = k.l + '%'; else d.textContent = k.n;
-      d.onmousedown = () => { tone(k.f); d.classList.add('hit'); setTimeout(() => d.classList.remove('hit'), 160); };
+      d.onmousedown = () => { playTone(k.f); d.classList.add('hit'); setTimeout(() => d.classList.remove('hit'), 160); };
       pb.appendChild(d); keyMap[k.n] = { d, f: k.f };
     });
-    document.getElementById('playDemoBtn').addEventListener('click', () => {
+    document.getElementById('playDemoBtn').onclick = () => {
       [['E5',0],['E5',200],['E5',400],['E5',760],['E5',960],['E5',1160],['E5',1520],['G5',1720],['C5',1920],['D5',2160],['E5',2340]].forEach(([n, ms]) => {
-        setTimeout(() => { const k = keyMap[n]; if (k) { tone(k.f); k.d.classList.add('hit'); setTimeout(() => k.d.classList.remove('hit'), 160); } }, ms);
+        setTimeout(() => { const k = keyMap[n]; if (k) { playTone(k.f); k.d.classList.add('hit'); setTimeout(() => k.d.classList.remove('hit'), 160); } }, ms);
       });
+    };
+
+    // Coupons & Buy Modal
+    let activeCoupon = null;
+    function refreshPrices() {
+      const pct = activeCoupon ? activeCoupon.pct : 0;
+      const m = 19.90 * (1 - pct / 100);
+      const l = 89.90 * (1 - pct / 100);
+      document.getElementById('vipMonthlyPrice').innerHTML = `R$ ${m.toFixed(2).replace('.', ',')} <span>/ 30 dias</span>`;
+      document.getElementById('vipLifePrice').innerHTML = `R$ ${l.toFixed(2).replace('.', ',')} <span>/ vitalício</span>`;
+      if (activeCoupon) {
+        document.getElementById('vipMonthlyNote').textContent = `Cupom ${activeCoupon.code} (${activeCoupon.pct}% OFF) aplicado!`;
+        document.getElementById('vipLifeNote').textContent = `Cupom ${activeCoupon.code} (${activeCoupon.pct}% OFF) aplicado!`;
+      }
+    }
+    document.getElementById('applyCouponBtn').onclick = async () => {
+      const code = document.getElementById('couponIn').value.trim().toUpperCase();
+      if (!code) { activeCoupon = null; refreshPrices(); return; }
+      const r = await fetch(API + '/coupon/check?code=' + encodeURIComponent(code)).then(x => x.json()).catch(() => ({ error: 'Falha de rede.' }));
+      if (r.ok) { activeCoupon = r; refreshPrices(); toast('Cupom ' + r.code + ' aplicado (' + r.pct + '% OFF)!'); }
+      else toast(r.error || 'Cupom inválido.');
+    };
+    document.querySelectorAll('[data-buy]').forEach(b => b.onclick = () => {
+      document.getElementById('buyTitle').textContent = 'Adquirir: ' + b.dataset.buy + (activeCoupon ? ` (${activeCoupon.code})` : '');
+      document.getElementById('buyModal').classList.add('open');
     });
 
-    // Hub Store (Cloudflare D1 /community)
+    // Hub Store D1
     let storeItems = [], storeFilter = 'all';
     const DEFAULT_STORE = [
-      { id: 0, kind: 'theme', title: 'Obsidian Crimson Pro', author: 'TempoHub', desc: 'Tema oficial translúcido com brilho carmesim.', payload: 'VELYCH1-7B2276223A317D', likes: 42 },
-      { id: 0, kind: 'sheet', title: 'Gravity Falls — Main Theme', author: 'TempoHub', desc: 'Partitura VP Sheet 160 BPM para o Auto-Piano.', payload: '[d f] g [a s] - g a [c5]', likes: 31 }
+      { id: 0, kind: 'theme', title: 'Alabaster Frost Pro', author: 'TempoHub', desc: 'Tema claro translúcido minimalista.', payload: 'VELYCH1-7B2276223A317D', likes: 48 },
+      { id: 0, kind: 'sheet', title: 'Gravity Falls — Main Theme', author: 'TempoHub', desc: 'Partitura VP Sheet 160 BPM para o Auto-Piano.', payload: '[d f] g [a s] - g a [c5]', likes: 35 }
     ];
     function renderStore() {
       const g = document.getElementById('storeGrid');
@@ -636,60 +721,54 @@
       g.innerHTML = '';
       list.forEach(it => {
         const c = document.createElement('div');
-        c.className = 'glass glow-hover store-card';
+        c.className = 'glass card-box';
         c.innerHTML = `
           <div>
-            <span class="tag-pill">${it.kind === 'sheet' ? 'PARTITURA' : 'TEMA'}</span>
-            <h3>${it.title.replace(/</g,'&lt;')}</h3>
-            <p>${(it.desc || '').replace(/</g,'&lt;')} • por <b>${(it.author || 'Usuario').replace(/</g,'&lt;')}</b></p>
+            <span class="tag">${it.kind === 'sheet' ? 'PARTITURA' : 'TEMA'}</span>
+            <h3>${esc(it.title)}</h3>
+            <p>${esc(it.desc || '')} • por <b>${esc(it.author || 'Usuario')}</b></p>
           </div>
           <div style="display:flex;gap:8px;justify-content:space-between;align-items:center;">
-            <button class="btn btn-sm btn-ghost copy-it">Copiar Código</button>
-            <button class="chip like-it">♥ ${it.likes || 0}</button>
+            <button class="btn btn-frost btn-sm copy-it">Copiar Código</button>
+            <button class="chip like-it">♥ ${Number(it.likes || 0)}</button>
           </div>`;
-        c.querySelector('.copy-it').onclick = () => { navigator.clipboard?.writeText(it.payload); showToast('Código copiado!'); };
+        c.querySelector('.copy-it').onclick = () => copyText(it.payload, 'Código copiado!');
         c.querySelector('.like-it').onclick = async () => {
-          if (!it.id) { showToast('Item de exemplo!'); return; }
+          if (!it.id) { toast('Item de exemplo!'); return; }
           const s = getSession();
           if (!s?.token) { document.getElementById('authModal').classList.add('open'); return; }
           const r = await fetch(API + '/community/like', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ auth: s.token, id: it.id }) }).then(x => x.json()).catch(() => ({}));
-          if (r.ok) { it.likes = (it.likes || 0) + 1; renderStore(); showToast('Curtido!'); }
-          else showToast(r.error || 'Erro ao curtir.');
+          if (r.ok) { it.likes = (it.likes || 0) + 1; renderStore(); toast('Curtido!'); }
+          else toast(r.error || 'Erro ao curtir.');
         };
         g.appendChild(c);
       });
     }
-    document.querySelectorAll('[data-store]').forEach(b => b.addEventListener('click', () => {
+    document.querySelectorAll('[data-store]').forEach(b => b.onclick = () => {
       storeFilter = b.dataset.store;
       document.querySelectorAll('[data-store]').forEach(x => x.classList.remove('active'));
       b.classList.add('active'); renderStore();
-    }));
+    });
     fetch(API + '/community').then(r => r.json()).then(d => { if (d.ok && Array.isArray(d.items)) storeItems = d.items; renderStore(); }).catch(renderStore);
 
-    document.getElementById('openPublishBtn').addEventListener('click', () => {
-      if (!getSession()?.token) { document.getElementById('authModal').classList.add('open'); showToast('Faça login para publicar na Hub Store.'); return; }
+    document.getElementById('openPublishBtn').onclick = () => {
+      if (!getSession()?.token) { document.getElementById('authModal').classList.add('open'); toast('Faça login para publicar na Hub Store.'); return; }
       document.getElementById('pubModal').classList.add('open');
-    });
-    document.getElementById('pubSubmit').addEventListener('click', async () => {
+    };
+    document.getElementById('pubSubmit').onclick = async () => {
       const s = getSession(); if (!s?.token) return;
       const r = await fetch(API + '/community/publish', {
         method: 'POST', headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          auth: s.token,
-          kind: document.getElementById('pubKind').value,
-          title: document.getElementById('pubTitle').value,
-          desc: document.getElementById('pubDesc').value,
-          payload: document.getElementById('pubPayload').value
-        })
-      }).then(x => x.json()).catch(() => ({ error: 'Falha de conexão.' }));
+        body: JSON.stringify({ auth: s.token, kind: document.getElementById('pubKind').value, title: document.getElementById('pubTitle').value, desc: document.getElementById('pubDesc').value, payload: document.getElementById('pubPayload').value })
+      }).then(x => x.json()).catch(() => ({ error: 'Falha de rede.' }));
       if (r.ok) {
         document.getElementById('pubModal').classList.remove('open');
-        showToast('Publicado na Hub Store!');
+        toast('Publicado na Hub Store!');
         fetch(API + '/community').then(x => x.json()).then(d => { if (d.ok) { storeItems = d.items || []; renderStore(); } });
-      } else showToast(r.error || 'Erro ao publicar.');
-    });
+      } else toast(r.error || 'Erro ao publicar.');
+    };
 
-    // Live Wallpapers
+    // Wallpapers
     const BASE_WPS = [
       { name: 'TempoHub Official', url: 'https://raw.githubusercontent.com/Kenzo02165/TempoHub/main/Assets/wp_tempohub.jpg', tag: 'Oficial' },
       { name: 'Tanjiro Flame', url: 'https://raw.githubusercontent.com/Kenzo02165/TempoHub/main/Assets/wp_tanjiro.jpg', tag: 'Anime' },
@@ -703,28 +782,28 @@
       all.forEach(w => {
         const d = document.createElement('div');
         d.className = 'wp-item';
-        d.innerHTML = `<img src="${w.url}" alt="${w.name}" loading="lazy" /><div class="wp-cap"><span>${w.name}</span><span class="tag-pill">${w.tag}</span></div>`;
+        d.innerHTML = `<img src="${esc(w.url)}" alt="${esc(w.name)}" loading="lazy" /><div class="wp-cap"><span>${esc(w.name)}</span><span class="tag">${esc(w.tag)}</span></div>`;
         d.onclick = () => { document.getElementById('wpModalImg').src = w.url; document.getElementById('wpModal').classList.add('open'); };
         g.appendChild(d);
       });
     }
     renderWps([]);
 
-    // 23+ Games Catalog
+    // 23+ Games Catalog (exact PlaceIds from Core/GameDetector.lua)
     const GAMES = [
       { name: 'Piano Keyboard v1.1', cat: 'Música', id: 5499832445, desc: 'Auto-Piano 61 teclas, Gravador, Modo Treino e VP Sheets.' },
       { name: 'DOORS', cat: 'Terror', id: 6516141723, desc: 'Alerta de Entidades, ESP Chaves/Portas e Fullbright.' },
-      { name: 'Murder Mystery 2', cat: 'Ação', id: 142823291, desc: 'Role ESP (Murderer/Sheriff) e Radar de Moedas.' },
-      { name: 'Blox Fruits', cat: 'RPG', id: 2753915549, desc: 'ESP de Frutas, Baús, Pulo Infinito e FPS Boost.' },
-      { name: 'Fisch', cat: 'Aventura', id: 16732694052, desc: 'Teleportes de Ilhas, Fullbright e Anti-AFK.' },
-      { name: 'Pet Simulator 99', cat: 'Simulador', id: 8737899170, desc: 'Anti-AFK Farm, Ultra-FPS e reconexão.' },
+      { name: 'Murder Mystery 2', cat: 'Ação', id: 142823291, desc: 'Role ESP (Murderer/Sheriff) e Pegar Arma Caída.' },
+      { name: 'Blox Fruits', cat: 'RPG', id: 2753915549, desc: 'ESP de Frutas, Baús e Pulo Infinito.' },
+      { name: 'Fisch', cat: 'Aventura', id: 16732694052, desc: 'Teleportes de Ilhas, Fullbright e FPS Boost.' },
+      { name: 'Pet Simulator 99', cat: 'Simulador', id: 8737899170, desc: 'Anti-AFK, Otimização de FPS e Fullbright.' },
       { name: 'Brookhaven RP', cat: 'Roleplay', id: 4924922222, desc: 'Teleportes rápidos e controle de velocidade.' },
       { name: 'Blade Ball', cat: 'Ação', id: 13772394625, desc: 'Radar de Bola, Velocidade e FPS Boost.' },
-      { name: 'Evade', cat: 'Terror', id: 9872472334, desc: 'Fullbright, FPS Boost competitivo e Server Hop.' },
+      { name: 'Evade', cat: 'Sobrevivência', id: 9872472334, desc: 'Fullbright, FPS Boost e Server Hop.' },
       { name: 'BedWars', cat: 'Arena', id: 6872265039, desc: 'Modo Baixa Latência, Fullbright e Anti-AFK.' },
       { name: 'Adopt Me!', cat: 'Roleplay', id: 920587237, desc: 'Teleportes do mapa e Anti-AFK.' },
       { name: 'Prison Life', cat: 'Ação', id: 155615604, desc: 'Teleportes estratégicos, ESP e Noclip.' },
-      { name: 'Natural Disaster', cat: 'Sobrevivência', id: 189707, desc: 'Anti-Queda, Alerta de Desastre e TP Torre.' },
+      { name: 'Natural Disaster Survival', cat: 'Sobrevivência', id: 189707, desc: 'Anti-Queda, Alerta de Desastre e TP Torre.' },
       { name: 'Tower of Hell', cat: 'Parkour', id: 1962086868, desc: 'Pulo Infinito, TP Topo e Fullbright.' },
       { name: 'Grow a Garden', cat: 'Simulador', id: 126884695634066, desc: 'Anti-AFK Colheita, Velocidade e FPS Boost.' },
       { name: '99 Nights in the Forest', cat: 'Terror', id: 79546208627805, desc: 'Visão Noturna, Anti-AFK e FPS Boost.' },
@@ -732,7 +811,7 @@
       { name: 'Anime Vanguards', cat: 'RPG', id: 16146832113, desc: 'Anti-AFK Waves e FPS Boost de Skills.' },
       { name: 'Rivals', cat: 'Arena', id: 17625359962, desc: 'FPS Boost Competitivo e Server Hop.' },
       { name: 'Dress to Impress', cat: 'Roleplay', id: 15101393044, desc: 'Velocidade Passarela e Fullbright Estúdio.' },
-      { name: 'Strongest Battlegrounds', cat: 'Ação', id: 10449761463, desc: 'FPS Boost Competitivo e Server Hop Vazio.' },
+      { name: 'The Strongest Battlegrounds', cat: 'Ação', id: 10449761463, desc: 'FPS Boost Competitivo e Server Hop Vazio.' },
       { name: 'Jujutsu Shenanigans', cat: 'Ação', id: 9391468976, desc: 'FPS Boost de Domínio e Fullbright.' },
       { name: 'Flee the Facility', cat: 'Terror', id: 893973440, desc: 'ESP de Computadores/Portas e Fullbright.' }
     ];
@@ -743,8 +822,8 @@
       gGrid.innerHTML = '';
       GAMES.filter(g => (gCat === 'Todos' || g.cat === gCat) && (!q || g.name.toLowerCase().includes(q) || g.desc.toLowerCase().includes(q))).forEach(g => {
         const c = document.createElement('div');
-        c.className = 'glass glow-hover store-card';
-        c.innerHTML = `<div><span class="tag-pill">${g.cat}</span><h3>${g.name}</h3><p>${g.desc}</p></div><a class="btn btn-sm btn-ghost" href="https://www.roblox.com/games/${g.id}" target="_blank" rel="noopener">Abrir no Roblox ↗</a>`;
+        c.className = 'glass card-box';
+        c.innerHTML = `<div><span class="tag">${esc(g.cat)}</span><h3>${esc(g.name)}</h3><p>${esc(g.desc)}</p></div><a class="btn btn-frost btn-sm" href="https://www.roblox.com/games/${g.id}" target="_blank" rel="noopener">Abrir no Roblox ↗</a>`;
         gGrid.appendChild(c);
       });
     }
@@ -755,66 +834,61 @@
       b.onclick = () => { gCat = ct; gCatsEl.querySelectorAll('.chip').forEach(x => x.classList.remove('active')); b.classList.add('active'); renderGames(); };
       gCatsEl.appendChild(b);
     });
-    gSearch.addEventListener('input', renderGames);
+    gSearch.oninput = renderGames;
     renderGames();
 
-    // Live Worker Config & Ranking
+    // FAQ
+    document.querySelectorAll('.faq-q').forEach(b => b.onclick = () => b.parentElement.classList.toggle('open'));
+
+    // Worker Config + Ping + Ranking + Referral Tracking
     const t0 = performance.now();
-    fetch(API + '/config').then(r => { document.getElementById('pingTxt').textContent = Math.round(performance.now() - t0) + 'ms'; return r.json(); }).then(cfg => {
-      if (cfg.maintenance) { document.getElementById('statusDot').classList.add('warn'); document.getElementById('statusText').textContent = 'Manutenção'; document.getElementById('statStatus').textContent = 'Manutenção'; }
+    fetch(API + '/config').then(r => {
+      const ms = Math.round(performance.now() - t0) + 'ms';
+      document.getElementById('pingBadge').textContent = 'Latência: ' + ms;
+      document.getElementById('statPingMs').textContent = ms;
+      return r.json();
+    }).then(cfg => {
+      if (cfg.maintenance) document.getElementById('statusDot').classList.add('warn');
       const n = Number(cfg.onlineCount || 0);
-      document.getElementById('statOnline').textContent = n === 1 ? '1 ativo' : `${n} ativos`;
-      if (cfg.announcement) document.getElementById('announceTxt').innerHTML = '<span class="dot"></span> ' + cfg.announcement.replace(/</g,'&lt;');
-      if (cfg.radio?.title) document.getElementById('statRadio').textContent = cfg.radio.title;
+      document.getElementById('onlineBadge').textContent = 'Online: ' + n;
+      document.getElementById('statOnCount').textContent = String(n);
+      if (cfg.announcement) document.getElementById('announceTxt').textContent = cfg.announcement;
       renderWps(cfg.extraWallpapers || []);
     }).catch(() => {});
 
     fetch(API + '/ranking').then(r => r.json()).then(d => {
       const fill = (id, arr, suf) => {
-        document.getElementById(id).innerHTML = (arr && arr.length) ? arr.slice(0, 5).map((r, i) => `<div><b>#${i+1} ${r.user.replace(/</g,'&lt;')}</b> — ${Math.round(r.v)} ${suf}</div>`).join('') : 'Sem registros ainda.';
+        document.getElementById(id).innerHTML = (arr && arr.length) ? arr.slice(0, 5).map((r, i) => `<div><b>#${i+1} ${esc(r.user)}</b> — ${Math.round(r.v)} ${suf}</div>`).join('') : 'Sem registros ainda.';
       };
       fill('rankMins', d.minutes, 'min'); fill('rankSongs', d.songs, 'músicas'); fill('rankMsgs', d.msgs, 'msgs');
     }).catch(() => {});
 
-    // Sugestoes -> Worker -> Discord
-    document.getElementById('sugBtn').addEventListener('click', async () => {
-      const msg = document.getElementById('sugMsg').value.trim();
-      if (msg.length < 5) { showToast('Escreva pelo menos 5 caracteres.'); return; }
-      const r = await fetch(API + '/suggest', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ author: document.getElementById('sugAuthor').value.trim() || 'Visitante', kind: document.getElementById('sugKind').value, message: msg }) }).then(x => x.json()).catch(() => ({}));
-      showToast(r.ok ? 'Enviado para a equipe TempoHub!' : (r.error || 'Erro ao enviar.'));
-      if (r.ok) document.getElementById('sugMsg').value = '';
-    });
-
-    // Command Palette (Ctrl+K)
-    const cmdModal = document.getElementById('cmdModal'), cmdIn = document.getElementById('cmdIn'), cmdList = document.getElementById('cmdList');
-    const CMDS = [
-      { t: 'Copiar Loadstring v3.0', k: 'Ação', f: copyLoader },
-      { t: 'Abrir Meu Dashboard (Cloud)', k: 'Conta', f: () => location.href = 'dashboard.html' },
-      { t: 'Ver Planos VIP & Free Key', k: 'Loja', f: () => location.hash = '#planos' },
-      { t: 'Explorar Hub Store (Temas & Sheets)', k: 'Loja', f: () => location.hash = '#hubstore' },
-      { t: 'Abrir Status & Latência ao Vivo', k: 'Infra', f: () => location.href = 'status.html' },
-      { t: 'Abrir Criador Visual de Tema', k: 'Ferramenta', f: () => location.href = 'tema.html' },
-      { t: 'Guia de Instalação (Executores)', k: 'Guia', f: () => location.href = 'instalar.html' },
-      { t: 'Painel Administrativo (Dono)', k: 'Admin', f: () => location.href = 'admin.html' }
-    ];
-    function renderCmd() {
-      const q = cmdIn.value.trim().toLowerCase();
-      cmdList.innerHTML = '';
-      CMDS.filter(c => !q || c.t.toLowerCase().includes(q)).forEach(c => {
-        const b = document.createElement('button');
-        b.className = 'mini-row'; b.style.cursor = 'pointer'; b.style.color = 'var(--text)';
-        b.innerHTML = `<span>${c.t}</span><span class="tag-pill">${c.k}</span>`;
-        b.onclick = () => { cmdModal.classList.remove('open'); c.f(); };
-        cmdList.appendChild(b);
-      });
+    const urlRef = new URLSearchParams(location.search).get('ref');
+    if (urlRef && urlRef.length >= 2) {
+      fetch(API + '/ref/track', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ ref: urlRef }) }).catch(() => {});
     }
-    function openCmd() { cmdModal.classList.add('open'); cmdIn.value = ''; renderCmd(); setTimeout(() => cmdIn.focus(), 20); }
-    document.getElementById('cmdBtn').onclick = openCmd;
-    cmdIn.addEventListener('input', renderCmd);
-    addEventListener('keydown', e => {
-      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); openCmd(); }
-      if (e.key === 'Escape') document.querySelectorAll('.modal-bg.open').forEach(m => m.classList.remove('open'));
-    });
+
+    // Suggest form
+    document.getElementById('sugBtn').onclick = async () => {
+      const msg = document.getElementById('sugMsg').value.trim();
+      if (msg.length < 5) { toast('Escreva pelo menos 5 caracteres.'); return; }
+      const r = await fetch(API + '/suggest', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ author: document.getElementById('sugAuthor').value.trim() || 'Visitante', kind: document.getElementById('sugKind').value, message: msg }) }).then(x => x.json()).catch(() => ({}));
+      toast(r.ok ? 'Enviado para a equipe TempoHub!' : (r.error || 'Erro ao enviar.'));
+      if (r.ok) document.getElementById('sugMsg').value = '';
+    };
+
+    // Footer Language Switcher hook (updates Hero when toggled from shared chrome)
+    window.onTempoLangChange = (lang) => {
+      if (lang === 'EN') {
+        document.getElementById('heroTitle').innerHTML = 'Master every <span>script &amp; game.</span>';
+        document.getElementById('heroSub').textContent = 'A frosted white translucent workspace for Roblox with Velych AI neural voice, safe Autopilot, 61-key Auto-Piano, 2D Radar and encrypted Cloud Sync.';
+        document.getElementById('copyLoaderBtn').textContent = 'Copy Loadstring';
+      } else {
+        document.getElementById('heroTitle').innerHTML = 'Domine cada <span>script e jogo.</span>';
+        document.getElementById('heroSub').textContent = 'Uma suíte moderna em vidro translúcido para Roblox: Velych AI com voz neural humana, Autopilot seguro, Auto-Piano de 61 teclas, Radar 2D e sincronização na nuvem.';
+        document.getElementById('copyLoaderBtn').textContent = 'Copiar Loadstring';
+      }
+    };
 
     // AI Concierge
     const aiPanel = document.getElementById('aiPanel'), aiFeed = document.getElementById('aiFeed'), aiIn = document.getElementById('aiIn');
@@ -822,15 +896,15 @@
     document.getElementById('aiClose').onclick = () => aiPanel.classList.remove('open');
     function replyAI(q) {
       const s = q.toLowerCase();
-      if (s.includes('instal')) return 'Copie o Loader no topo do site e rode no Solara, Wave, Delta ou Codex. Veja <a href="instalar.html" style="color:var(--accent);">instalar.html</a>.';
-      if (s.includes('vip') || s.includes('free')) return 'O Standard é gratuito com 23+ jogos, Velych AI e Auto-Piano. O VIP libera Fly, Noclip, Server Hop inteligente e badge exclusiva via Discord.';
-      if (s.includes('dash') || s.includes('nuvem')) return 'No <a href="dashboard.html" style="color:var(--accent);">Dashboard</a> você entra com sua conta KeyAuth e gerencia seus Scripts Lua Salvos, Tema e Backup na Nuvem com segurança.';
-      if (s.includes('atalho') || s.includes('tecla')) return '<b>RightShift</b> abre/fecha o menu, <b>End</b> esconde tudo (Pânico) e <b>Delete</b> executa Auto-Destruição completa.';
-      return 'Pergunte sobre <b>instalação</b>, <b>VIP</b>, <b>Dashboard</b> ou <b>atalhos</b> — ou entre no nosso Discord oficial!';
+      if (s.includes('doc')) return 'Acesse a <a href="docs.html" style="color:var(--blue);font-weight:700;">Documentação Completa</a> para ver todos os comandos da Velych AI, VP Sheets, Radar 2D, Detector de Staff e API.';
+      if (s.includes('instal')) return 'Copie o Loadstring no topo e rode no Solara, Wave, Delta ou Codex. Guia detalhado em <a href="instalar.html" style="color:var(--blue);font-weight:700;">instalar.html</a>.';
+      if (s.includes('vip') || s.includes('free')) return 'O Standard é gratuito com 23+ jogos, Velych AI e Auto-Piano. O VIP libera Fly, Noclip e badge exclusiva via Discord.';
+      if (s.includes('atalho') || s.includes('tecla')) return '<b>RightShift</b> abre/fecha o menu, <b>End</b> oculta tudo (Pânico) e <b>Delete</b> executa Auto-Destruição completa.';
+      return 'Pergunte sobre <b>instalação</b>, <b>documentação</b>, <b>planos VIP</b> ou <b>atalhos</b>.';
     }
     function askAI(t) {
       const q = (t || '').trim(); if (!q) return; aiIn.value = '';
-      aiFeed.innerHTML += `<div class="ai-msg usr">${q.replace(/</g,'&lt;')}</div><div class="ai-msg"><b>Velych AI</b><br/>${replyAI(q)}</div>`;
+      aiFeed.innerHTML += `<div class="ai-msg usr">${esc(q)}</div><div class="ai-msg"><b>Velych AI</b><br/>${replyAI(q)}</div>`;
       aiFeed.scrollTop = aiFeed.scrollHeight;
     }
     document.getElementById('aiSend').onclick = () => askAI(aiIn.value);

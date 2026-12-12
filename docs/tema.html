@@ -3,56 +3,45 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>TempoHub v3.0 — Criador Visual de Tema</title>
+  <title>Estúdio Visual de Temas — TempoHub v3.0</title>
   <link rel="icon" type="image/jpeg" href="https://raw.githubusercontent.com/Kenzo02165/TempoHub/main/Assets/logo_tempohub.jpg" />
   <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="styles.css" />
   <style>
-    .pv-shell { position: relative; border-radius: 12px; overflow: hidden; border: 1.5px solid var(--accent); min-height: 360px; }
+    .pv-shell { position: relative; border-radius: 16px; overflow: hidden; border: 1.5px solid #09090b; min-height: 370px; color: #f4f6fb; box-shadow: var(--shadow-lg); }
     .pv-wp { position: absolute; inset: 0; background-size: cover; background-position: center; opacity: 0.56; }
     .pv-dim { position: absolute; inset: 0; }
-    .pv-top { position: relative; z-index: 2; padding: 10px 14px; font-size: 11px; font-weight: 700; border-bottom: 1px solid rgba(255,255,255,0.08); }
-    .pv-body { position: relative; z-index: 2; display: grid; grid-template-columns: 136px 1fr; min-height: 320px; }
-    .pv-side { padding: 10px; border-right: 1px solid rgba(255,255,255,0.08); display: flex; flex-direction: column; gap: 6px; font-size: 11px; }
-    .pv-main { padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+    .pv-top { position: relative; z-index: 2; padding: 11px 14px; font-size: 11px; font-weight: 700; border-bottom: 1px solid rgba(255,255,255,0.1); }
+    .pv-body { position: relative; z-index: 2; display: grid; grid-template-columns: 140px 1fr; min-height: 325px; }
+    .pv-side { padding: 10px; border-right: 1px solid rgba(255,255,255,0.1); display: flex; flex-direction: column; gap: 5px; font-size: 11px; }
+    .pv-main { padding: 14px; display: flex; flex-direction: column; gap: 8px; }
     .pv-card { padding: 10px 12px; border-radius: 7px; font-size: 11px; display: flex; justify-content: space-between; align-items: center; }
     .pv-pill { width: 32px; height: 16px; border-radius: 99px; }
   </style>
 </head>
 <body>
-  <div class="aurora"></div>
   <div class="wrap">
-    <nav class="nav">
-      <a class="brand" href="index.html">
-        <img src="https://raw.githubusercontent.com/Kenzo02165/TempoHub/main/Assets/logo_tempohub.jpg" alt="TempoHub" />
-        TempoHub <span class="ver-badge">TEMAS</span>
-      </a>
-      <div class="nav-links">
-        <a href="index.html">Loja</a>
-        <a href="dashboard.html">Dashboard</a>
-        <a href="status.html">Status</a>
-        <a href="tema.html" class="active">Criar Tema</a>
-      </div>
-    </nav>
+    <div id="siteNav"></div>
 
     <section>
       <div class="sec-head">
         <div>
-          <h2>Criador Visual de Tema Obsidian</h2>
-          <p>Personalize cores e vidro, gere seu código <code>VELYCH1-...</code> e cole em <b>Config &gt; Nuvem</b> no menu ou publique na <b>Hub Store</b>.</p>
+          <span class="sec-kicker">Customização</span>
+          <h2>Estúdio Visual de Temas</h2>
+          <p>Monte seu tema <code>VELYCH1-...</code>, importe em <b>Config → Nuvem</b> no menu ou publique na <b>Hub Store</b>.</p>
         </div>
       </div>
 
-      <div class="hero-grid" style="align-items:start;">
-        <div class="glass" style="padding:20px;display:flex;flex-direction:column;gap:12px;">
-          <label class="mini-row"><span>Cor Principal (Accent)</span><input type="color" id="cAccent" value="#ff5b45" /></label>
-          <label class="mini-row"><span>Cor da Borda</span><input type="color" id="cBorder" value="#2b3042" /></label>
-          <label class="mini-row"><span>Fundo Principal</span><input type="color" id="cBg" value="#0a0c12" /></label>
-          <label class="mini-row"><span>Fundo Sidebar</span><input type="color" id="cSide" value="#10131c" /></label>
-          <label class="mini-row"><span>Fundo Cards</span><input type="color" id="cCard" value="#161926" /></label>
+      <div class="split-feature" style="align-items:start;">
+        <div class="glass" style="padding:20px;display:flex;flex-direction:column;gap:10px;">
+          <label class="frost-row"><span>Cor Principal (Accent)</span><input type="color" id="cAccent" value="#38ccff" /></label>
+          <label class="frost-row"><span>Cor da Borda</span><input type="color" id="cBorder" value="#32384c" /></label>
+          <label class="frost-row"><span>Fundo Principal</span><input type="color" id="cBg" value="#0a0c12" /></label>
+          <label class="frost-row"><span>Fundo Sidebar</span><input type="color" id="cSide" value="#10131c" /></label>
+          <label class="frost-row"><span>Fundo Cards</span><input type="color" id="cCard" value="#151824" /></label>
           <div>
-            <label style="font-size:11px;color:var(--muted);display:block;margin-bottom:4px;">Wallpaper</label>
+            <label style="font-size:11px;font-weight:700;color:var(--muted);display:block;margin-bottom:4px;">Wallpaper</label>
             <select id="cWp" class="in-field">
               <option value="Tanjiro Flame">Tanjiro Flame</option>
               <option value="TempoHub Banner">TempoHub Banner</option>
@@ -62,17 +51,17 @@
             </select>
           </div>
           <div>
-            <label style="font-size:11px;color:var(--muted);display:block;margin-bottom:4px;">Transparência do Vidro (<span id="dimVal">52%</span>)</label>
+            <label style="font-size:11px;font-weight:700;color:var(--muted);display:block;margin-bottom:4px;">Escurecimento (<span id="dimVal">52%</span>)</label>
             <input type="range" id="cDim" min="25" max="85" value="52" style="width:100%;" />
           </div>
-          <button class="btn" id="genBtn">Gerar &amp; Copiar Código VELYCH1</button>
+          <button class="btn btn-ink" id="genBtn">Gerar &amp; Copiar Código VELYCH1</button>
           <textarea id="outCode" class="in-field" readonly placeholder="Seu código VELYCH1-... aparecerá aqui"></textarea>
         </div>
 
         <div class="pv-shell" id="pvShell">
           <div class="pv-wp" id="pvWp"></div>
           <div class="pv-dim" id="pvDim"></div>
-          <div class="pv-top" id="pvTop">TEMPOHUB v3.0 • Preview Obsidian Glass</div>
+          <div class="pv-top" id="pvTop">TEMPOHUB v3.0 • Preview</div>
           <div class="pv-body">
             <div class="pv-side" id="pvSide">
               <div style="font-weight:700;padding:6px 8px;border-radius:6px;" id="pvActNav">Favoritos</div>
@@ -84,21 +73,19 @@
             <div class="pv-main">
               <div class="pv-card" id="pvC1"><span>ESP Master (Box + Esqueleto)</span><div class="pv-pill" id="pvP1"></div></div>
               <div class="pv-card" id="pvC2"><span>Não Ficar Cansado (Auto-Sprint)</span><div class="pv-pill" id="pvP2"></div></div>
-              <div class="pv-card" id="pvC3"><span>Radar 2D + Itens</span><div class="pv-pill" id="pvP3"></div></div>
+              <div class="pv-card" id="pvC3"><span>Detector de Admin / Staff</span><div class="pv-pill" id="pvP3"></div></div>
             </div>
           </div>
         </div>
       </div>
     </section>
 
-    <footer>
-      <div>TempoHub Theme Studio • Compatível com v3.0+ e Hub Store</div>
-      <a href="index.html">← Voltar para a Loja</a>
-    </footer>
+    <div id="siteFooter"></div>
   </div>
-  <div id="toast">Código VELYCH1 copiado!</div>
 
+  <script src="shared.js"></script>
   <script>
+    TempoFrost.renderChrome('tema');
     const WP_URLS = {
       'Christmas Snow': 'https://raw.githubusercontent.com/Kenzo02165/TempoHub/main/Assets/wp_christmas_snow.jpg',
       'TempoHub Banner': 'https://raw.githubusercontent.com/Kenzo02165/TempoHub/main/Assets/wp_tempohub.jpg',
@@ -120,13 +107,13 @@
     }
     ['cAccent','cBorder','cBg','cSide','cCard','cWp','cDim'].forEach(id => document.getElementById(id).addEventListener('input', sync));
     sync();
-    genBtn.addEventListener('click', async () => {
+    genBtn.onclick = () => {
       const payload = { v: 1, meta: { wallpaper: cWp.value, customTheme: { Accent: hexToRgb(cAccent.value), Border: hexToRgb(cBorder.value), Bg: hexToRgb(cBg.value), Sidebar: hexToRgb(cSide.value), Card: hexToRgb(cCard.value), glassDim: Number(cDim.value) / 100 } } };
       const str = JSON.stringify(payload);
       let hex = ''; for (let i = 0; i < str.length; i++) hex += str.charCodeAt(i).toString(16).padStart(2, '0').toUpperCase();
       const code = 'VELYCH1-' + hex; outCode.value = code;
-      try { await navigator.clipboard.writeText(code); const t = document.getElementById('toast'); t.classList.add('show'); setTimeout(() => t.classList.remove('show'), 2200); } catch {}
-    });
+      TempoFrost.copyText(code, 'Código VELYCH1 copiado!');
+    };
   </script>
 </body>
 </html>

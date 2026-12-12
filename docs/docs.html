@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Documentação Oficial — TempoHub v3.0</title>
+  <link rel="icon" type="image/jpeg" href="https://raw.githubusercontent.com/Kenzo02165/TempoHub/main/Assets/logo_tempohub.jpg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="wrap">
+    <div id="siteNav"></div>
+
+    <div class="docs-layout">
+      <!-- LEFT SIDEBAR -->
+      <aside class="glass docs-side">
+        <input id="docFilter" class="in-field" style="padding:8px 10px;font-size:12px;margin-bottom:10px;" placeholder="Filtrar documentação..." />
+
+        <div class="docs-group">Começar</div>
+        <a class="docs-link active" href="#intro">Visão Geral v3.0</a>
+        <a class="docs-link" href="#quickstart">Primeiros Passos</a>
+        <a class="docs-link" href="#atalhos">Atalhos &amp; Auto-Destruição</a>
+
+        <div class="docs-group">Inteligência &amp; Movimento</div>
+        <a class="docs-link" href="#velych-ai">Velych AI &amp; Voz Neural</a>
+        <a class="docs-link" href="#autopilot">Autopilot &amp; Auto-Rota</a>
+        <a class="docs-link" href="#universal">Universal &amp; Auto-Sprint</a>
+
+        <div class="docs-group">Visuais &amp; Segurança</div>
+        <a class="docs-link" href="#visuals">ESP Master &amp; Radar 2D</a>
+        <a class="docs-link" href="#itens">Radar &amp; Puxador de Itens</a>
+        <a class="docs-link" href="#staff">Detector de Admin / Staff</a>
+        <a class="docs-link" href="#seguranca">Segurança HMAC &amp; Dados</a>
+
+        <div class="docs-group">Áudio &amp; Web</div>
+        <a class="docs-link" href="#piano">Auto-Piano 61-Key &amp; Musica</a>
+        <a class="docs-link" href="#ecossistema">Dashboard, Hub Store &amp; Discord</a>
+        <a class="docs-link" href="#api">API do Worker &amp; Changelog</a>
+      </aside>
+
+      <!-- MAIN DOCUMENTATION PROSE -->
+      <main class="glass docs-main">
+        <section class="docs-section" id="intro">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:10px;">
+            <span class="tag">TEMPOHUB v3.0 OBSIDIAN FROST</span>
+            <button class="chip" id="copyPageBtn">Copiar página</button>
+          </div>
+          <h1>Documentação Técnica do TempoHub</h1>
+          <p>
+            O <b>TempoHub v3.0</b> é uma suíte modular para Roblox carregada dinamicamente via <code>Loader.lua</code>. Ao entrar em qualquer jogo, o módulo <code>Core/GameDetector.lua</code> analisa o <code>PlaceId</code> e o <code>GameId</code> e carrega apenas os módulos compatíveis com aquele ambiente.
+          </p>
+          <div class="callout">
+            <b>Arquitetura Modular:</b> Os módulos em <code>Core/</code>, <code>Games/</code>, <code>Songs/</code> e <code>UI/</code> são baixados na inicialização com fallback em cache remoto e sincronizados ao vivo com o Cloudflare Worker (<code>tempohub-log.pvkis-pdc.workers.dev</code>).
+          </div>
+          <div class="pill-grid-2" style="margin-top:16px;">
+            <a class="frost-row" href="#quickstart" style="text-decoration:none;color:var(--ink);"><div><strong>Primeiros Passos</strong><small>Loadstring, KeyAuth e 3 etapas de início</small></div><span class="tag">→</span></a>
+            <a class="frost-row" href="#velych-ai" style="text-decoration:none;color:var(--ink);"><div><strong>Velych AI &amp; Autopilot</strong><small>Voz neural, memória e pathfinding</small></div><span class="tag">→</span></a>
+            <a class="frost-row" href="#piano" style="text-decoration:none;color:var(--ink);"><div><strong>Auto-Piano 61-Key</strong><small>VP Sheet, Modo Treino e Audius MP3</small></div><span class="tag">→</span></a>
+            <a class="frost-row" href="#api" style="text-decoration:none;color:var(--ink);"><div><strong>Worker API &amp; Cloud</strong><small>Endpoints públicos, D1 e /painel Discord</small></div><span class="tag">→</span></a>
+          </div>
+        </section>
+
+        <section class="docs-section" id="quickstart">
+          <h2>Primeiros Passos &amp; Autenticação</h2>
+          <p>Execute o Loadstring abaixo no seu executor (Solara, Wave, Delta ou Codex):</p>
+          <div class="code-card">
+            <button class="chip code-copy" onclick="TempoFrost.copyText(TempoFrost.LOADER, 'Loader copiado!')">Copiar</button>
+            <code>loadstring(game:HttpGet("https://raw.githubusercontent.com/Kenzo02165/TempoHub/main/Loader.lua"))()</code>
+          </div>
+          <h3>Fluxo de 3 Etapas</h3>
+          <div style="display:flex;flex-direction:column;gap:8px;">
+            <div class="frost-row"><div><strong>1. Login / Registro (KeyAuth TLS)</strong><small>No primeiro acesso, abra a aba REGISTRAR, escolha usuário/senha e cole sua Key obtida no Discord.</small></div><span class="tag">ETAPA 1</span></div>
+            <div class="frost-row"><div><strong>2. Launcher Obsidian Split-Panel</strong><small>Valida os módulos (95%), exibe sua licença e permite escolher a aba inicial antes de clicar em INJETAR.</small></div><span class="tag">ETAPA 2</span></div>
+            <div class="frost-row"><div><strong>3. Menu Principal &amp; Botão Flutuante</strong><small>Abre o menu compacto translúcido e fixa a logo flutuante arrastável no canto esquerdo (ideal para PC e Mobile).</small></div><span class="tag">ETAPA 3</span></div>
+          </div>
+        </section>
+
+        <section class="docs-section" id="atalhos">
+          <h2>Atalhos do Teclado &amp; Auto-Destruição</h2>
+          <p>Todos os atalhos são salvos em <code>TempoHub_GameProfiles.json</code> e podem ser trocados ao vivo em <b>Config → Atalhos</b>.</p>
+          <div class="table-wrap" style="padding:0;">
+            <table class="cmp">
+              <thead><tr><th>Ação</th><th>Tecla Padrão</th><th>Descrição</th></tr></thead>
+              <tbody>
+                <tr><td><code>ToggleMenu</code></td><td><code>RightShift</code></td><td>Oculta ou exibe a janela principal com animação suave</td></tr>
+                <tr><td><code>PanicHide</code></td><td><code>End</code></td><td>Tecla de pânico: esconde menu, bolinha da IA e todos os HUDs flutuantes</td></tr>
+                <tr><td><code>SelfDestruct</code></td><td><code>Delete</code></td><td>Auto-Destruição completa: destrói GUI, Drawings, sons, loops e limpa memória</td></tr>
+                <tr><td><code>AutoClick</code></td><td><code>F6</code></td><td>Liga/desliga o Auto Clicker na velocidade configurada (1–60 CPS)</td></tr>
+                <tr><td><code>Fly</code></td><td><code>F7</code></td><td>Ativa/desativa o Fly Livre [VIP]</td></tr>
+                <tr><td><code>Noclip</code></td><td><code>F8</code></td><td>Ativa/desativa atravessar paredes [VIP]</td></tr>
+                <tr><td><code>PlayerEsp</code></td><td><code>F9</code></td><td>Ativa/desativa o ESP Master</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </section>
+
+        <section class="docs-section" id="velych-ai">
+          <h2>Velych AI, Voz Neural PT-BR &amp; Executor Lua</h2>
+          <p>
+            Disponível no botão redondo <b>AI</b> no canto inferior direito (<code>UI/VelychAI.lua</code>). Conectada ao Gemini via Worker (<code>/ai</code>) com memória das últimas 6 mensagens, leitura de imagens por link e Raio-X em tempo real do servidor.
+          </p>
+          <h3>Voz Neural de Estúdio (<code>/tts</code>)</h3>
+          <p>
+            Clique no botão <b>Voz</b> no cabeçalho da Velych AI para alternar entre as vozes neurais <code>Aoede</code>, <code>Kore</code>, <code>Leda</code>, <code>Zephyr</code> ou <code>OFF</code>. O Worker gera áudio PCM convertido em WAV 24kHz e reproduz via <code>getcustomasset</code>. A saudação ao abrir pode ser desativada em <b>Config → Interface → Voz de Boas-Vindas</b>.
+          </p>
+          <h3>Mini-Executor Lua + Nuvem</h3>
+          <p>Na aba <b>Executor Lua</b> dentro do painel da IA, você pode digitar scripts ou pedir para a IA gerar utilitários seguros e clicar em <b>Salvar</b> para guardar até 20 scripts sincronizados no Backup na Nuvem.</p>
+        </section>
+
+        <section class="docs-section" id="autopilot">
+          <h2>Autopilot &amp; Auto-Rota de Waypoints</h2>
+          <p>Implementado em <code>Core/Autopilot.lua</code> utilizando <code>PathfindingService</code> e fallback direto via <code>Humanoid:MoveTo</code>.</p>
+          <div class="code-card">
+            <code>-- Exemplos de comandos naturais aceitos pela Velych AI:<br/>
+"Vai ate o jogador Lucas e acena pra ele"   -> walk_to_player + emote("wave")<br/>
+"Segue a Maria pelo mapa"                   -> follow_player("Maria")<br/>
+"Inicia minha rota de waypoints"            -> start_route (1 -> 2 -> 3 -> 1)<br/>
+"Explora o mapa" / "Danca" / "Para tudo"    -> wander / emote / stop_autopilot</code>
+          </div>
+          <p>Sempre que o Autopilot estiver movendo seu personagem, uma barra vermelha com o botão <b>Parar IA</b> aparece no topo da Velych AI (e na aba <b>Universal → Waypoints</b>).</p>
+        </section>
+
+        <section class="docs-section" id="universal">
+          <h2>Suíte Universal, Auto-Sprint &amp; Slots</h2>
+          <p>Organizada em 4 acordeões na aba <b>Universal → Movimento</b>:</p>
+          <div class="pill-grid-2">
+            <div class="feat-pill">Não Ficar Cansado (Auto-Sprint local)</div>
+            <div class="feat-pill">WalkSpeed / JumpPower Locks</div>
+            <div class="feat-pill">Click-TP (Ctrl + Clique) &amp; AirWalk</div>
+            <div class="feat-pill">Anti-AFK, Anti-Fling &amp; Anti-Void</div>
+            <div class="feat-pill">Interação Instantânea (Sem segurar E)</div>
+            <div class="feat-pill">Ultra-FPS &amp; Modo AFK Render 3D Off</div>
+          </div>
+          <p style="margin-top:12px;">Na aba <b>Favoritos</b> você também encontra <b>3 Slots de Perfil Rápido</b> para salvar/carregar combinações inteiras e o botão <b>Desligar Tudo</b>.</p>
+        </section>
+
+        <section class="docs-section" id="visuals">
+          <h2>Motor de Visuais &amp; Radar 2D</h2>
+          <p>Movido por <code>Core/Visuals.lua</code> e <code>UI/Radar2D.lua</code>:</p>
+          <p>• <b>ESP Master:</b> Box 2D projetada nos 8 cantos, Esqueleto R15 e R6, Nome + Distância, Barra de Vida dinâmica, Tracers, Chams 3D, Team Check e Rainbow.<br/>
+          • <b>Radar 2D Flutuante:</b> mini-mapa circular arrastável que gira com a câmera e mostra jogadores e itens detectados.<br/>
+          • <b>Cosméticos 3D &amp; Mundo:</b> China Hat RGB, Foot Ring, Trail, Aura, Shaders (<code>Cyberpunk</code>, <code>Sunset</code>, <code>Winter</code>, <code>CleanDay</code>), Freecam (<code>WASD + Q/E</code>) e Raio-X em paredes.</p>
+        </section>
+
+        <section class="docs-section" id="itens">
+          <h2>Radar de Itens (#ID / AssetId) &amp; Puxador Real</h2>
+          <p>Escaneia o <code>workspace</code> mostrando índice <code>#ID</code> e <code>AssetId</code> (inclusive itens fora da linha de visão). Permite filtrar por nome (ex: <code>fruit</code>, <code>coin</code>, <code>key</code>), listar itens e puxar via interação real.</p>
+          <div class="callout warn">
+            <b>Limite do Roblox (FilteringEnabled):</b> O puxador atua de forma real apenas com drops do mapa que possuam <code>TouchInterest</code>, <code>ClickDetector</code>, <code>ProximityPrompt</code> ou <code>Tool</code> equipável (incluindo o modo <b>TP Rápido → Coletar → Voltar</b>). Não altera inventários privados de outros jogadores nem o servidor.
+          </div>
+        </section>
+
+        <section class="docs-section" id="staff">
+          <h2>Detector de Admin / Staff no Servidor</h2>
+          <p>Disponível em <b>Universal → Servidor → Detector de Admin / Staff</b>. Ao ativar, monitora novos jogadores e escaneia a sala atual verificando:</p>
+          <p>1. Se o jogador é o criador direto do jogo (<code>game.CreatorType == Enum.CreatorType.User</code> e <code>UserId == game.CreatorId</code>).<br/>
+          2. Se pertence ao grupo dono com rank <code>&gt;= 200</code> ou cargo contendo <code>admin</code>, <code>staff</code>, <code>owner</code>, <code>dev</code>, <code>mod</code>, <code>founder</code> ou <code>creator</code>.<br/>
+          3. Se integra o grupo oficial de equipe do Roblox (<code>1200769</code>).<br/>
+          Você também pode ligar <b>Auto Server Hop se Staff Entrar</b> para trocar de servidor automaticamente ao receber o alerta Push.</p>
+        </section>
+
+        <section class="docs-section" id="seguranca">
+          <h2>Segurança HMAC TLS &amp; Proteção de Dados</h2>
+          <p>Todo tráfego sensível passa exclusivamente pelo Worker (<code>tempohub-log.pvkis-pdc.workers.dev</code>):</p>
+          <p>• Chaves da API (<code>GEMINI_API_KEY</code>, <code>HUB_SECRET</code>, <code>ADMIN_PASSWORD</code>, <code>DISCORD_WEBHOOK</code>, <code>DISCORD_PUBLIC_KEY</code>) existem apenas nos <b>Secrets criptografados</b> do Cloudflare.<br/>
+          • Nenhuma senha de dono ou key de licença é gravada em disco (<code>Core/Auth.lua</code> salva apenas preferências visuais e o último usuário).<br/>
+          • No site e Dashboard, a sessão fica somente em <code>sessionStorage</code> e as listagens públicas exibem apenas estatísticas agregadas.</p>
+        </section>
+
+        <section class="docs-section" id="piano">
+          <h2>Auto-Piano 61 Teclas &amp; Player de Música</h2>
+          <p>
+            O <code>Core/PianoEngine.lua</code> mapeia 61 notas MIDI (<code>36</code> a <code>96</code>) para o layout Virtual Piano padrão (<code>1!2@3...nm</code>), suportando velocidade (<code>0.4x–2.5x</code>), transposição (<code>-12</code> a <code>+12</code> st), Modo Treino e Gravador (<code>Core/PianoRecorder.lua</code>).
+          </p>
+          <p>
+            Na aba <b>Música</b> (<code>Core/MusicPlayer.lua</code>), você dispõe de 18 faixas prontas do Roblox por categoria (Lo-Fi, Natal, Phonk, Piano, Jogos) sem precisar buscar IDs, além de busca de MP3 completo na API aberta do Audius e sincronia com a Rádio do Discord.
+          </p>
+        </section>
+
+        <section class="docs-section" id="ecossistema">
+          <h2>Dashboard Web, Hub Store &amp; Bot Discord</h2>
+          <p>
+            • <b>Dashboard Privado (<code>dashboard.html</code>):</b> gerencia Scripts Lua na Nuvem, preferências de voz neural/HUD, envia mensagens no Chat Privado Cross-Platform (Web ↔ Roblox) e gera links de indicação (<code>?ref=nick</code>).<br/>
+            • <b>Hub Store (<code>index.html#hubstore</code>):</b> usuários autenticados publicam e curtem temas (<code>VELYCH1-...</code>) e partituras.<br/>
+            • <b>Discord Bot (<code>/painel</code>):</b> gerencia Manutenção, Anúncio, Push Urgente, Rádio, Enquetes, Wallpapers, Músicas, Changelog e Moderação com botões Components v2.
+          </p>
+        </section>
+
+        <section class="docs-section" id="api">
+          <h2>Endpoints Públicos do Worker &amp; Changelog</h2>
+          <div class="table-wrap" style="padding:0;margin-bottom:16px;">
+            <table class="cmp">
+              <thead><tr><th>Rota</th><th>Método</th><th>Retorno Público</th></tr></thead>
+              <tbody>
+                <tr><td><code>/config</code></td><td>GET</td><td>Versão mínima, anúncio, alerta urgente, enquete, rádio, wallpapers e usuários online</td></tr>
+                <tr><td><code>/ranking</code></td><td>GET</td><td>Top 10 público por minutos online, músicas tocadas, mensagens e votos</td></tr>
+                <tr><td><code>/community</code></td><td>GET</td><td>Top 40 temas e partituras publicados na Hub Store</td></tr>
+                <tr><td><code>/status/history</code></td><td>GET</td><td>Série temporal de usuários online das últimas 24 horas (intervalos de 15 min)</td></tr>
+                <tr><td><code>/coupon/check?code=...</code></td><td>GET</td><td>Valida cupons promocionais ativos na loja</td></tr>
+              </tbody>
+            </table>
+          </div>
+          <h3>Últimas Atualizações (Ao Vivo)</h3>
+          <div id="docsChangelog" style="display:flex;flex-direction:column;gap:8px;">
+            <div class="frost-row"><span>v3.0 • Site White Translucent Frost + Documentação, Detector de Admin/Staff, Auto-Destruição bindável (Delete) e Voz Neural Gemini</span><span class="tag">ATUAL</span></div>
+          </div>
+        </section>
+      </main>
+
+      <!-- RIGHT TOC -->
+      <aside class="docs-toc">
+        <h4>Nesta página</h4>
+        <a href="#intro">Visão Geral</a>
+        <a href="#quickstart">Primeiros Passos</a>
+        <a href="#atalhos">Atalhos &amp; Auto-Destruição</a>
+        <a href="#velych-ai">Velych AI &amp; Voz Neural</a>
+        <a href="#autopilot">Autopilot &amp; Auto-Rota</a>
+        <a href="#universal">Universal &amp; Auto-Sprint</a>
+        <a href="#visuals">Visuais &amp; Radar 2D</a>
+        <a href="#itens">Puxador de Itens</a>
+        <a href="#staff">Detector de Staff</a>
+        <a href="#seguranca">Segurança TLS</a>
+        <a href="#piano">Auto-Piano &amp; Música</a>
+        <a href="#ecossistema">Web &amp; Discord</a>
+        <a href="#api">API &amp; Changelog</a>
+      </aside>
+    </div>
+
+    <div id="siteFooter"></div>
+  </div>
+
+  <script src="shared.js"></script>
+  <script>
+    TempoFrost.renderChrome('docs');
+    const links = document.querySelectorAll('.docs-link');
+    links.forEach(l => l.onclick = () => { links.forEach(x => x.classList.remove('active')); l.classList.add('active'); });
+
+    document.getElementById('docFilter').oninput = (e) => {
+      const q = e.target.value.trim().toLowerCase();
+      document.querySelectorAll('.docs-section').forEach(sec => {
+        const hit = !q || sec.innerText.toLowerCase().includes(q);
+        sec.style.display = hit ? 'block' : 'none';
+      });
+    };
+
+    document.getElementById('copyPageBtn').onclick = () => {
+      const txt = document.querySelector('.docs-main')?.innerText || '';
+      TempoFrost.copyText(txt, 'Documentação copiada!');
+    };
+
+    const docSecs = document.querySelectorAll('.docs-section');
+    const tocLinks = document.querySelectorAll('.docs-toc a');
+    window.addEventListener('scroll', () => {
+      let curId = docSecs[0]?.id;
+      docSecs.forEach(s => { if (s.getBoundingClientRect().top <= 140) curId = s.id; });
+      if (curId) {
+        links.forEach(l => l.classList.toggle('active', l.getAttribute('href') === '#' + curId));
+        tocLinks.forEach(a => { a.style.fontWeight = a.getAttribute('href') === '#' + curId ? '700' : '400'; a.style.color = a.getAttribute('href') === '#' + curId ? 'var(--ink)' : 'var(--muted)'; });
+      }
+    });
+
+    fetch(TempoFrost.API + '/config').then(r => r.json()).then(cfg => {
+      if (Array.isArray(cfg.changelog) && cfg.changelog.length) {
+        document.getElementById('docsChangelog').innerHTML = cfg.changelog.map(c => `<div class="frost-row"><span>${TempoFrost.esc(c)}</span><span class="tag">LIVE</span></div>`).join('');
+      }
+    }).catch(() => {});
+  </script>
+</body>
+</html>
