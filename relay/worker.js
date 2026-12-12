@@ -154,6 +154,9 @@ async function db(env) {
       env.DB.prepare("CREATE TABLE IF NOT EXISTS votes (poll_id TEXT, user TEXT, choice INTEGER, PRIMARY KEY (poll_id, user))"),
       env.DB.prepare("CREATE TABLE IF NOT EXISTS stats (user TEXT PRIMARY KEY, minutes REAL DEFAULT 0, songs INTEGER DEFAULT 0, votes INTEGER DEFAULT 0, msgs INTEGER DEFAULT 0, last_ts INTEGER DEFAULT 0)"),
       env.DB.prepare("CREATE TABLE IF NOT EXISTS status_hist (bucket INTEGER PRIMARY KEY, online INTEGER)"),
+      env.DB.prepare("CREATE TABLE IF NOT EXISTS community_items (id INTEGER PRIMARY KEY AUTOINCREMENT, kind TEXT, title TEXT, author TEXT, desc TEXT, payload TEXT, likes INTEGER DEFAULT 0, ts INTEGER)"),
+      env.DB.prepare("CREATE TABLE IF NOT EXISTS community_likes (item_id INTEGER, user TEXT, PRIMARY KEY (item_id, user))"),
+      env.DB.prepare("CREATE TABLE IF NOT EXISTS referrals (ref_user TEXT, visitor_hash TEXT, ts INTEGER, PRIMARY KEY (ref_user, visitor_hash))"),
     ]);
     schemaReady = true;
   }
@@ -645,6 +648,73 @@ export default {
         const d = await db(env);
         const top = async (col) => (await d.prepare(`SELECT user, ${col} AS v FROM stats WHERE ${col} > 0 ORDER BY ${col} DESC LIMIT 10`).all()).results || [];
         return json({ minutes: await top("minutes"), songs: await top("songs"), msgs: await top("msgs"), votes: await top("votes") });
+      }
+
+      if (request.method === "GET" && path === "/community") {
+        const d = await db(env);
+        const r = await d.prepare("SELECT id, kind, title, author, desc, payload, likes, ts FROM community_items ORDER BY likes DESC, id DESC LIMIT 40").all();
+        return json({ ok: true, items: r.results || [] });
+      }
+
+      if (request.method === "POST" && path === "/community/publish") {
+        const d = await request.json().catch(() => ({}));
+        const u = await requireUser(env, d.auth);
+        if (!u) return json({ ok: false, error: "Faca login na sua conta para publicar." }, 401);
+        if (limited("pub:" + u.user, 3, 600_000)) return json({ ok: false, error: "Aguarde alguns minutos antes de publicar novamente." }, 429);
+        const kind = d.kind === "sheet" ? "sheet" : "theme";
+        const title = clip(d.title, 48).trim();
+        const desc = clip(d.desc, 120).trim();
+        const payload = String(d.payload || "").trim().slice(0, 3500);
+        if (title.length < 3 || payload.length < 6) return json({ ok: false, error: "Titulo ou codigo muito curto." }, 400);
+        if (kind === "theme" && !payload.startsWith("VELYCH1-")) return json({ ok: false, error: "Codigo de tema precisa comecar com VELYCH1-." }, 400);
+        const dbc = await db(env);
+        await dbc.prepare("INSERT INTO community_items (kind, title, author, desc, payload, likes, ts) VALUES (?, ?, ?, ?, ?, 0, ?)").bind(kind, title, u.user, desc || (kind === "theme" ? "Tema personalizado" : "Partitura VP Sheet"), payload, Date.now()).run();
+        return json({ ok: true, message: "Publicado na Hub Store!" });
+      }
+
+      if (request.method === "POST" && path === "/community/like") {
+        const d = await request.json().catch(() => ({}));
+        const u = await requireUser(env, d.auth);
+        if (!u) return json({ ok: false, error: "Faca login para curtir." }, 401);
+        const itemId = Number(d.id);
+        if (!itemId) return json({ ok: false, error: "Item invalido." }, 400);
+        const dbc = await db(env);
+        const res = await dbc.prepare("INSERT OR IGNORE INTO community_likes (item_id, user) VALUES (?, ?)").bind(itemId, u.user.toLowerCase()).run();
+        if (!res.meta || res.meta.changes === 0) return json({ ok: false, error: "Voce ja curtiu este item!" });
+        await dbc.prepare("UPDATE community_items SET likes = likes + 1 WHERE id = ?").bind(itemId).run();
+        return json({ ok: true });
+      }
+
+      if (request.method === "POST" && path === "/ref/track") {
+        if (limited("ref:" + ip, 10)) return json({ ok: true });
+        const d = await request.json().catch(() => ({}));
+        const refUser = clip(d.ref || "", 32).trim().toLowerCase().replace(/[^a-z0-9_.-]/g, "");
+        if (refUser.length < 2) return json({ ok: false }, 400);
+        const hBuf = await crypto.subtle.digest("SHA-256", enc(ip + "|ref|" + refUser));
+        const vHash = b64uFromBytes(hBuf).slice(0, 24);
+        const dbc = await db(env);
+        await dbc.prepare("INSERT OR IGNORE INTO referrals (ref_user, visitor_hash, ts) VALUES (?, ?, ?)").bind(refUser, vHash, Date.now()).run();
+        return json({ ok: true });
+      }
+
+      if (request.method === "GET" && path === "/ref/stats") {
+        const u = await requireUser(env, url.searchParams.get("auth"));
+        if (!u) return json({ ok: false, error: "Faca login novamente." }, 401);
+        const dbc = await db(env);
+        const mine = await dbc.prepare("SELECT COUNT(*) AS c FROM referrals WHERE ref_user = ?").bind(u.user.toLowerCase()).first();
+        const top = await dbc.prepare("SELECT ref_user AS user, COUNT(*) AS c FROM referrals GROUP BY ref_user ORDER BY c DESC LIMIT 5").all();
+        return json({ ok: true, count: Number(mine?.c || 0), top: top.results || [] });
+      }
+
+      if (request.method === "GET" && path === "/coupon/check") {
+        const code = String(url.searchParams.get("code") || "").trim().toUpperCase().replace(/[^A-Z0-9_-]/g, "");
+        if (!code) return json({ ok: false, error: "Informe um cupom." }, 400);
+        const cfg = await getConfig(env);
+        const defaults = { NATAL20: { pct: 20, label: "20% OFF Especial" }, VELYCH10: { pct: 10, label: "10% OFF Lancamento" } };
+        const map = { ...defaults, ...(cfg.coupons || {}) };
+        const found = map[code];
+        if (!found) return json({ ok: false, error: "Cupom invalido ou expirado." }, 404);
+        return json({ ok: true, code, pct: Number(found.pct || 0), label: String(found.label || (found.pct + "% OFF")) });
       }
 
       if (request.method === "GET" && path === "/status/history") {

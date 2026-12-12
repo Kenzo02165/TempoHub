@@ -4,6 +4,12 @@ return function(Util)
 
     function Components.create(THEME, hookTheme, hasPremium, notify, playSfxFn)
         local UI = {}
+        local orderMap = setmetatable({}, { __mode = "k" })
+        local function nextOrder(parent)
+            local n = (orderMap[parent] or 0) + 1
+            orderMap[parent] = n
+            return n
+        end
         local function sfx(k)
             if playSfxFn then playSfxFn(k) end
         end
@@ -13,12 +19,13 @@ return function(Util)
             local box = Instance.new("Frame")
             box.Size = UDim2.new(1, 0, 0, 0)
             box.AutomaticSize = Enum.AutomaticSize.Y
-            box.BackgroundColor3 = THEME.Sidebar
-            box.BackgroundTransparency = 0.52
+            box.BackgroundColor3 = Color3.fromRGB(13, 15, 22)
+            box.BackgroundTransparency = 0.26
+            box.LayoutOrder = nextOrder(parent)
             box.ZIndex = 7
             box.Parent = parent
-            Util.corner(box, 6)
-            local st = Util.stroke(box, THEME.Border, 1, 0.52)
+            Util.corner(box, 7)
+            local st = Util.stroke(box, THEME.Border, 1, 0.58)
 
             local lay = Instance.new("UIListLayout")
             lay.Padding = UDim.new(0, 4)
@@ -90,6 +97,7 @@ return function(Util)
             body.Parent = box
             local bLay = Instance.new("UIListLayout")
             bLay.Padding = UDim.new(0, 4)
+            bLay.SortOrder = Enum.SortOrder.LayoutOrder
             bLay.Parent = body
 
             hdr.MouseEnter:Connect(function() Util.tween(chev, 0.12, { TextColor3 = THEME.Accent }) end)
@@ -113,6 +121,7 @@ return function(Util)
             local wrap = Instance.new("Frame")
             wrap.Size = UDim2.new(1, 0, 0, 20)
             wrap.BackgroundTransparency = 1
+            wrap.LayoutOrder = nextOrder(parent)
             wrap.ZIndex = 7
             wrap.Parent = parent
 
@@ -143,17 +152,14 @@ return function(Util)
             return wrap
         end
 
-        -- Sub-abas estilo Underline Profissional (Neverlose / Fluent)
+        -- Sub-abas estilo Underline Profissional (barLine fora do UIListLayout!)
         function UI.createSubTabs(parent, names)
-            local bar = Instance.new("ScrollingFrame")
-            bar.Size = UDim2.new(1, 0, 0, 28)
-            bar.BackgroundTransparency = 1
-            bar.BorderSizePixel = 0
-            bar.ScrollBarThickness = 0
-            bar.AutomaticCanvasSize = Enum.AutomaticSize.X
-            bar.CanvasSize = UDim2.new(0, 0, 0, 0)
-            bar.ZIndex = 8
-            bar.Parent = parent
+            local subWrap = Instance.new("Frame")
+            subWrap.Size = UDim2.new(1, 0, 0, 30)
+            subWrap.BackgroundTransparency = 1
+            subWrap.LayoutOrder = nextOrder(parent)
+            subWrap.ZIndex = 8
+            subWrap.Parent = parent
 
             local barLine = Instance.new("Frame")
             barLine.Size = UDim2.new(1, 0, 0, 1)
@@ -162,11 +168,22 @@ return function(Util)
             barLine.BackgroundTransparency = 0.55
             barLine.BorderSizePixel = 0
             barLine.ZIndex = 7
-            barLine.Parent = bar
+            barLine.Parent = subWrap
+
+            local bar = Instance.new("ScrollingFrame")
+            bar.Size = UDim2.new(1, 0, 1, 0)
+            bar.BackgroundTransparency = 1
+            bar.BorderSizePixel = 0
+            bar.ScrollBarThickness = 0
+            bar.AutomaticCanvasSize = Enum.AutomaticSize.X
+            bar.CanvasSize = UDim2.new(0, 0, 0, 0)
+            bar.ZIndex = 8
+            bar.Parent = subWrap
 
             local lay = Instance.new("UIListLayout")
             lay.FillDirection = Enum.FillDirection.Horizontal
             lay.Padding = UDim.new(0, 6)
+            lay.SortOrder = Enum.SortOrder.LayoutOrder
             lay.VerticalAlignment = Enum.VerticalAlignment.Center
             lay.Parent = bar
 
@@ -174,6 +191,7 @@ return function(Util)
             holder.Size = UDim2.new(1, 0, 0, 0)
             holder.AutomaticSize = Enum.AutomaticSize.Y
             holder.BackgroundTransparency = 1
+            holder.LayoutOrder = nextOrder(parent)
             holder.ZIndex = 7
             holder.Parent = parent
 
@@ -201,10 +219,11 @@ return function(Util)
                 end
             end
 
-            for _, n in ipairs(names) do
+            for idx, n in ipairs(names) do
                 local b = Instance.new("TextButton")
-                b.Size = UDim2.new(0, math.max(66, #n * 7 + 16), 1, -2)
+                b.Size = UDim2.new(0, math.max(72, #n * 7 + 18), 1, -2)
                 b.BackgroundTransparency = 1
+                b.LayoutOrder = idx
                 b.Text = n
                 b.Font = Enum.Font.GothamSemibold
                 b.TextSize = 11
@@ -238,6 +257,7 @@ return function(Util)
                 pg.Parent = holder
                 local pl = Instance.new("UIListLayout")
                 pl.Padding = UDim.new(0, 5)
+                pl.SortOrder = Enum.SortOrder.LayoutOrder
                 pl.Parent = pg
                 subPages[n] = pg
             end
@@ -256,6 +276,7 @@ return function(Util)
             wrap.Size = UDim2.new(1, 0, 0, 0)
             wrap.AutomaticSize = Enum.AutomaticSize.Y
             wrap.BackgroundTransparency = 1
+            wrap.LayoutOrder = nextOrder(parent)
             wrap.ZIndex = 7
             wrap.Parent = parent
 
@@ -346,14 +367,15 @@ return function(Util)
 
             local row = Instance.new("TextButton")
             row.Size = UDim2.new(1, 0, 0, 34)
-            row.BackgroundColor3 = THEME.Card
-            row.BackgroundTransparency = 0.56
+            row.BackgroundColor3 = Color3.fromRGB(16, 18, 26)
+            row.BackgroundTransparency = 0.28
+            row.LayoutOrder = nextOrder(parent)
             row.Text = ""
             row.AutoButtonColor = false
             row.ZIndex = 7
             row.Parent = parent
             Util.corner(row, 6)
-            local st = Util.stroke(row, state and THEME.Accent or THEME.Border, 1, state and 0.38 or 0.65)
+            local st = Util.stroke(row, state and THEME.Accent or THEME.Border, 1, state and 0.42 or 0.72)
 
             local t = Instance.new("TextLabel")
             t.Size = UDim2.new(1, -62, 0, 14)
@@ -406,8 +428,8 @@ return function(Util)
                 Util.tween(st, 0.16, { Color = state and THEME.Accent or THEME.Border, Transparency = state and 0.38 or 0.65 })
             end
 
-            row.MouseEnter:Connect(function() Util.tween(row, 0.12, { BackgroundTransparency = 0.38 }) end)
-            row.MouseLeave:Connect(function() Util.tween(row, 0.12, { BackgroundTransparency = 0.56 }) end)
+            row.MouseEnter:Connect(function() Util.tween(row, 0.12, { BackgroundTransparency = 0.14 }) end)
+            row.MouseLeave:Connect(function() Util.tween(row, 0.12, { BackgroundTransparency = 0.28 }) end)
             row.MouseButton1Click:Connect(function()
                 if isPrem and not hasPremium() then
                     sfx("error")
@@ -436,12 +458,13 @@ return function(Util)
 
             local card = Instance.new("Frame")
             card.Size = UDim2.new(1, 0, 0, 40)
-            card.BackgroundColor3 = THEME.Card
-            card.BackgroundTransparency = 0.56
+            card.BackgroundColor3 = Color3.fromRGB(16, 18, 26)
+            card.BackgroundTransparency = 0.28
+            card.LayoutOrder = nextOrder(parent)
             card.ZIndex = 7
             card.Parent = parent
             Util.corner(card, 6)
-            local st = Util.stroke(card, THEME.Border, 1, 0.65)
+            local st = Util.stroke(card, THEME.Border, 1, 0.72)
 
             local lbl = Instance.new("TextLabel")
             lbl.Size = UDim2.new(1, -76, 0, 14)
@@ -547,19 +570,20 @@ return function(Util)
             return card
         end
 
-        -- Action Row Minimalista 36px
+        -- Action Row Minimalista 36px (pill fosca limpa, sem caixas laranjas repetitivas)
         function UI.addActionCard(parent, title, subtitle, btnLabel, callback, opts)
             local isPrem = opts and opts.premium
             local row = Instance.new("TextButton")
             row.Size = UDim2.new(1, 0, 0, 36)
-            row.BackgroundColor3 = THEME.Card
-            row.BackgroundTransparency = 0.56
+            row.BackgroundColor3 = Color3.fromRGB(16, 18, 26)
+            row.BackgroundTransparency = 0.28
+            row.LayoutOrder = nextOrder(parent)
             row.Text = ""
             row.AutoButtonColor = false
             row.ZIndex = 7
             row.Parent = parent
             Util.corner(row, 6)
-            local st = Util.stroke(row, THEME.Border, 1, 0.65)
+            local st = Util.stroke(row, THEME.Border, 1, 0.72)
 
             local t = Instance.new("TextLabel")
             t.Size = UDim2.new(1, -92, 0, 14)
@@ -590,26 +614,25 @@ return function(Util)
             local badge = Instance.new("TextLabel")
             badge.Size = UDim2.new(0, 72, 0, 20)
             badge.Position = UDim2.new(1, -80, 0.5, -10)
-            badge.BackgroundColor3 = THEME.Input
-            badge.BackgroundTransparency = 0.35
+            badge.BackgroundColor3 = Color3.fromRGB(28, 32, 44)
+            badge.BackgroundTransparency = 0.12
             badge.Text = btnLabel or "Executar"
             badge.Font = Enum.Font.GothamBold
             badge.TextSize = 9
-            badge.TextColor3 = THEME.Accent
+            badge.TextColor3 = THEME.Text
             badge.ZIndex = 8
             badge.Parent = row
             Util.corner(badge, 5)
-            local bSt = Util.stroke(badge, THEME.Accent, 1, 0.55)
 
             row.MouseEnter:Connect(function()
-                Util.tween(row, 0.12, { BackgroundTransparency = 0.36 })
-                Util.tween(st, 0.12, { Color = THEME.Accent, Transparency = 0.35 })
-                Util.tween(badge, 0.12, { BackgroundColor3 = THEME.Accent, BackgroundTransparency = 0.15, TextColor3 = Color3.fromRGB(12, 14, 20) })
+                Util.tween(row, 0.12, { BackgroundTransparency = 0.14 })
+                Util.tween(st, 0.12, { Color = THEME.Accent, Transparency = 0.45 })
+                Util.tween(badge, 0.12, { BackgroundColor3 = THEME.Accent, BackgroundTransparency = 0.08, TextColor3 = Color3.fromRGB(12, 14, 20) })
             end)
             row.MouseLeave:Connect(function()
-                Util.tween(row, 0.14, { BackgroundTransparency = 0.56 })
-                Util.tween(st, 0.14, { Color = THEME.Border, Transparency = 0.65 })
-                Util.tween(badge, 0.14, { BackgroundColor3 = THEME.Input, BackgroundTransparency = 0.35, TextColor3 = THEME.Accent })
+                Util.tween(row, 0.14, { BackgroundTransparency = 0.28 })
+                Util.tween(st, 0.14, { Color = THEME.Border, Transparency = 0.72 })
+                Util.tween(badge, 0.14, { BackgroundColor3 = Color3.fromRGB(28, 32, 44), BackgroundTransparency = 0.12, TextColor3 = THEME.Text })
             end)
             row.MouseButton1Click:Connect(function()
                 if isPrem and not hasPremium() then
@@ -622,10 +645,7 @@ return function(Util)
             end)
 
             hookTheme(function()
-                row.BackgroundColor3 = THEME.Card
                 st.Color = THEME.Border
-                badge.TextColor3 = THEME.Accent
-                bSt.Color = THEME.Accent
             end)
             return row
         end
@@ -633,8 +653,9 @@ return function(Util)
         function UI.addInput(parent, placeholder, multiLine)
             local box = Instance.new("TextBox")
             box.Size = UDim2.new(1, 0, 0, multiLine and 68 or 30)
-            box.BackgroundColor3 = THEME.Input
-            box.BackgroundTransparency = 0.32
+            box.BackgroundColor3 = Color3.fromRGB(14, 16, 23)
+            box.BackgroundTransparency = 0.18
+            box.LayoutOrder = nextOrder(parent)
             box.PlaceholderText = placeholder or ""
             box.Text = ""
             box.Font = Enum.Font.Gotham

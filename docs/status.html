@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TempoHub v3.0 — Status da Infraestrutura</title>
+  <link rel="icon" type="image/jpeg" href="https://raw.githubusercontent.com/Kenzo02165/TempoHub/main/Assets/logo_tempohub.jpg" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="aurora"></div>
+  <div class="wrap">
+    <nav class="nav">
+      <a class="brand" href="index.html">
+        <img src="https://raw.githubusercontent.com/Kenzo02165/TempoHub/main/Assets/logo_tempohub.jpg" alt="TempoHub" />
+        TempoHub <span class="ver-badge">STATUS</span>
+      </a>
+      <div class="nav-links">
+        <a href="index.html">Loja</a>
+        <a href="dashboard.html">Dashboard</a>
+        <a href="status.html" class="active">Status</a>
+        <a href="instalar.html">Instalar</a>
+      </div>
+      <div class="nav-right">
+        <button class="btn btn-sm btn-ghost" onclick="runChecks()">Atualizar</button>
+      </div>
+    </nav>
+
+    <section>
+      <div class="sec-head">
+        <div>
+          <h2>Monitoramento em Tempo Real</h2>
+          <p>Verificação ao vivo dos serviços públicos do TempoHub (Cloudflare Worker, D1 e Hub Store).</p>
+        </div>
+        <span class="pill" id="overallPill"><span class="dot" id="overallDot"></span><span id="overallTxt">Verificando...</span></span>
+      </div>
+
+      <div class="metrics">
+        <div class="glass metric"><div class="metric-lbl">Worker API</div><div class="metric-val" id="sApi">--</div></div>
+        <div class="glass metric"><div class="metric-lbl">Banco D1 (Ranking)</div><div class="metric-val" id="sD1">--</div></div>
+        <div class="glass metric"><div class="metric-lbl">Hub Store</div><div class="metric-val" id="sStore">--</div></div>
+        <div class="glass metric"><div class="metric-lbl">Usuários Ativos</div><div class="metric-val" id="sOnline">--</div></div>
+      </div>
+
+      <div class="glass" style="padding:20px;margin-bottom:20px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+          <strong style="font-size:15px;">Histórico de Usuários Online (24h)</strong>
+          <span class="tag-pill" id="peakBadge">Pico: --</span>
+        </div>
+        <canvas id="histChart" height="110" style="width:100%;display:block;"></canvas>
+      </div>
+
+      <div class="glass" style="padding:20px;">
+        <strong style="font-size:15px;display:block;margin-bottom:10px;">Changelog Ao Vivo</strong>
+        <ul id="clList" class="feat-list"></ul>
+      </div>
+    </section>
+
+    <footer>
+      <div>TempoHub Infrastructure Monitor • Atualizado sob demanda</div>
+      <a href="index.html">← Voltar para a Loja</a>
+    </footer>
+  </div>
+
+  <script>
+    const API = 'https://tempohub-log.pvkis-pdc.workers.dev';
+    async function probe(path) {
+      const t0 = performance.now();
+      try {
+        const r = await fetch(API + path + '?t=' + Date.now());
+        const ms = Math.round(performance.now() - t0);
+        const data = await r.json().catch(() => null);
+        return { ok: r.ok, ms, data };
+      } catch {
+        return { ok: false, ms: 0, data: null };
+      }
+    }
+
+    async function runChecks() {
+      const [c, rk, st, hist] = await Promise.all([probe('/config'), probe('/ranking'), probe('/community'), probe('/status/history')]);
+      document.getElementById('sApi').textContent = c.ok ? `${c.ms}ms • OK` : 'Offline';
+      document.getElementById('sD1').textContent = rk.ok ? `${rk.ms}ms • OK` : 'Erro';
+      document.getElementById('sStore').textContent = st.ok ? `${(st.data?.items || []).length} itens` : 'Erro';
+      document.getElementById('sOnline').textContent = c.ok ? String(c.data?.onlineCount ?? 0) : '--';
+
+      const allOk = c.ok && rk.ok;
+      const dot = document.getElementById('overallDot');
+      dot.className = 'dot' + (c.data?.maintenance ? ' warn' : (allOk ? '' : ' err'));
+      document.getElementById('overallTxt').textContent = c.data?.maintenance ? 'Em Manutenção' : (allOk ? 'Todos os Sistemas Operacionais' : 'Instabilidade Detectada');
+
+      const ul = document.getElementById('clList');
+      const items = (c.data && Array.isArray(c.data.changelog) && c.data.changelog.length) ? c.data.changelog : ['v3.0 • Obsidian Glass Storefront, Dashboard na Nuvem, Hub Store e Velych AI Neural'];
+      ul.innerHTML = items.map(x => `<li>${String(x).replace(/</g,'&lt;')}</li>`).join('');
+
+      const pts = (hist.data?.points || []).map(p => Number(p.online || 0));
+      const peak = pts.length ? Math.max(...pts) : 0;
+      document.getElementById('peakBadge').textContent = 'Pico 24h: ' + peak;
+      const cv = document.getElementById('histChart'), g = cv.getContext('2d');
+      cv.width = cv.clientWidth || 700;
+      g.clearRect(0, 0, cv.width, cv.height);
+      if (pts.length >= 2) {
+        const maxV = Math.max(1, peak);
+        g.strokeStyle = '#ff5b45'; g.lineWidth = 2.5; g.beginPath();
+        pts.forEach((v, i) => {
+          const x = (i / (pts.length - 1)) * cv.width;
+          const y = cv.height - 10 - ((v / maxV) * (cv.height - 20));
+          if (i === 0) g.moveTo(x, y); else g.lineTo(x, y);
+        });
+        g.stroke();
+      }
+    }
+    runChecks();
+  </script>
+</body>
+</html>

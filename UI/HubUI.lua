@@ -1167,6 +1167,7 @@ return function(ctx)
             sideList.Parent = sideScroll
             local sLay = Instance.new("UIListLayout")
             sLay.Padding = UDim.new(0, 2)
+            sLay.SortOrder = Enum.SortOrder.LayoutOrder
             sLay.Parent = sideList
 
             local activePill = Instance.new("Frame")
@@ -1230,11 +1231,13 @@ return function(ctx)
                 tr.Parent = mini
             end
 
-            -- Area de Conteudo Principal
+            -- Area de Conteudo Principal (camada fosca suave para leitura nitida sobre qualquer wallpaper)
             local contentArea = Instance.new("Frame")
             contentArea.Size = UDim2.new(1, -154, 1, 0)
             contentArea.Position = UDim2.new(0, 154, 0, 0)
-            contentArea.BackgroundTransparency = 1
+            contentArea.BackgroundColor3 = THEME.Bg
+            contentArea.BackgroundTransparency = 0.45
+            contentArea.BorderSizePixel = 0
             contentArea.ClipsDescendants = true
             contentArea.ZIndex = 6
             contentArea.Parent = body
@@ -1280,12 +1283,14 @@ return function(ctx)
                 Util.pad(sc, 14, 16, 16, 16)
 
                 local lay = Instance.new("UIListLayout")
-                lay.Padding = UDim.new(0, 8)
+                lay.Padding = UDim.new(0, 6)
+                lay.SortOrder = Enum.SortOrder.LayoutOrder
                 lay.Parent = sc
 
                 local hWrap = Instance.new("Frame")
-                hWrap.Size = UDim2.new(1, 0, 0, 38)
+                hWrap.Size = UDim2.new(1, 0, 0, 34)
                 hWrap.BackgroundTransparency = 1
+                hWrap.LayoutOrder = 0
                 hWrap.ZIndex = 7
                 hWrap.Parent = sc
 
@@ -1333,30 +1338,35 @@ return function(ctx)
                     Util.tween(nav.lbl, 0.18, { TextColor3 = isAct and THEME.Text or THEME.SubText })
                     if isAct then
                         local relY = nav.btn.AbsolutePosition.Y - sideScroll.AbsolutePosition.Y + sideScroll.CanvasPosition.Y
-                        Util.tween(activePill, 0.22, { Position = UDim2.new(0, 3, 0, relY + 8) }, Enum.EasingStyle.Quint)
+                        Util.tween(activePill, 0.2, { Position = UDim2.new(0, 2, 0, relY + 6) }, Enum.EasingStyle.Quint)
                     end
                 end
             end
 
+            local sideOrder = 0
             local function addSideCategory(label)
+                sideOrder = sideOrder + 1
                 local l = Instance.new("TextLabel")
                 l.Size = UDim2.new(1, 0, 0, 18)
                 l.BackgroundTransparency = 1
+                l.LayoutOrder = sideOrder
                 l.Text = label
                 l.Font = Enum.Font.GothamBold
-                l.TextSize = 9
+                l.TextSize = 8
                 l.TextColor3 = THEME.SubText
                 l.TextXAlignment = Enum.TextXAlignment.Left
                 l.ZIndex = 8
                 l.Parent = sideList
-                Util.pad(l, 4, 0, 0, 8)
+                Util.pad(l, 5, 0, 0, 6)
             end
 
             local function addNav(name, iconAsset, dotColor)
+                sideOrder = sideOrder + 1
                 local b = Instance.new("TextButton")
                 b.Size = UDim2.new(1, 0, 0, 28)
                 b.BackgroundColor3 = THEME.Card
                 b.BackgroundTransparency = 1
+                b.LayoutOrder = sideOrder
                 b.Text = ""
                 b.AutoButtonColor = false
                 b.ZIndex = 8
@@ -1641,6 +1651,7 @@ return function(ctx)
                     itemListWrap.Size = UDim2.new(1, 0, 0, 0)
                     itemListWrap.AutomaticSize = Enum.AutomaticSize.Y
                     itemListWrap.BackgroundTransparency = 1
+                    itemListWrap.LayoutOrder = 50
                     itemListWrap.ZIndex = 7
                     itemListWrap.Parent = subs["Itens"]
                     local ilLay = Instance.new("UIListLayout")
@@ -1785,6 +1796,7 @@ return function(ctx)
                 wpWrap.Size = UDim2.new(1, 0, 0, 0)
                 wpWrap.AutomaticSize = Enum.AutomaticSize.Y
                 wpWrap.BackgroundTransparency = 1
+                wpWrap.LayoutOrder = 50
                 wpWrap.ZIndex = 7
                 wpWrap.Parent = subs["Waypoints"]
                 local wpLay = Instance.new("UIListLayout")
@@ -1888,6 +1900,7 @@ return function(ctx)
                 plrWrap.Size = UDim2.new(1, 0, 0, 0)
                 plrWrap.AutomaticSize = Enum.AutomaticSize.Y
                 plrWrap.BackgroundTransparency = 1
+                plrWrap.LayoutOrder = 50
                 plrWrap.ZIndex = 7
                 plrWrap.Parent = subs["Servidor"]
                 local pLay = Instance.new("UIListLayout")
@@ -1972,6 +1985,82 @@ return function(ctx)
                     if pAddConn then pAddConn:Disconnect() end
                     if pRemConn then pRemConn:Disconnect() end
                 end)
+
+                -- Detector de Admin / Staff no Servidor
+                do
+                    UI.addSection(subs["Servidor"], "Detector de Admin / Staff")
+                    local staffDetect = false
+                    local staffAutoHop = false
+
+                    local function checkIsStaff(plr)
+                        if not plr or plr == Util.Services.Players.LocalPlayer then return false, nil end
+                        if game.CreatorType == Enum.CreatorType.User and plr.UserId == game.CreatorId then
+                            return true, "Criador do Jogo"
+                        end
+                        if game.CreatorType == Enum.CreatorType.Group and game.CreatorId > 0 then
+                            local okR, rank = pcall(function() return plr:GetRankInGroup(game.CreatorId) end)
+                            local okN, role = pcall(function() return plr:GetRoleInGroup(game.CreatorId) end)
+                            if okR and tonumber(rank) and tonumber(rank) >= 200 then
+                                return true, tostring(role or ("Rank " .. tostring(rank)))
+                            end
+                            if okN and type(role) == "string" then
+                                local rl = role:lower()
+                                if rl:find("admin", 1, true) or rl:find("staff", 1, true) or rl:find("owner", 1, true) or rl:find("dev", 1, true) or rl:find("mod", 1, true) or rl:find("founder", 1, true) or rl:find("creator", 1, true) then
+                                    return true, role
+                                end
+                            end
+                        end
+                        local okRb, inRb = pcall(function() return plr:IsInGroup(1200769) end)
+                        if okRb and inRb then return true, "Roblox Staff" end
+                        return false, nil
+                    end
+
+                    local function scanServerStaff(silentIfClean)
+                        task.spawn(function()
+                            local found = 0
+                            for _, plr in ipairs(Util.Services.Players:GetPlayers()) do
+                                local isSt, role = checkIsStaff(plr)
+                                if isSt then
+                                    found = found + 1
+                                    playSfx("toast")
+                                    notify("Staff Detectado!", plr.DisplayName .. " (@" .. plr.Name .. ") • " .. tostring(role), "warn")
+                                end
+                            end
+                            if found == 0 and not silentIfClean then
+                                notify("Detector de Staff", "Servidor limpo! Nenhum criador ou staff detectado.", "ok")
+                            elseif found > 0 and staffAutoHop then
+                                universal:serverHop("low")
+                            end
+                        end)
+                    end
+
+                    local stConn = Util.Services.Players.PlayerAdded:Connect(function(plr)
+                        if not staffDetect then return end
+                        task.spawn(function()
+                            local isSt, role = checkIsStaff(plr)
+                            if isSt then
+                                playSfx("toast")
+                                notify("Staff Entrou!", plr.DisplayName .. " (@" .. plr.Name .. ") • " .. tostring(role), "warn")
+                                if staffAutoHop then
+                                    task.wait(0.8)
+                                    universal:serverHop("low")
+                                end
+                            end
+                        end)
+                    end)
+                    table.insert(gameCleanup, function() if stConn then stConn:Disconnect() end end)
+
+                    UI.addToggle(subs["Servidor"], "Detector de Admin / Staff", "Avisa em tempo real se criador, dev ou moderador entrar no servidor", false, function(v)
+                        staffDetect = v
+                        if v then scanServerStaff(false) end
+                    end)
+                    UI.addToggle(subs["Servidor"], "Auto Server Hop se Staff Entrar", "Troca automaticamente para outro servidor ao detectar Staff/Criador", false, function(v)
+                        staffAutoHop = v
+                    end)
+                    UI.addActionCard(subs["Servidor"], "Verificar Staff Agora", "Escaneia todos os jogadores atualmente no servidor", "Verificar >", function()
+                        scanServerStaff(false)
+                    end)
+                end
                 UI.addToggle(subs["Servidor"], "Alertar Amigos / Alvos (Push)", "Envia notificacao Push quando um amigo ou nick entrar/sair", false, function(v)
                     watchEnabled = v
                 end)
@@ -2273,10 +2362,12 @@ return function(ctx)
                 pollWrap.Size = UDim2.new(1, 0, 0, 0)
                 pollWrap.AutomaticSize = Enum.AutomaticSize.Y
                 pollWrap.BackgroundTransparency = 1
+                pollWrap.LayoutOrder = 0
                 pollWrap.ZIndex = 7
                 pollWrap.Parent = cSubs["Chat & Enquete"]
                 local plLay = Instance.new("UIListLayout")
-                plLay.Padding = UDim.new(0, 6)
+                plLay.Padding = UDim.new(0, 5)
+                plLay.SortOrder = Enum.SortOrder.LayoutOrder
                 plLay.Parent = pollWrap
 
                 local function renderPoll(pd)
@@ -2299,10 +2390,12 @@ return function(ctx)
                 feedWrap.Size = UDim2.new(1, 0, 0, 0)
                 feedWrap.AutomaticSize = Enum.AutomaticSize.Y
                 feedWrap.BackgroundTransparency = 1
+                feedWrap.LayoutOrder = 50
                 feedWrap.ZIndex = 7
                 feedWrap.Parent = cSubs["Chat & Enquete"]
                 local fLay = Instance.new("UIListLayout")
                 fLay.Padding = UDim.new(0, 5)
+                fLay.SortOrder = Enum.SortOrder.LayoutOrder
                 fLay.Parent = feedWrap
 
                 local function renderChat(msgs)
@@ -2382,10 +2475,12 @@ return function(ctx)
                     rkWrap.Size = UDim2.new(1, 0, 0, 0)
                     rkWrap.AutomaticSize = Enum.AutomaticSize.Y
                     rkWrap.BackgroundTransparency = 1
+                    rkWrap.LayoutOrder = 50
                     rkWrap.ZIndex = 7
                     rkWrap.Parent = cSubs["Ranking Top 10"]
                     local rkLay = Instance.new("UIListLayout")
-                    rkLay.Padding = UDim.new(0, 6)
+                    rkLay.Padding = UDim.new(0, 5)
+                    rkLay.SortOrder = Enum.SortOrder.LayoutOrder
                     rkLay.Parent = rkWrap
 
                     local function renderRanking()
@@ -2775,6 +2870,7 @@ return function(ctx)
                     onWrap.Size = UDim2.new(1, 0, 0, 0)
                     onWrap.AutomaticSize = Enum.AutomaticSize.Y
                     onWrap.BackgroundTransparency = 1
+                    onWrap.LayoutOrder = 50
                     onWrap.ZIndex = 7
                     onWrap.Parent = aSubs["Online"]
                     local onLay = Instance.new("UIListLayout")
