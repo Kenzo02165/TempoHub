@@ -15,38 +15,325 @@ return function(S)
     -- 1. PRINCIPAL (Visao Geral, Essenciais, Presets, Slots, Conquistas)
     -- =========================================================
     function Pages.buildPrincipal(page)
-        local subs = UI.createSubTabs(page, { "Visao Geral", "Essenciais", "Presets & Slots", "Perfil & Historico" })
-        local pOver, pEss, pPre, pHist = subs["Visao Geral"], subs["Essenciais"], subs["Presets & Slots"], subs["Perfil & Historico"]
+        local subs = UI.createSubTabs(page, { "Painel Bento", "Essenciais", "Presets & Slots", "Perfil & Historico" })
+        local pOver, pEss, pPre, pHist = subs["Painel Bento"], subs["Essenciais"], subs["Presets & Slots"], subs["Perfil & Historico"]
 
         local lvl, curXp, maxXp = stats and stats:getLevel() or 1, 0, 100
         local displayUser = S.GetDisplayUser()
 
-        local _, setStatusCard = UI.addInfoCard(
-            pOver,
-            "VELYCH  •  BEYOND THE LIMITS",
-            string.format("Conta: %s (%s)\nLicenca: %s  |  Nivel %d (%d/%d XP)\nJogo: %s  |  Executor: %s",
-                displayUser, tostring(S.Account.tier), Util.formatRemaining(S.Account.expiresAt),
-                lvl, curXp, maxXp, tostring(S.Detected.gameName), Util.getExecutorName()),
-            "ONLINE"
-        )
+        -- =========================================================
+        -- BENTO GRID 3 COLUNAS (ESTILO VELYCH ENTERPRISE)
+        -- =========================================================
+        local PAL = {
+            Card    = Color3.fromRGB(20, 19, 36),
+            Input   = Color3.fromRGB(28, 26, 50),
+            Border  = Color3.fromRGB(64, 54, 106),
+            Accent  = Color3.fromRGB(139, 92, 246),
+            Glow    = Color3.fromRGB(192, 132, 252),
+            Text    = Color3.fromRGB(244, 245, 255),
+            Sub     = Color3.fromRGB(148, 152, 186),
+            Online  = Color3.fromRGB(52, 211, 153),
+        }
 
-        UI.addInfoCard(
-            pOver,
-            "Status dos Modulos",
-            string.format("Detector: %s (%s)\nWorker API: %s\nVoz Neural: %s",
-                tostring(S.Detected.tabName), tostring(S.Detected.badge),
-                tostring(Util.Config and Util.Config.RelayUrl or "Conectado"),
-                tostring(profiles.data.voiceName or "Aoede")),
-            "ATIVOS"
-        )
+        local gridWrap = Instance.new("Frame")
+        gridWrap.Name = "VelychBentoGrid"
+        gridWrap.Size = UDim2.new(1, 0, 0, 444)
+        gridWrap.BackgroundTransparency = 1
+        gridWrap.ZIndex = 8
+        gridWrap.Parent = pOver
 
-        UI.addSection(pOver, "Atalhos Rapidos de Sessao")
-        UI.addActionCard(pOver, "Abrir Modulo: " .. tostring(S.Detected.tabName), "Pular direto para as funcoes deste jogo", "Abrir >", function()
+        local gridLay = Instance.new("UIGridLayout")
+        gridLay.CellSize = UDim2.new(0.326, 0, 0, 214)
+        gridLay.CellPadding = UDim2.new(0.011, 0, 0, 10)
+        gridLay.SortOrder = Enum.SortOrder.LayoutOrder
+        gridLay.Parent = gridWrap
+
+        local function mkBentoCard(order, title)
+            local card = Instance.new("Frame")
+            card.LayoutOrder = order
+            card.BackgroundColor3 = PAL.Card
+            card.BackgroundTransparency = 0.08
+            card.ClipsDescendants = true
+            card.ZIndex = 9
+            card.Parent = gridWrap
+            Util.corner(card, 11)
+            Util.stroke(card, PAL.Border, 1.1, 0.25)
+
+            local topBar = Instance.new("Frame")
+            topBar.Size = UDim2.new(1, 0, 0, 2)
+            topBar.BackgroundColor3 = PAL.Accent
+            topBar.BorderSizePixel = 0
+            topBar.ZIndex = 10
+            topBar.Parent = card
+
+            local hdr = Instance.new("TextLabel")
+            hdr.Size = UDim2.new(1, -20, 0, 24)
+            hdr.Position = UDim2.new(0, 10, 0, 6)
+            hdr.BackgroundTransparency = 1
+            hdr.Text = title
+            hdr.Font = Enum.Font.GothamBlack
+            hdr.TextSize = 12
+            hdr.TextColor3 = PAL.Text
+            hdr.TextXAlignment = Enum.TextXAlignment.Left
+            hdr.ZIndex = 10
+            hdr.Parent = card
+
+            local div = Instance.new("Frame")
+            div.Size = UDim2.new(1, -20, 0, 1)
+            div.Position = UDim2.new(0, 10, 0, 31)
+            div.BackgroundColor3 = PAL.Border
+            div.BackgroundTransparency = 0.45
+            div.BorderSizePixel = 0
+            div.ZIndex = 10
+            div.Parent = card
+
+            local body = Instance.new("Frame")
+            body.Size = UDim2.new(1, -20, 1, -38)
+            body.Position = UDim2.new(0, 10, 0, 36)
+            body.BackgroundTransparency = 1
+            body.ZIndex = 10
+            body.Parent = card
+            local lay = Instance.new("UIListLayout")
+            lay.Padding = UDim.new(0, 6)
+            lay.SortOrder = Enum.SortOrder.LayoutOrder
+            lay.Parent = body
+            return body
+        end
+
+        local function addMiniToggle(parent, title, sub, initVal, cb)
+            local state = (initVal == true)
+            local row = Instance.new("Frame")
+            row.Size = UDim2.new(1, 0, 0, 28)
+            row.BackgroundTransparency = 1
+            row.ZIndex = 11
+            row.Parent = parent
+
+            local t1 = Instance.new("TextLabel")
+            t1.Size = UDim2.new(1, -44, 0, 14)
+            t1.BackgroundTransparency = 1
+            t1.Text = title
+            t1.Font = Enum.Font.GothamBold
+            t1.TextSize = 10
+            t1.TextColor3 = PAL.Text
+            t1.TextXAlignment = Enum.TextXAlignment.Left
+            t1.TextTruncate = Enum.TextTruncate.AtEnd
+            t1.ZIndex = 11
+            t1.Parent = row
+
+            local t2 = Instance.new("TextLabel")
+            t2.Size = UDim2.new(1, -44, 0, 11)
+            t2.Position = UDim2.new(0, 0, 0, 14)
+            t2.BackgroundTransparency = 1
+            t2.Text = sub
+            t2.Font = Enum.Font.Gotham
+            t2.TextSize = 8
+            t2.TextColor3 = PAL.Sub
+            t2.TextXAlignment = Enum.TextXAlignment.Left
+            t2.TextTruncate = Enum.TextTruncate.AtEnd
+            t2.ZIndex = 11
+            t2.Parent = row
+
+            local sw = Instance.new("TextButton")
+            sw.Size = UDim2.new(0, 34, 0, 18)
+            sw.Position = UDim2.new(1, -34, 0.5, -9)
+            sw.BackgroundColor3 = state and PAL.Accent or PAL.Input
+            sw.Text = ""
+            sw.AutoButtonColor = false
+            sw.ZIndex = 12
+            sw.Parent = row
+            Util.corner(sw, 9)
+            Util.stroke(sw, state and PAL.Glow or PAL.Border, 1, 0.30)
+
+            local knob = Instance.new("Frame")
+            knob.Size = UDim2.new(0, 12, 0, 12)
+            knob.Position = state and UDim2.new(1, -15, 0.5, -6) or UDim2.new(0, 3, 0.5, -6)
+            knob.BackgroundColor3 = PAL.Text
+            knob.BorderSizePixel = 0
+            knob.ZIndex = 13
+            knob.Parent = sw
+            Util.corner(knob, 6)
+
+            sw.MouseButton1Click:Connect(function()
+                state = not state
+                Util.tween(sw, 0.14, { BackgroundColor3 = state and PAL.Accent or PAL.Input })
+                Util.tween(knob, 0.14, { Position = state and UDim2.new(1, -15, 0.5, -6) or UDim2.new(0, 3, 0.5, -6) })
+                if cb then pcall(cb, state) end
+            end)
+        end
+
+        local function addMiniBtn(parent, title, sub, btnTxt, cb)
+            local row = Instance.new("Frame")
+            row.Size = UDim2.new(1, 0, 0, 28)
+            row.BackgroundTransparency = 1
+            row.ZIndex = 11
+            row.Parent = parent
+
+            local t1 = Instance.new("TextLabel")
+            t1.Size = UDim2.new(1, -68, 0, 14)
+            t1.BackgroundTransparency = 1
+            t1.Text = title
+            t1.Font = Enum.Font.GothamBold
+            t1.TextSize = 10
+            t1.TextColor3 = PAL.Text
+            t1.TextXAlignment = Enum.TextXAlignment.Left
+            t1.TextTruncate = Enum.TextTruncate.AtEnd
+            t1.ZIndex = 11
+            t1.Parent = row
+
+            local t2 = Instance.new("TextLabel")
+            t2.Size = UDim2.new(1, -68, 0, 11)
+            t2.Position = UDim2.new(0, 0, 0, 14)
+            t2.BackgroundTransparency = 1
+            t2.Text = sub
+            t2.Font = Enum.Font.Gotham
+            t2.TextSize = 8
+            t2.TextColor3 = PAL.Sub
+            t2.TextXAlignment = Enum.TextXAlignment.Left
+            t2.TextTruncate = Enum.TextTruncate.AtEnd
+            t2.ZIndex = 11
+            t2.Parent = row
+
+            local b = Instance.new("TextButton")
+            b.Size = UDim2.new(0, 62, 0, 22)
+            b.Position = UDim2.new(1, -62, 0.5, -11)
+            b.BackgroundColor3 = PAL.Accent
+            b.Text = btnTxt
+            b.Font = Enum.Font.GothamBold
+            b.TextSize = 9
+            b.TextColor3 = PAL.Text
+            b.AutoButtonColor = false
+            b.ZIndex = 12
+            b.Parent = row
+            Util.corner(b, 6)
+            b.MouseButton1Click:Connect(function()
+                if cb then pcall(cb) end
+            end)
+        end
+
+        -- CARD 1: VISUAIS
+        local cVis = mkBentoCard(1, "Visuais")
+        addMiniToggle(cVis, "ESP Players", "Mostra jogadores", visuals.cfg.enabled, function(v)
+            visuals.cfg.enabled = v
+        end)
+        addMiniToggle(cVis, "ESP Boxes", "Caixas ao redor", visuals.cfg.box, function(v)
+            visuals.cfg.box = v
+            if v then visuals.cfg.enabled = true end
+        end)
+        addMiniToggle(cVis, "ESP Tracers", "Linhas para jogadores", visuals.cfg.tracers, function(v)
+            visuals.cfg.tracers = v
+            if v then visuals.cfg.enabled = true end
+        end)
+        addMiniToggle(cVis, "Nome Tags", "Mostra nomes e distancia", visuals.cfg.name, function(v)
+            visuals.cfg.name = v
+            if v then visuals.cfg.enabled = true end
+        end)
+        addMiniToggle(cVis, "Highlight Items", "Destaca itens no mapa", visuals.cfg.itemRadar, function(v)
+            visuals:setItemRadar(v)
+        end)
+
+        -- CARD 2: MOVIMENTO
+        local cMov = mkBentoCard(2, "Movimento")
+        addMiniToggle(cMov, "Speed Boost", "Velocidade aumentada", universal.lockSpeed, function(v)
+            universal.walkSpeed = v and math.max(universal.walkSpeed or 16, 48) or 16
+            universal.lockSpeed = v
+        end)
+        addMiniToggle(cMov, "Fly Livre", "Voe livremente (F7)", universal.fly, function(v)
+            universal:setFly(v)
+        end)
+        addMiniToggle(cMov, "Noclip", "Atravessar paredes", universal.noclip, function(v)
+            universal:setNoclip(v)
+        end)
+        addMiniToggle(cMov, "Auto Sprint", "Stamina infinita", universal.autoSprint, function(v)
+            universal:setAutoSprint(v)
+        end)
+        addMiniToggle(cMov, "Infinite Jump", "Pular no ar", universal.infJump, function(v)
+            universal.infJump = v
+        end)
+
+        -- CARD 3: MISC & PLAYER
+        local cMisc = mkBentoCard(3, "Misc & Player")
+        addMiniToggle(cMisc, "Anti AFK", "Evita desconexao", universal.antiAfk, function(v)
+            universal.antiAfk = v
+        end)
+        addMiniToggle(cMisc, "Auto Clicker", "Cliques automaticos (F6)", universal.autoClick, function(v)
+            universal:setAutoClick(v)
+        end)
+        addMiniToggle(cMisc, "China Hat 3D", "Cone luminoso RGB", visuals.cfg.chinaHat, function(v)
+            visuals.cfg.chinaHat = v
+        end)
+        addMiniToggle(cMisc, "Destravar Mouse", "Ponteiro livre 1a pessoa", S.GetUnlockMouse(), function(v)
+            S.SetUnlockMouse(v)
+        end)
+        addMiniBtn(cMisc, "Anti Lag", "Otimizar FPS agora", "Aplicar", function()
+            universal:applyFpsBoost()
+            notify("Anti Lag", "FPS Boost aplicado!", "ok")
+        end)
+
+        -- CARD 4: TELEPORTE
+        local cTp = mkBentoCard(4, "Teleporte")
+        local savedCFrame = nil
+        addMiniBtn(cTp, "Salvar Posicao", "Marca sua base atual", "Definir", function()
+            local lp = Util.Services.Players and Util.Services.Players.LocalPlayer
+            local hrp = lp and lp.Character and lp.Character:FindFirstChild("HumanoidRootPart")
+            if hrp then
+                savedCFrame = hrp.CFrame
+                notify("Teleporte", "Posicao salva com sucesso!", "ok")
+            end
+        end)
+        addMiniBtn(cTp, "Teleport to Base", "Volta para posicao salva", "Teleportar", function()
+            local lp = Util.Services.Players and Util.Services.Players.LocalPlayer
+            local hrp = lp and lp.Character and lp.Character:FindFirstChild("HumanoidRootPart")
+            if hrp and savedCFrame then
+                hrp.CFrame = savedCFrame
+                notify("Teleporte", "Teleportado para a base!", "ok")
+            else
+                notify("Teleporte", "Salve uma posicao primeiro.", "warn")
+            end
+        end)
+        addMiniBtn(cTp, "Teleporte Completo", "Jogadores e waypoints", "Abrir", function()
+            S.SwitchTab("Teleporte")
+        end)
+        addMiniBtn(cTp, "Modulo do Jogo", tostring(S.Detected.tabName or "Jogo"), "Abrir", function()
             S.SwitchTab(S.Detected.tabName)
         end)
-        UI.addActionCard(pOver, "Abrir IA Velych", "Alterna a janela de conversa da assistente a direita", "Conversar >", function()
+
+        -- CARD 5: SCRIPTS & IA
+        local cScr = mkBentoCard(5, "Scripts & IA")
+        addMiniBtn(cScr, "IA Velych", "Assistente inteligente", "Abrir", function()
             if S.VelychAI then S.VelychAI.setPanelOpen(true) end
         end)
+        addMiniBtn(cScr, "Scripts & Social", "Executar scripts custom", "Abrir", function()
+            S.SwitchTab("Scripts & Social")
+        end)
+        addMiniBtn(cScr, "Midia & Piano", "Auto-Piano 61 teclas", "Abrir", function()
+            S.SwitchTab("Midia & Piano")
+        end)
+        addMiniBtn(cScr, "Desligar Tudo", "Reset geral dos modulos", "Reset", function()
+            S.ResetAllModules()
+            notify("Reset", "Todos os modulos foram desligados.", "warn")
+        end)
+
+        -- CARD 6: CONFIGURACOES RAPIDAS
+        local cCfg = mkBentoCard(6, "Configuracoes Rapidas")
+        addMiniToggle(cCfg, "Auto-Reinject", "Reexecuta apos hop", profiles.data.autoReinject ~= false, function(v)
+            profiles.data.autoReinject = v
+            universal.autoReinject = v
+            profiles:save()
+        end)
+        addMiniToggle(cCfg, "Modo Streamer", "Oculta seu nick", profiles.data.streamerMode == true, function(v)
+            S.SetStreamerMode(v)
+        end)
+        addMiniBtn(cCfg, "Modo Farm", "Anti-AFK + AutoClick + FPS", "Ativar", function()
+            universal.antiAfk = true
+            universal:setAutoClick(true)
+            universal:applyUltraFps()
+            notify("Modo Farm", "Combo Farm ativado!", "ok")
+        end)
+        addMiniBtn(cCfg, "Configuracoes", "Temas, teclas e nuvem", "Abrir", function()
+            S.SwitchTab("Config")
+        end)
+
+        local setStatusCard = function() end
 
         -- ESSENCIAIS
         local accEss = UI.addAccordion(pEss, "Controles Essenciais", "Funcoes mais usadas em 1 clique", true)

@@ -248,7 +248,7 @@ return function(ctx)
 
             local function hasPremium()
                 if previewFreeMode then return false end
-                return account and account.isVip == true
+                return account and (account.isVip == true or account.isPremium == true or account.isOwner == true)
             end
 
             local function getDisplayUser()
