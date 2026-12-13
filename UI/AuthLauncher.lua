@@ -34,6 +34,26 @@ return function(ctx)
     }
 
     local DISCORD_URL = "https://discord.gg/tfbJDjdHMt"
+    local MASCOT_VIDEO_URL = "https://raw.githubusercontent.com/Kenzo02165/TempoHub/main/Assets/velych_mascot.mp4"
+    local MASCOT_VIDEO_FILE = "Velych_Mascot_v1.mp4"
+
+    local function loadMascotVideoAsset()
+        local getAsset = getcustomasset or getsynasset
+        if not (getAsset and writefile and isfile) then return nil end
+        local ok, asset = pcall(function()
+            if not isfile(MASCOT_VIDEO_FILE) then
+                local bytes = game:HttpGet(MASCOT_VIDEO_URL)
+                if type(bytes) == "string" and #bytes > 1000 then
+                    writefile(MASCOT_VIDEO_FILE, bytes)
+                end
+            end
+            if isfile(MASCOT_VIDEO_FILE) then
+                return getAsset(MASCOT_VIDEO_FILE)
+            end
+            return nil
+        end)
+        return ok and asset or nil
+    end
 
     local function copyDiscord()
         if setclipboard then
@@ -870,7 +890,7 @@ return function(ctx)
             footLinks.ZIndex = 16
             footLinks.Parent = centerCol
 
-            -- RIGHT COLUMN (NOSSA LOGO VELYCH EM DESTAQUE)
+            -- RIGHT COLUMN (VIDEO DO PERSONAGEM COM AUDIO + FALLBACK LOGO VELYCH)
             local rightCol = Instance.new("Frame")
             rightCol.Size = UDim2.new(0, 168, 1, -116)
             rightCol.Position = UDim2.new(1, -188, 0, 102)
@@ -883,11 +903,19 @@ return function(ctx)
             brandBox.Position = UDim2.new(0, 0, 0, 24)
             brandBox.BackgroundColor3 = PAL.Surface
             brandBox.BackgroundTransparency = 0.14
+            brandBox.ClipsDescendants = true
             brandBox.ZIndex = 15
             brandBox.Parent = rightCol
             Util.corner(brandBox, 14)
             Util.stroke(brandBox, PAL.Accent, 1.2, 0.35)
             applyGrad(brandBox, Color3.fromRGB(36, 22, 68), Color3.fromRGB(16, 14, 30), 140)
+
+            -- Fallback visual (Logo Velych) enquanto carrega ou se o executor nao suportar VideoFrame
+            local fallbackGrp = Instance.new("Frame")
+            fallbackGrp.Size = UDim2.new(1, 0, 1, 0)
+            fallbackGrp.BackgroundTransparency = 1
+            fallbackGrp.ZIndex = 16
+            fallbackGrp.Parent = brandBox
 
             local ring = Instance.new("Frame")
             ring.Size = UDim2.new(0, 102, 0, 102)
@@ -895,7 +923,7 @@ return function(ctx)
             ring.BackgroundColor3 = PAL.Accent
             ring.BackgroundTransparency = 0.88
             ring.ZIndex = 16
-            ring.Parent = brandBox
+            ring.Parent = fallbackGrp
             Util.corner(ring, 51)
             Util.stroke(ring, PAL.AccentGlow, 1.4, 0.30)
 
@@ -910,7 +938,7 @@ return function(ctx)
             bName.TextSize = 18
             bName.TextColor3 = PAL.Text
             bName.ZIndex = 17
-            bName.Parent = brandBox
+            bName.Parent = fallbackGrp
 
             local bTag = Instance.new("TextLabel")
             bTag.Size = UDim2.new(1, -16, 0, 14)
@@ -921,7 +949,7 @@ return function(ctx)
             bTag.TextSize = 8
             bTag.TextColor3 = PAL.AccentGlow
             bTag.ZIndex = 17
-            bTag.Parent = brandBox
+            bTag.Parent = fallbackGrp
 
             local bVer = Instance.new("TextLabel")
             bVer.Size = UDim2.new(0, 122, 0, 22)
@@ -933,9 +961,57 @@ return function(ctx)
             bVer.TextSize = 8
             bVer.TextColor3 = PAL.SubText
             bVer.ZIndex = 17
-            bVer.Parent = brandBox
+            bVer.Parent = fallbackGrp
             Util.corner(bVer, 11)
             Util.stroke(bVer, PAL.BorderSoft, 1, 0.35)
+
+            -- Carrega o video MP4 com audio em background via getcustomasset
+            local mascotVid = nil
+            task.spawn(function()
+                local assetId = loadMascotVideoAsset()
+                if not (assetId and alive and brandBox and brandBox.Parent) then return end
+                local okV, vf = pcall(function()
+                    local v = Instance.new("VideoFrame")
+                    v.Name = "VelychMascotVideo"
+                    v.Size = UDim2.new(1, 0, 1, 0)
+                    v.BackgroundTransparency = 1
+                    v.Video = assetId
+                    v.Looped = true
+                    v.Volume = 0.65
+                    v.ZIndex = 18
+                    v.Parent = brandBox
+                    Util.corner(v, 14)
+                    v:Play()
+                    return v
+                end)
+                if okV and vf then
+                    mascotVid = vf
+                    fallbackGrp.Visible = false
+
+                    -- Botao discreto de Som ON/OFF no canto inferior direito do video
+                    local muted = false
+                    local muteBtn = Instance.new("TextButton")
+                    muteBtn.Size = UDim2.new(0, 52, 0, 20)
+                    muteBtn.Position = UDim2.new(1, -58, 1, -26)
+                    muteBtn.BackgroundColor3 = PAL.BgDeep
+                    muteBtn.BackgroundTransparency = 0.25
+                    muteBtn.Text = "SOM: ON"
+                    muteBtn.Font = Enum.Font.GothamBold
+                    muteBtn.TextSize = 8
+                    muteBtn.TextColor3 = PAL.Text
+                    muteBtn.AutoButtonColor = false
+                    muteBtn.ZIndex = 20
+                    muteBtn.Parent = brandBox
+                    Util.corner(muteBtn, 6)
+                    Util.stroke(muteBtn, PAL.BorderSoft, 1, 0.3)
+                    muteBtn.MouseButton1Click:Connect(function()
+                        muted = not muted
+                        vf.Volume = muted and 0 or 0.65
+                        muteBtn.Text = muted and "SOM: OFF" or "SOM: ON"
+                        muteBtn.TextColor3 = muted and PAL.Muted or PAL.Text
+                    end)
+                end
+            end)
 
             local actBar = Instance.new("Frame")
             actBar.Size = UDim2.new(1, 0, 0, 34)

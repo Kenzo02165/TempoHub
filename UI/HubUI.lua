@@ -266,8 +266,8 @@ return function(ctx)
             S.GetTheme = function() return THEME end
             S.HookTheme = hookTheme
 
-            -- Calcula dimensoes responsivas da janela principal
-            local w0, h0, vp0 = FrostTokens.computeResponsiveWindowSize(740, 486, uiScale)
+            -- Calcula dimensoes responsivas da janela principal (layout amplo estilo Velych Enterprise)
+            local w0, h0, vp0 = FrostTokens.computeResponsiveWindowSize(824, 512, uiScale)
             local isMaximized = false
 
             win = Instance.new("Frame")
@@ -275,13 +275,13 @@ return function(ctx)
             win.Size = UDim2.new(0, w0, 0, h0)
             win.Position = UDim2.new(0.5, -math.floor(w0 * 0.5), 0.5, -math.floor(h0 * 0.5))
             win.BackgroundColor3 = THEME.Bg
-            win.BackgroundTransparency = math.clamp(glassDim * 0.45 + 0.04, 0.06, 0.48)
+            win.BackgroundTransparency = math.clamp(glassDim * 0.35 + 0.04, 0.04, 0.40)
             win.ClipsDescendants = true
             win.Active = true
             win.ZIndex = 4
             win.Parent = screenGui
             Util.corner(win, FrostTokens.Radius.Window)
-            local winStroke = Util.stroke(win, THEME.Border, 1.2, 0.24)
+            local winStroke = Util.stroke(win, THEME.Accent, 1.4, 0.24)
 
             -- Destrava cursor em jogos 1a pessoa quando aberto
             local modalBtn = Instance.new("TextButton")
@@ -408,25 +408,26 @@ return function(ctx)
             navLay.SortOrder = Enum.SortOrder.LayoutOrder
             navLay.Parent = navScroll
 
-            -- Card inferior de Perfil na Sidebar
+            -- Card inferior de Perfil na Sidebar (com barra XP estilo Velych)
             local profCard = Instance.new("Frame")
-            profCard.Size = UDim2.new(1, -16, 0, 44)
-            profCard.Position = UDim2.new(0, 8, 1, -52)
+            profCard.Size = UDim2.new(1, -16, 0, 52)
+            profCard.Position = UDim2.new(0, 8, 1, -60)
             profCard.BackgroundColor3 = THEME.Card
-            profCard.BackgroundTransparency = 0.24
+            profCard.BackgroundTransparency = 0.14
             profCard.ZIndex = 8
             profCard.Parent = sidebar
-            Util.corner(profCard, 9)
-            local profStroke = Util.stroke(profCard, THEME.Border, 1, 0.45)
+            Util.corner(profCard, 10)
+            local profStroke = Util.stroke(profCard, THEME.Border, 1, 0.30)
 
             local profAv = Instance.new("ImageLabel")
-            profAv.Size = UDim2.new(0, 28, 0, 28)
-            profAv.Position = UDim2.new(0, 8, 0.5, -14)
+            profAv.Size = UDim2.new(0, 30, 0, 30)
+            profAv.Position = UDim2.new(0, 8, 0, 8)
             profAv.BackgroundColor3 = THEME.Input
             profAv.BorderSizePixel = 0
             profAv.ZIndex = 9
             profAv.Parent = profCard
-            Util.corner(profAv, 14)
+            Util.corner(profAv, 15)
+            Util.stroke(profAv, THEME.Accent, 1.2, 0.20)
             task.spawn(function()
                 local lp = Util.Services.Players and Util.Services.Players.LocalPlayer
                 if lp then
@@ -439,10 +440,10 @@ return function(ctx)
 
             local profUserLbl = Instance.new("TextLabel")
             profUserLbl.Size = UDim2.new(1, -48, 0, 14)
-            profUserLbl.Position = UDim2.new(0, 42, 0, 7)
+            profUserLbl.Position = UDim2.new(0, 44, 0, 7)
             profUserLbl.BackgroundTransparency = 1
             profUserLbl.Text = getDisplayUser()
-            profUserLbl.Font = Enum.Font.GothamBold
+            profUserLbl.Font = Enum.Font.GothamBlack
             profUserLbl.TextSize = 10
             profUserLbl.TextColor3 = THEME.Text
             profUserLbl.TextXAlignment = Enum.TextXAlignment.Left
@@ -452,16 +453,33 @@ return function(ctx)
 
             local profTierLbl = Instance.new("TextLabel")
             profTierLbl.Size = UDim2.new(1, -48, 0, 11)
-            profTierLbl.Position = UDim2.new(0, 42, 0, 23)
+            profTierLbl.Position = UDim2.new(0, 44, 0, 22)
             profTierLbl.BackgroundTransparency = 1
-            profTierLbl.Text = tostring(account.tier or "Free")
-            profTierLbl.Font = Enum.Font.GothamSemibold
-            profTierLbl.TextSize = 9
-            profTierLbl.TextColor3 = THEME.Accent2 or THEME.Accent
+            profTierLbl.Text = tostring(account.tier or "Premium") .. " • AGARTHA"
+            profTierLbl.Font = Enum.Font.GothamBold
+            profTierLbl.TextSize = 8
+            profTierLbl.TextColor3 = THEME.Warn or THEME.Accent2
             profTierLbl.TextXAlignment = Enum.TextXAlignment.Left
             profTierLbl.TextTruncate = Enum.TextTruncate.AtEnd
             profTierLbl.ZIndex = 9
             profTierLbl.Parent = profCard
+
+            local xpBg = Instance.new("Frame")
+            xpBg.Size = UDim2.new(1, -16, 0, 4)
+            xpBg.Position = UDim2.new(0, 8, 1, -9)
+            xpBg.BackgroundColor3 = THEME.Input
+            xpBg.BorderSizePixel = 0
+            xpBg.ZIndex = 9
+            xpBg.Parent = profCard
+            Util.corner(xpBg, 2)
+
+            local xpFill = Instance.new("Frame")
+            xpFill.Size = UDim2.new(0.84, 0, 1, 0)
+            xpFill.BackgroundColor3 = THEME.Accent
+            xpFill.BorderSizePixel = 0
+            xpFill.ZIndex = 10
+            xpFill.Parent = xpBg
+            Util.corner(xpFill, 2)
 
             -- =========================================================
             -- TOPBAR + BUSCA RAPIDA (CTRL+K) + CONTROLES
@@ -500,14 +518,27 @@ return function(ctx)
             topGameLbl.Size = UDim2.new(1, -306, 0, 11)
             topGameLbl.Position = UDim2.new(0, 14, 0, 26)
             topGameLbl.BackgroundTransparency = 1
-            topGameLbl.Text = tostring(Detected.gameName) .. "  •  " .. tostring(Detected.badge)
-            topGameLbl.Font = Enum.Font.Gotham
+            topGameLbl.Text = "Injetado com sucesso • Conexao Estavel"
+            topGameLbl.Font = Enum.Font.GothamSemibold
             topGameLbl.TextSize = 9
-            topGameLbl.TextColor3 = THEME.SubText
+            topGameLbl.TextColor3 = THEME.Success or Color3.fromRGB(52, 211, 153)
             topGameLbl.TextXAlignment = Enum.TextXAlignment.Left
             topGameLbl.TextTruncate = Enum.TextTruncate.AtEnd
             topGameLbl.ZIndex = 8
             topGameLbl.Parent = topbar
+            task.spawn(function()
+                while alive and topGameLbl and topGameLbl.Parent do
+                    local pingMs = 0
+                    pcall(function()
+                        local lp = Util.Services.Players and Util.Services.Players.LocalPlayer
+                        if lp and lp.GetNetworkPing then
+                            pingMs = math.floor(lp:GetNetworkPing() * 1000 + 0.5)
+                        end
+                    end)
+                    topGameLbl.Text = string.format("Injetado com sucesso • Conexao Estavel (%dms) • %s", pingMs, tostring(Detected.gameName or "Roblox"))
+                    task.wait(2)
+                end
+            end)
 
             local quickSearch = Instance.new("TextBox")
             quickSearch.Size = UDim2.new(0, 178, 0, 26)

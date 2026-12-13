@@ -118,47 +118,47 @@ return function(Util)
         local box = Instance.new("Frame")
         box.Size = UDim2.new(0, sz, 0, sz)
         box.Position = pos
-        box.BackgroundColor3 = THEME.Card
-        box.BackgroundTransparency = 0.15
+        box.BackgroundColor3 = Color3.fromRGB(24, 18, 46)
+        box.BackgroundTransparency = 0.05
         box.ClipsDescendants = true
         box.ZIndex = (parent.ZIndex or 5) + 2
         box.Parent = parent
-        Util.corner(box, math.max(8, math.floor(sz * 0.28)))
-        local st = Util.stroke(box, THEME.Accent, 1.4, 0.18)
+        Util.corner(box, math.max(7, math.floor(sz * 0.25)))
+        local st = Util.stroke(box, THEME.Accent2 or THEME.Accent, 1.4, 0.16)
+
+        local grad = Instance.new("UIGradient")
+        grad.Color = ColorSequence.new({
+            ColorSequenceKeypoint.new(0, Color3.fromRGB(58, 30, 112)),
+            ColorSequenceKeypoint.new(1, Color3.fromRGB(16, 13, 30))
+        })
+        grad.Rotation = 135
+        grad.Parent = box
+
+        local crown = Instance.new("Frame")
+        crown.Size = UDim2.new(0.42, 0, 0, math.max(2, math.floor(sz * 0.06)))
+        crown.Position = UDim2.new(0.29, 0, 0.14, 0)
+        crown.BackgroundColor3 = THEME.Accent2 or THEME.Accent
+        crown.BorderSizePixel = 0
+        crown.ZIndex = box.ZIndex + 1
+        crown.Parent = box
+        Util.corner(crown, 2)
 
         local ft = Instance.new("TextLabel")
-        ft.Size = UDim2.new(1, 0, 1, 0)
+        ft.Size = UDim2.new(1, 0, 0.78, 0)
+        ft.Position = UDim2.new(0, 0, 0.18, 0)
         ft.BackgroundTransparency = 1
         ft.Text = "V"
         ft.Font = Enum.Font.GothamBlack
-        ft.TextSize = math.max(11, math.floor(sz * 0.48))
-        ft.TextColor3 = THEME.Accent2 or THEME.Accent
-        ft.ZIndex = box.ZIndex + 1
+        ft.TextSize = math.max(12, math.floor(sz * 0.58))
+        ft.TextColor3 = Color3.fromRGB(248, 247, 255)
+        ft.ZIndex = box.ZIndex + 2
         ft.Parent = box
-
-        local img = Instance.new("ImageLabel")
-        img.Size = UDim2.new(1, 0, 1, 0)
-        img.BackgroundTransparency = 1
-        img.ScaleType = Enum.ScaleType.Crop
-        img.ZIndex = box.ZIndex + 2
-        img.Parent = box
-        Util.corner(img, math.max(8, math.floor(sz * 0.28)))
-
-        task.spawn(function()
-            local baseUrl = (Util.Config and Util.Config.BaseUrl) or ""
-            local uri = Util.loadRemoteAsset("Assets/logo_tempohub.jpg", baseUrl, "")
-            if uri ~= "" and img and img.Parent then
-                img.Image = uri
-                ft.Visible = false
-            end
-        end)
 
         return {
             frame = box,
             refreshTheme = function(t)
-                box.BackgroundColor3 = t.Card
-                st.Color = t.Accent
-                ft.TextColor3 = t.Accent2 or t.Accent
+                st.Color = t.Accent2 or t.Accent
+                crown.BackgroundColor3 = t.Accent2 or t.Accent
             end
         }
     end

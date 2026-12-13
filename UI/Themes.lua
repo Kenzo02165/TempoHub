@@ -2,22 +2,22 @@ local Themes = {}
 
 local VELYCH_NEON = {
     Name = "Velych Neon",
-    Bg = Color3.fromRGB(9, 8, 18),
-    Sidebar = Color3.fromRGB(12, 10, 24),
-    Card = Color3.fromRGB(18, 15, 34),
-    CardHover = Color3.fromRGB(28, 22, 52),
-    Input = Color3.fromRGB(13, 11, 26),
-    Border = Color3.fromRGB(84, 48, 148),
-    Text = Color3.fromRGB(246, 244, 255),
-    SubText = Color3.fromRGB(168, 158, 198),
-    Accent = Color3.fromRGB(139, 25, 255),   -- #8B19FF Roxo eletrico
-    Accent2 = Color3.fromRGB(182, 106, 255), -- #B66AFF Violeta
+    Bg = Color3.fromRGB(13, 12, 24),
+    Sidebar = Color3.fromRGB(16, 15, 30),
+    Card = Color3.fromRGB(20, 19, 36),
+    CardHover = Color3.fromRGB(28, 26, 50),
+    Input = Color3.fromRGB(26, 25, 46),
+    Border = Color3.fromRGB(58, 50, 96),
+    Text = Color3.fromRGB(244, 245, 255),
+    SubText = Color3.fromRGB(154, 158, 192),
+    Accent = Color3.fromRGB(139, 92, 246),   -- #8B5CF6 Violeta real
+    Accent2 = Color3.fromRGB(192, 132, 252), -- #C084FC Lavanda neon
     Success = Color3.fromRGB(52, 211, 153),
-    Warn = Color3.fromRGB(250, 204, 88),
-    Danger = Color3.fromRGB(244, 63, 94),
+    Warn = Color3.fromRGB(250, 204, 21),
+    Danger = Color3.fromRGB(248, 113, 113),
     IsLight = false,
     Snow = false,
-    DefaultEffect = "NeonOrbs",
+    DefaultEffect = "Off",
     DefaultWallpaper = "Minimalista"
 }
 
