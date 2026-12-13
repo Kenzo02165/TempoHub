@@ -349,6 +349,7 @@ return function(ctx)
             local sideHeader = Instance.new("Frame")
             sideHeader.Size = UDim2.new(1, 0, 0, 56)
             sideHeader.BackgroundTransparency = 1
+            sideHeader.Active = true
             sideHeader.ZIndex = 7
             sideHeader.Parent = sidebar
 
@@ -489,6 +490,7 @@ return function(ctx)
             topbar.Size = UDim2.new(1, -SIDE_W, 0, TOP_H)
             topbar.Position = UDim2.new(0, SIDE_W, 0, 0)
             topbar.BackgroundTransparency = 1
+            topbar.Active = true
             topbar.ZIndex = 7
             topbar.Parent = win
 
@@ -621,7 +623,7 @@ return function(ctx)
                         Position = UDim2.new(0.5, -math.floor(mw * 0.5), 0.5, -math.floor(mh * 0.5))
                     }, Enum.EasingStyle.Quint)
                 else
-                    local rw, rh = FrostTokens.computeResponsiveWindowSize(740, 486, uiScale)
+                    local rw, rh = FrostTokens.computeResponsiveWindowSize(824, 512, uiScale)
                     Util.tween(win, 0.22, {
                         Size = UDim2.new(0, rw, 0, rh),
                         Position = UDim2.new(0.5, -math.floor(rw * 0.5), 0.5, -math.floor(rh * 0.5))

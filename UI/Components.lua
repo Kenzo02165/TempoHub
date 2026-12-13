@@ -26,9 +26,9 @@ return function(Util)
 
         local function cardAlpha(hover)
             if THEME.IsLight then
-                return hover and 0.08 or 0.24
+                return hover and 0.06 or 0.16
             end
-            return hover and 0.16 or 0.30
+            return hover and 0.04 or 0.10
         end
 
         function UI.cleanup()
@@ -162,13 +162,23 @@ return function(Util)
             local box = Instance.new("Frame")
             box.Size = UDim2.new(1, 0, 0, 0)
             box.AutomaticSize = Enum.AutomaticSize.Y
-            box.BackgroundColor3 = THEME.Sidebar
+            box.BackgroundColor3 = THEME.Card
             box.BackgroundTransparency = cardAlpha(false)
+            box.ClipsDescendants = true
             box.LayoutOrder = nextOrder(parent)
             box.ZIndex = 7
             box.Parent = parent
-            Util.corner(box, 9)
-            local st = Util.stroke(box, THEME.Border, 1, 0.50)
+            Util.corner(box, 11)
+            local st = Util.stroke(box, THEME.Border, 1.1, 0.25)
+
+            local topAccent = Instance.new("Frame")
+            topAccent.Size = UDim2.new(1, 20, 0, 2)
+            topAccent.Position = UDim2.new(0, -10, 0, -7)
+            topAccent.BackgroundColor3 = THEME.Accent
+            topAccent.BorderSizePixel = 0
+            topAccent.LayoutOrder = 0
+            topAccent.ZIndex = 9
+            topAccent.Parent = box
 
             local lay = Instance.new("UIListLayout")
             lay.Padding = UDim.new(0, 5)
