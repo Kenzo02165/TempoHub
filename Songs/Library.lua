@@ -585,4 +585,137 @@ add({
     ]]
 })
 
+-- =========================================================================
+-- MELANCOLICAS INDIE & ARCTIC MONKEYS (NOVO PACOTE)
+-- =========================================================================
+add({
+    title = "505 (Melancholic Piano)",
+    artist = "Arctic Monkeys",
+    class = "Melancólicas",
+    bpm = 140,
+    difficulty = "Intermediário",
+    sheet = [[
+        D2@4+A2@4+D3@4+F3@4+A3@4:2 _:2
+        E2@4+B2@4+E3@4+G3@4+B3@4:2 _:2
+        D2@4+A2@4+D3@4+F4:1 A4:0.5 A4:0.5 G4:1 F4:1
+        E2@4+B2@4+E3@4+E4:1.5 G4:0.5 G4:1 E4:1
+        |
+        D2@4+A2@4+F4:0.5 F4:0.5 A4:0.5 A4:0.5 G4:1 F4:0.5 E4:0.5
+        E2@4+B2@4+G4:1 E4:0.5 E4:0.5 D4:1 E4:1
+        D2@4+A2@4+D3@4+A4:1 A4:0.5 G4:0.5 F4:1 D4:1
+        E2@4+B2@4+E3@4+G4:1.5 F#4:0.5 E4:2
+        |
+        D2@2+D3@2+A4:0.5 A4:0.5 A4:0.5 C5:0.5 D2@2+A2@2+D5:1 C5:0.5 A4:0.5
+        E2@2+E3@2+B4:0.5 B4:0.5 B4:0.5 G4:0.5 E2@2+B2@2+E4:2
+        D2@2+A2@2+D4+F4+A4:1 D5:0.5 C5:0.5 A4:1 F4:1
+        E2@2+B2@2+E4+G4+B4:1 B4:0.5 A4:0.5 G4:1 E4:1
+        D2+A2+D3+F3+A3+D4+F4+A4:4~
+    ]]
+})
+
+add({
+    title = "I Wanna Be Yours",
+    artist = "Arctic Monkeys",
+    class = "Melancólicas",
+    bpm = 68,
+    difficulty = "Fácil / Intermediário",
+    sheet = [[
+        C2@2+G2@2+C3@2+Eb4:0.5 Eb4:0.5 Eb4:0.5 D4:0.5 C4:1 _:1
+        F2@2+C3@2+F3@2+F4:0.5 F4:0.5 Eb4:0.5 D4:0.5 C4:1 _:1
+        G2@2+D3@2+G3@2+D4:0.5 D4:0.5 C4:0.5 B3:0.5 C4:1.5 _:0.5
+        C2@2+G2@2+Eb4:0.5 G4:0.5 F4:0.5 Eb4:0.5 D4:1 C4:1
+        |
+        F2@2+C3@2+Ab4:1 G4:0.5 F4:0.5 Eb4:1 C4:1
+        G2@2+D3@2+G4:1 F4:0.5 D4:0.5 B3:1 G3:1
+        C2+G2+C3+Eb3+G3+C4+Eb4:3.5~
+    ]]
+})
+
+add({
+    title = "Do I Wanna Know? (Acoustic Piano)",
+    artist = "Arctic Monkeys",
+    class = "Melancólicas",
+    bpm = 85,
+    difficulty = "Intermediário",
+    sheet = [[
+        G2@1+F3:0.5 G3:0.5 Bb3:1.5 G3:0.5
+        G2@1+F3:0.5 G3:0.5 Bb3:0.5 C4:0.5 Bb3:0.5 G3:0.5
+        Eb2@2+Bb2@2+Eb3@2+G4:1 F4:0.5 Eb4:0.5 D4:1 C4:1
+        C2@2+G2@2+C3@2+Eb4:1 D4:0.5 C4:0.5 Bb3:1 G3:1
+        |
+        G2@2+D3@2+G4:0.5 G4:0.5 F4:0.5 D4:0.5 Bb3:1 G3:1
+        Eb2@2+Bb2@2+G4:1 F4:0.5 Eb4:0.5 D4:1.5 C4:0.5
+        D2@2+A2@2+F#4:1 E4:0.5 D4:0.5 G2+D3+G3+Bb3+D4+G4:3~
+    ]]
+})
+
+add({
+    title = "No Surprises",
+    artist = "Radiohead",
+    class = "Melancólicas",
+    bpm = 76,
+    difficulty = "Intermediário",
+    sheet = [[
+        F2@2+C3@2+A4:0.5 F4:0.5 C4:0.5 A4:0.5 F4:0.5 C4:0.5 A4:0.5 F4:0.5
+        F2@2+C3@2+A4:0.5 F4:0.5 C4:0.5 A4:0.5 F4:0.5 C4:0.5 A4:0.5 F4:0.5
+        Bb1@2+F2@2+Bb4:0.5 F4:0.5 D4:0.5 Bb4:0.5 F4:0.5 D4:0.5 A4:0.5 F4:0.5
+        G2@2+D3@2+G4:0.5 D4:0.5 Bb3:0.5 G4:0.5 C3@2+E4:0.5 C4:0.5 G4:0.5 E4:0.5
+        |
+        F2@2+C3@2+A4:1 G4:0.5 F4:0.5 C4:2
+        Bb1@2+F2@2+D4:1 F4:0.5 G4:0.5 F4:2
+        F1+C2+F2+A2+C3+F3+A3+C4:3.5~
+    ]]
+})
+
+add({
+    title = "Sweater Weather (Slow Piano)",
+    artist = "The Neighbourhood",
+    class = "Melancólicas",
+    bpm = 112,
+    difficulty = "Intermediário",
+    sheet = [[
+        C2@2+G2@2+C3@2+Eb4:1 G4:0.5 F4:0.5 Eb4:1 C4:1
+        Ab1@2+Eb2@2+Ab2@2+Eb4:1 G4:0.5 F4:0.5 Eb4:1 C4:1
+        Eb2@2+Bb2@2+Eb3@2+G4:1 Bb4:0.5 Ab4:0.5 G4:1 Eb4:1
+        Bb1@2+F2@2+Bb2@2+F4:1 G4:0.5 F4:0.5 D4:1 Bb3:1
+        |
+        C2@2+G2@2+G4:0.5 G4:0.5 F4:0.5 Eb4:0.5 G4:1 Eb4:1
+        Ab1@2+Eb2@2+F4:0.5 F4:0.5 Eb4:0.5 C4:0.5 Eb4:2
+        C2+G2+C3+Eb3+G3+C4:3~
+    ]]
+})
+
+add({
+    title = "Apocalypse (Late Night Piano)",
+    artist = "Cigarettes After Sex",
+    class = "Melancólicas",
+    bpm = 94,
+    difficulty = "Fácil / Intermediário",
+    sheet = [[
+        F2@2+C3@2+A3@2+C4:1 A4:1 G4:1 F4:1
+        Bb1@2+F2@2+D3@2+F4:1 D4:1 C4:1 Bb3:1
+        C2@2+G2@2+E3@2+G4:1 E4:1 D4:1 C4:1
+        F2@2+C3@2+A3@2+A4:1.5 G4:0.5 F4:2
+        |
+        Bb1@2+F2@2+D4:1 F4:1 A4:1 G4:1
+        C2@2+G2@2+E4:1 G4:1 C5:1 A4:1
+        F1+C2+F2+A2+C3+F3+A3+C4:4~
+    ]]
+})
+
+add({
+    title = "Chamber of Reflection",
+    artist = "Mac DeMarco",
+    class = "Melancólicas",
+    bpm = 104,
+    difficulty = "Intermediário",
+    sheet = [[
+        A2@2+E3@2+C4@2+E4:0.5 G4:0.5 A4:1 G4:0.5 E4:0.5 D4:1
+        F2@2+C3@2+A3@2+C4:0.5 E4:0.5 G4:1 E4:0.5 C4:0.5 A3:1
+        D2@2+A2@2+F3@2+D4:0.5 F4:0.5 A4:1 G4:0.5 F4:0.5 E4:1
+        E2@2+B2@2+G#3@2+E4:1 D4:0.5 C4:0.5 B3:2
+        A1+E2+A2+C3+E3+A3+C4+E4:3.5~
+    ]]
+})
+
 return SongLibrary

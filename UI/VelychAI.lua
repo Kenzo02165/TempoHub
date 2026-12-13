@@ -737,16 +737,49 @@ return function(Util)
                 end
                 statusDot.BackgroundColor3 = THEME.Success or Color3.fromRGB(52, 211, 153)
                 statusLbl.Text = "Online • Worker Gemini"
-                local reply = tostring(dec.reply or "Prontinho!")
-                pushHistory("model", reply)
-                addBubble("IA Velych", reply, true)
-                if voiceEnabled then cloud.speakFemale(account, reply, voiceChoice) end
+                local rawReply = tostring(dec.reply or "Prontinho!")
+                local luaCode = (type(dec.lua) == "string") and dec.lua or ""
+
+                -- Se o Worker devolveu JSON bruto ou truncado dentro de reply, limpa e extrai lua
+                if rawReply:match("^%s*{") then
+                    local okJ, parsed = pcall(function() return Util.Services.HttpService:JSONDecode(rawReply) end)
+                    if okJ and type(parsed) == "table" then
+                        if parsed.reply then rawReply = tostring(parsed.reply) end
+                        if type(parsed.lua) == "string" and parsed.lua ~= "" then luaCode = parsed.lua end
+                    else
+                        local rMatch = rawReply:match('"reply"%s*:%s*"(.-)"') or rawReply:match('"reply"%s*:%s*"(.+)$')
+                        if rMatch then
+                            rawReply = rMatch:gsub('\\n', '\n'):gsub('\\"', '"')
+                        end
+                        local lMatch = rawReply:match('"lua"%s*:%s*"(.-)"')
+                        if lMatch and luaCode == "" then
+                            luaCode = lMatch:gsub('\\n', '\n'):gsub('\\"', '"')
+                        end
+                    end
+                end
+
+                -- Extrai bloco ```lua ... ``` se a IA mandou o codigo dentro da resposta
+                if luaCode:gsub("%s+", "") == "" then
+                    local fenced = rawReply:match("```[lL]?[uU]?[aA]?[uU]?%s*\n(.-)```")
+                    if fenced and fenced:gsub("%s+", "") ~= "" then
+                        luaCode = fenced
+                    end
+                end
+
+                pushHistory("model", rawReply)
+                addBubble("IA Velych", rawReply, true)
+                if voiceEnabled then cloud.speakFemale(account, rawReply, voiceChoice) end
                 if type(dec.actions) == "table" and #dec.actions > 0 and onActions then
                     pcall(onActions, dec.actions)
                 end
-                if type(dec.lua) == "string" and dec.lua:gsub("%s+", "") ~= "" then
-                    codeBox.Text = dec.lua
-                    if notify then notify("IA Velych", "Script gerado em 'Executor Lua'.", "ok") end
+                if type(luaCode) == "string" and luaCode:gsub("%s+", "") ~= "" then
+                    codeBox.Text = luaCode
+                    setSub(true)
+                    if notify then notify("IA Velych", "Script Luau carregado no Executor Lua!", "ok") end
+                end
+                -- Atalho de voz/texto: "toca <musica> no piano"
+                if text:lower():find("piano") and (text:lower():find("toca") or text:lower():find("play")) and opts.OnActions then
+                    pcall(opts.OnActions, { { type = "open_piano" } })
                 end
             end)
         end

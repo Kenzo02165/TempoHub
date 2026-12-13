@@ -1365,11 +1365,81 @@ return function(ctx)
                 end
             end)
 
+            -- HUD Flutuante: Atalhos Rapidos + FPS/Ping (canto inferior esquerdo, arrastavel)
+            local quickHud = Instance.new("Frame")
+            quickHud.Name = "Velych_QuickShortcutsHUD"
+            quickHud.Size = UDim2.new(0, 172, 0, 86)
+            quickHud.Position = UDim2.new(0, 14, 1, -100)
+            quickHud.BackgroundColor3 = Color3.fromRGB(13, 12, 24)
+            quickHud.BackgroundTransparency = 0.08
+            quickHud.Active = true
+            quickHud.ZIndex = 60
+            quickHud.Parent = screenGui
+            Util.corner(quickHud, 10)
+            Util.stroke(quickHud, THEME.Accent, 1.2, 0.25)
+            Util.makeDraggable(quickHud, quickHud)
+
+            local qhHdr = Instance.new("TextLabel")
+            qhHdr.Size = UDim2.new(1, -16, 0, 16)
+            qhHdr.Position = UDim2.new(0, 8, 0, 6)
+            qhHdr.BackgroundTransparency = 1
+            qhHdr.Text = "ATALHOS RAPIDOS"
+            qhHdr.Font = Enum.Font.GothamBlack
+            qhHdr.TextSize = 9
+            qhHdr.TextColor3 = THEME.Accent2 or THEME.Accent
+            qhHdr.TextXAlignment = Enum.TextXAlignment.Left
+            qhHdr.ZIndex = 61
+            qhHdr.Parent = quickHud
+
+            local qhBody = Instance.new("TextLabel")
+            qhBody.Size = UDim2.new(1, -16, 0, 40)
+            qhBody.Position = UDim2.new(0, 8, 0, 23)
+            qhBody.BackgroundTransparency = 1
+            qhBody.Text = "Menu: RightShift\nIA Velych: Insert\nFly: F7  •  Click: F6"
+            qhBody.Font = Enum.Font.GothamSemibold
+            qhBody.TextSize = 9
+            qhBody.TextColor3 = THEME.SubText
+            qhBody.TextXAlignment = Enum.TextXAlignment.Left
+            qhBody.TextYAlignment = Enum.TextYAlignment.Top
+            qhBody.ZIndex = 61
+            qhBody.Parent = quickHud
+
+            local qhPerf = Instance.new("TextLabel")
+            qhPerf.Size = UDim2.new(1, -16, 0, 14)
+            qhPerf.Position = UDim2.new(0, 8, 1, -18)
+            qhPerf.BackgroundTransparency = 1
+            qhPerf.Text = "FPS: 60 • Ping: --ms"
+            qhPerf.Font = Enum.Font.GothamBold
+            qhPerf.TextSize = 9
+            qhPerf.TextColor3 = THEME.Success or Color3.fromRGB(52, 211, 153)
+            qhPerf.TextXAlignment = Enum.TextXAlignment.Left
+            qhPerf.ZIndex = 61
+            qhPerf.Parent = quickHud
+
+            task.spawn(function()
+                local rs = game:GetService("RunService")
+                local frames, lastT = 0, os.clock()
+                local fpsConn = rs.RenderStepped:Connect(function() frames = frames + 1 end)
+                table.insert(conns, fpsConn)
+                while alive and qhPerf and qhPerf.Parent do
+                    task.wait(1.5)
+                    local now = os.clock()
+                    local fps = math.floor(frames / math.max(0.1, now - lastT) + 0.5)
+                    frames, lastT = 0, now
+                    local pingMs = 0
+                    pcall(function()
+                        local lp = Util.Services.Players and Util.Services.Players.LocalPlayer
+                        if lp and lp.GetNetworkPing then pingMs = math.floor(lp:GetNetworkPing() * 1000 + 0.5) end
+                    end)
+                    qhPerf.Text = string.format("FPS: %d  •  Ping: %dms", fps, pingMs)
+                end
+            end)
+
             -- Abre aba escolhida no Launcher + posiciona IA VELYCH ao lado direito
             local startTab = openPiano and "Midia & Piano" or (selectedTab or "Principal")
             S.SwitchTab(startTab)
             setMenuOpen(true)
-            notify("VELYCH v" .. Version, "Interface pronta! Ctrl+K para buscar funcoes.", "ok")
+            notify("Menu carregado com sucesso!", "Velych v" .. Version .. " • Made in Agartha", "ok")
         end
 
         AuthLauncherMod(ctx).run({

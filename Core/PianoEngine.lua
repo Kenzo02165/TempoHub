@@ -201,8 +201,9 @@ return function(Util)
         self.speed = 1.0
         self.transpose = 0
         self.chordRollMs = 14
-        self.humanizeMs = 6
-        self.sustainScale = 0.92
+        self.humanizeMs = 10
+        self.sustainScale = 0.94
+        self.autoSustain = true
         self.loopMode = "none"
         self.currentSong = nil
         self.events = {}
@@ -228,9 +229,17 @@ return function(Util)
 
     function PianoEngine:releaseAllKeys()
         self:_sendKey(false, Enum.KeyCode.LeftShift)
+        self:_sendKey(false, Enum.KeyCode.Space)
         for kc, _ in pairs(self.activeHeldKeys) do
             self:_sendKey(false, kc)
             self.activeHeldKeys[kc] = nil
+        end
+    end
+
+    function PianoEngine:setAutoSustain(v)
+        self.autoSustain = (v == true)
+        if not self.autoSustain then
+            self:_sendKey(false, Enum.KeyCode.Space)
         end
     end
 

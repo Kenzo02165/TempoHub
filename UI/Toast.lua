@@ -72,15 +72,15 @@ return function(Util)
             card.Name = "Card"
             card.Size = UDim2.new(1, 0, 1, 0)
             card.Position = UDim2.new(0, 340, 0, 0)
-            card.BackgroundColor3 = currentTheme.Bg
-            card.BackgroundTransparency = 0.08
+            card.BackgroundColor3 = Color3.fromRGB(13, 12, 24)
+            card.BackgroundTransparency = 0.05
             card.Text = ""
             card.AutoButtonColor = false
             card.ClipsDescendants = true
             card.ZIndex = 96
             card.Parent = wrap
-            Util.corner(card, 11)
-            Util.stroke(card, accent, 1.2, 0.22)
+            Util.corner(card, 12)
+            Util.stroke(card, accent, 1.4, 0.16)
 
             local glowBar = Instance.new("Frame")
             glowBar.Size = UDim2.new(0, 3, 1, -14)
