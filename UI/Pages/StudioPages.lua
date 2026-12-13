@@ -233,6 +233,10 @@ return function(S)
         UI.addSlider(mStudio, "Velocidade de Reproducao", 0.4, 2.5, engine.speed, 0.05, "x", function(v) engine.speed = v end)
         UI.addSlider(mStudio, "Transposicao (Semitons)", -12, 12, engine.transpose, 1, " st", function(v) engine.transpose = v end)
         UI.addSlider(mStudio, "Sustain (Duracao das Notas)", 30, 130, math.floor(engine.sustainScale * 100), 5, "%", function(v) engine.sustainScale = v / 100 end)
+        UI.addSlider(mStudio, "Humanizador (Toque Natural)", 0, 35, math.floor(engine.humanizeMs or 10), 1, " ms", function(v) engine.humanizeMs = v end)
+        UI.addToggle(mStudio, "Auto-Sustain (Pedal Space)", "Segura o pedal automaticamente entre acordes", engine.autoSustain ~= false, function(v)
+            if engine.setAutoSustain then engine:setAutoSustain(v) else engine.autoSustain = v end
+        end)
 
         _, setTrainToggle = UI.addToggle(mStudio, "Modo Treino (Teclado Guia)", "Espera voce pressionar a tecla antes de avancar", false, function(v)
             trainActive = v

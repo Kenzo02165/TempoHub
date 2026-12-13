@@ -718,4 +718,157 @@ add({
     ]]
 })
 
+add({
+    title = "Snowfall (Ambient Piano)",
+    artist = "Oneheart & reidenshi",
+    class = "Melancólicas",
+    bpm = 96,
+    difficulty = "Fácil",
+    sheet = [[
+        F#2@4+C#3@4+A3@4+C#4:1.5 B3:0.5 A3:2
+        D2@4+A2@4+F#3@4+A3:1.5 F#3:0.5 E3:2
+        E2@4+B2@4+G#3@4+B3:1.5 A3:0.5 G#3:2
+        C#2@4+G#2@4+E3@4+G#3:1.5 F#3:0.5 E3:2
+        |
+        F#2@4+C#3@4+F#4:1 E4:1 C#4:1 A3:1
+        D2@4+A2@4+F#4:1 E4:1 D4:1 A3:1
+        E2@4+B2@4+G#4:1 F#4:1 E4:1 B3:1
+        F#1+C#2+F#2+A2+C#3+F#3+A3:4~
+    ]]
+})
+
+add({
+    title = "Golden Hour (Piano)",
+    artist = "JVKE",
+    class = "Melancólicas",
+    bpm = 94,
+    difficulty = "Avançado",
+    sheet = [[
+        A2@2+E3@2+C#4:0.25 E4:0.25 A4:0.25 C#5:0.25 E4:0.25 A4:0.25 C#5:0.25 E5:0.25
+        G#2@2+E3@2+B3:0.25 E4:0.25 G#4:0.25 B4:0.25 E4:0.25 G#4:0.25 B4:0.25 E5:0.25
+        F#2@2+C#3@2+A3:0.25 C#4:0.25 F#4:0.25 A4:0.25 C#4:0.25 F#4:0.25 A4:0.25 C#5:0.25
+        D2@2+A2@2+F#3:0.25 A3:0.25 D4:0.25 F#4:0.25 A3:0.25 D4:0.25 F#4:0.25 A4:0.25
+        |
+        A2@2+E3@2+C#5:1 B4:0.5 A4:0.5 E4:2
+        G#2@2+E3@2+B4:1 A4:0.5 G#4:0.5 E4:2
+        F#2@2+C#3@2+A4:1 G#4:0.5 F#4:0.5 C#4:2
+        D2@2+A2@2+F#4:1 E4:0.5 D4:0.5 A2+E3+A3+C#4+E4+A4:3~
+    ]]
+})
+
+add({
+    title = "Past Lives (Melancholic)",
+    artist = "sapientdream",
+    class = "Melancólicas",
+    bpm = 110,
+    difficulty = "Fácil / Intermediário",
+    sheet = [[
+        C3@2+G3@2+E4:1 G4:1 C5:1 B4:1
+        A2@2+E3@2+C4:1 E4:1 A4:1 G4:1
+        F2@2+C3@2+A3:1 C4:1 F4:1 E4:1
+        G2@2+D3@2+B3:1 D4:1 G4:1 D4:1
+        |
+        C3@2+G3@2+E5:1.5 D5:0.5 C5:1 G4:1
+        A2@2+E3@2+C5:1.5 B4:0.5 A4:1 E4:1
+        F2@2+C3@2+A4:1 G4:0.5 F4:0.5 G2@2+D3@2+G4:2
+        C2+G2+C3+E3+G3+C4+E4:3.5~
+    ]]
+})
+
+add({
+    title = "Freaks (Indie Piano)",
+    artist = "Surf Curse",
+    class = "Melancólicas",
+    bpm = 175,
+    difficulty = "Intermediário",
+    sheet = [[
+        A2@2+E3@2+C#5:0.5 C#5:0.5 B4:0.5 A4:0.5 E4:1 A4:1
+        F#2@2+C#3@2+A4:0.5 A4:0.5 G#4:0.5 F#4:0.5 C#4:1 F#4:1
+        D2@2+A2@2+F#4:0.5 F#4:0.5 E4:0.5 D4:0.5 A3:1 D4:1
+        E2@2+B2@2+G#4:0.5 G#4:0.5 F#4:0.5 E4:0.5 B3:1 E4:1
+        A1+E2+A2+C#3+E3+A3+C#4:3~
+    ]]
+})
+
+add({
+    title = "Notion (Slowed Piano)",
+    artist = "The Rare Occasions",
+    class = "Melancólicas",
+    bpm = 128,
+    difficulty = "Intermediário",
+    sheet = [[
+        E2@2+B2@2+G#4:0.5 G#4:0.5 F#4:0.5 E4:0.5 B3:1 E4:1
+        C#2@2+G#2@2+E4:0.5 E4:0.5 D#4:0.5 C#4:0.5 G#3:1 C#4:1
+        A2@2+E3@2+C#4:0.5 C#4:0.5 B3:0.5 A3:0.5 E4:1 C#4:1
+        B1@2+F#2@2+D#4:1 F#4:1 B4:1 F#4:1
+        E1+B1+E2+G#2+B2+E3+G#3:3.5~
+    ]]
+})
+
+add({
+    title = "Unravel (Tokyo Ghoul)",
+    artist = "TK from Ling tosite sigure",
+    class = "Anime & Jogos",
+    bpm = 132,
+    difficulty = "Avançado",
+    sheet = [[
+        Bb2@2+F3@2+Bb4:0.5 C5:0.5 Bb4:0.5 A4:0.5 G4:1.5 _:0.5
+        C3@2+G3@2+C5:0.5 Bb4:0.5 A4:0.5 G4:0.5 F4:1.5 _:0.5
+        D2@2+A2@2+F4:0.5 F4:0.5 E4:0.5 D4:0.5 F4:1 G4:1
+        G2@2+D3@2+G4:1.5 F4:0.5 D4:2
+        |
+        Bb2@2+F3@2+D5:0.5 D5:0.5 C5:0.5 Bb4:0.5 C3@2+G3@2+C5:1 A4:1
+        D2@2+A2@2+A4:0.5 G4:0.5 F4:0.5 G4:0.5 A4:2
+        G1+D2+G2+Bb2+D3+G3+Bb3:3.5~
+    ]]
+})
+
+add({
+    title = "Blue Bird (Naruto Shippuden)",
+    artist = "Ikimonogakari",
+    class = "Anime & Jogos",
+    bpm = 152,
+    difficulty = "Intermediário",
+    sheet = [[
+        C#2@2+G#2@2+G#4:0.5 B4:0.5 C#5:1 B4:0.5 G#4:0.5 F#4:1
+        A2@2+E3@2+E4:0.5 F#4:0.5 G#4:1 F#4:0.5 E4:0.5 C#4:1
+        B1@2+F#2@2+F#4:0.5 G#4:0.5 B4:1 G#4:0.5 F#4:0.5 E4:1
+        C#2@2+G#2@2+G#4:1.5 F#4:0.5 G#4:2
+        C#1+G#1+C#2+E2+G#2+C#3+E3:3~
+    ]]
+})
+
+add({
+    title = "Interstellar - Cornfield Chase",
+    artist = "Hans Zimmer",
+    class = "Clássicas",
+    bpm = 92,
+    difficulty = "Intermediário",
+    sheet = [[
+        F2@2+C3@2+A4:0.5 E4:0.5 A4:0.5 E4:0.5 A4:0.5 E4:0.5 A4:0.5 E4:0.5
+        G2@2+D3@2+B4:0.5 E4:0.5 B4:0.5 E4:0.5 B4:0.5 E4:0.5 B4:0.5 E4:0.5
+        A2@2+E3@2+C5:0.5 E4:0.5 C5:0.5 E4:0.5 C5:0.5 E4:0.5 C5:0.5 E4:0.5
+        G2@2+D3@2+B4:0.5 E4:0.5 B4:0.5 E4:0.5 A4:0.5 E4:0.5 G4:0.5 E4:0.5
+        |
+        F1@2+C2@2+F2@2+A4:0.5 E5:0.5 A4:0.5 E5:0.5 A4:0.5 E5:0.5 A4:0.5 E5:0.5
+        G1@2+D2@2+G2@2+B4:0.5 E5:0.5 B4:0.5 E5:0.5 B4:0.5 E5:0.5 B4:0.5 E5:0.5
+        A1+E2+A2+C3+E3+A3+C4+E4+A4:4~
+    ]]
+})
+
+add({
+    title = "Experience",
+    artist = "Ludovico Einaudi",
+    class = "Clássicas",
+    bpm = 96,
+    difficulty = "Intermediário",
+    sheet = [[
+        F#2@2+C#3@2+A4:0.5 C#4:0.5 F#4:0.5 C#4:0.5 A4:0.5 C#4:0.5 F#4:0.5 C#4:0.5
+        D2@2+A2@2+A4:0.5 D4:0.5 F#4:0.5 D4:0.5 A4:0.5 D4:0.5 F#4:0.5 D4:0.5
+        A2@2+E3@2+A4:0.5 E4:0.5 C#4:0.5 E4:0.5 A4:0.5 E4:0.5 C#4:0.5 E4:0.5
+        E2@2+B2@2+G#4:0.5 E4:0.5 B3:0.5 E4:0.5 G#4:0.5 E4:0.5 B3:0.5 E4:0.5
+        F#1+C#2+F#2+A2+C#3+F#3+A3:4~
+    ]]
+})
+
 return SongLibrary
