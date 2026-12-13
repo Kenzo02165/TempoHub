@@ -79,6 +79,15 @@ local function fetchRemoteConfig()
 end
 
 local RemoteConfig = fetchRemoteConfig()
+if type(RemoteConfig.extraSongs) == "table" then
+    for _, s in ipairs(RemoteConfig.extraSongs) do
+        if type(s) == "table" and s.title and s.sheet then
+            s.class = tostring(s.class or "Melancólicas")
+            s.id = s.id or ("Cloud::" .. tostring(s.title))
+            table.insert(SongLibrary.Songs, 1, s)
+        end
+    end
+end
 if type(RemoteConfig.extraWallpapers) == "table" then
     for _, wp in ipairs(RemoteConfig.extraWallpapers) do
         if type(wp) == "table" and wp.name and (wp.url or wp.path) then
