@@ -43,6 +43,31 @@ return function(ctx)
         return false
     end
 
+    local function getRealPingMs()
+        local ok, ms = pcall(function()
+            local lp = Util.Services.Players and Util.Services.Players.LocalPlayer
+            if lp and lp.GetNetworkPing then
+                local p = lp:GetNetworkPing()
+                if type(p) == "number" and p > 0 then
+                    return math.floor(p * 1000 + 0.5)
+                end
+            end
+            local st = game:GetService("Stats")
+            local item = st and st.Network and st.Network.ServerStatsItem and st.Network.ServerStatsItem["Data Ping"]
+            if item then
+                return math.floor(tonumber(item:GetValue()) or 0)
+            end
+            return 0
+        end)
+        return (ok and type(ms) == "number" and ms > 0) and ms or 0
+    end
+
+    local function formatHwid(raw)
+        local s = tostring(raw or "")
+        if #s <= 10 then return s ~= "" and s or "Verificado" end
+        return s:sub(1, 5) .. "..." .. s:sub(-4)
+    end
+
     local function applyGrad(parent, c1, c2, rot)
         local g = Instance.new("UIGradient")
         g.Color = ColorSequence.new({
@@ -342,13 +367,25 @@ return function(ctx)
             stTxt.Size = UDim2.new(1, -22, 1, 0)
             stTxt.Position = UDim2.new(0, 21, 0, 0)
             stTxt.BackgroundTransparency = 1
-            stTxt.Text = "Servidor: Online (22ms) • Ativo"
+            stTxt.Text = "Servidor: Online (" .. tostring(getRealPingMs()) .. "ms)"
             stTxt.Font = Enum.Font.GothamSemibold
             stTxt.TextSize = 10
             stTxt.TextColor3 = PAL.SubText
             stTxt.TextXAlignment = Enum.TextXAlignment.Left
             stTxt.ZIndex = 17
             stTxt.Parent = stPill
+            task.spawn(function()
+                while alive and stTxt and stTxt.Parent do
+                    local ping = getRealPingMs()
+                    local onlineCnt = tonumber(RemoteConfig.onlineCount or RemoteConfig.online)
+                    if onlineCnt and onlineCnt > 0 then
+                        stTxt.Text = string.format("Servidor: Online (%dms) • %d Ativos", ping, onlineCnt)
+                    else
+                        stTxt.Text = string.format("Servidor: Online (%dms)", ping)
+                    end
+                    task.wait(2)
+                end
+            end)
 
             local minBtn = Instance.new("TextButton")
             minBtn.Size = UDim2.new(0, 26, 0, 26)
@@ -477,7 +514,7 @@ return function(ctx)
             hwidLbl.Size = UDim2.new(1, -24, 0, 18)
             hwidLbl.Position = UDim2.new(0, 12, 0, 73)
             hwidLbl.BackgroundTransparency = 1
-            hwidLbl.Text = "HWID: Verificado"
+            hwidLbl.Text = "HWID: " .. formatHwid(account.hwid or Util.getHwid()) .. " • OK"
             hwidLbl.Font = Enum.Font.GothamSemibold
             hwidLbl.TextSize = 10
             hwidLbl.TextColor3 = PAL.Online
@@ -991,13 +1028,19 @@ return function(ctx)
         lpTxt.Size = UDim2.new(1, -20, 1, 0)
         lpTxt.Position = UDim2.new(0, 19, 0, 0)
         lpTxt.BackgroundTransparency = 1
-        lpTxt.Text = "Servidor: Online • Latencia: 22ms"
+        lpTxt.Text = "Servidor: Online • Latencia: " .. tostring(getRealPingMs()) .. "ms"
         lpTxt.Font = Enum.Font.GothamSemibold
         lpTxt.TextSize = 9
         lpTxt.TextColor3 = PAL.SubText
         lpTxt.TextXAlignment = Enum.TextXAlignment.Left
         lpTxt.ZIndex = 17
         lpTxt.Parent = loginPill
+        task.spawn(function()
+            while alive and lpTxt and lpTxt.Parent do
+                lpTxt.Text = string.format("Servidor: Online • Latencia: %dms", getRealPingMs())
+                task.wait(2)
+            end
+        end)
 
         local closeBtn = Instance.new("TextButton")
         closeBtn.Size = UDim2.new(0, 26, 0, 26)

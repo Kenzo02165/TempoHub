@@ -81,6 +81,9 @@ return function(Util, BASE_URL, HUB_VERSION)
     end
 
     function Auth:addLocalLog(eventType, detail)
+        if type(self.securityLogs) ~= "table" then
+            self.securityLogs = {}
+        end
         table.insert(self.securityLogs, 1, {
             time = os.date("%d/%m %H:%M:%S"),
             event = tostring(eventType),
