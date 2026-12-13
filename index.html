@@ -419,10 +419,24 @@
               <div class="piano-wrap" id="pianoBoard"></div>
               <div class="sim-card">
                 <div>
-                  <strong>30+ Partituras Embutidas + VP Sheets</strong>
-                  <small>Natal, Desenhos, Melancólicas, Anime &amp; Jogos, Clássicas e Custom.</small>
+                  <strong>30+ Partituras Embutidas + VP Sheets + MIDI2LUA</strong>
+                  <small>Natal, Desenhos, Melancólicas (505 / Arctic Monkeys), Anime &amp; Jogos, Clássicas e Custom.</small>
                 </div>
-                <span class="pill">61 Teclas • Drift-Free</span>
+                <span class="pill">61 Teclas • Auto-Sustain</span>
+              </div>
+              <div class="sim-card" style="flex-direction:column;align-items:stretch;gap:8px;">
+                <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;">
+                  <div>
+                    <strong>Conversor .MID → TempoHub Piano (100% Completo)</strong>
+                    <small>Selecione qualquer arquivo <code>.mid</code> (505, Anime, Clássicas) para gerar a partitura exata.</small>
+                  </div>
+                  <div style="display:flex;gap:8px;align-items:center;">
+                    <input type="file" id="midiFileInput" accept=".mid,.midi" style="display:none;" />
+                    <button class="btn btn-sm" id="midiPickBtn">Escolher .MID</button>
+                    <button class="btn btn-sm btn-ghost" id="midiCopyBtn" style="display:none;">Copiar Partitura</button>
+                  </div>
+                </div>
+                <textarea id="midiOut" readonly placeholder="O codigo MIDI2LUA / TempoHub aparecera aqui..." style="display:none;width:100%;height:96px;background:rgba(10,9,19,0.9);border:1px solid var(--border);border-radius:8px;color:#e2e8f0;font-family:'JetBrains Mono',monospace;font-size:11px;padding:8px;resize:vertical;"></textarea>
               </div>
             </div>
 
@@ -787,6 +801,90 @@
     });
 
     // Web Audio Interactive Piano
+    // Conversor MIDI (.mid) -> TempoHub MIDI2LUA (61 teclas VP)
+    (function() {
+      const VP = "1!2@34$5%6^78*9(0qQwWeErtTyYuiIoOpPasSdDfgGhHjJklLzZxcCvVbBnm";
+      const pickBtn = document.getElementById('midiPickBtn');
+      const fileIn = document.getElementById('midiFileInput');
+      const copyBtn = document.getElementById('midiCopyBtn');
+      const outBox = document.getElementById('midiOut');
+      if (!pickBtn || !fileIn) return;
+      pickBtn.addEventListener('click', () => fileIn.click());
+      copyBtn.addEventListener('click', async () => {
+        try { await navigator.clipboard.writeText(outBox.value); showToast('Partitura copiada! Cole no Auto-Piano do TempoHub.'); }
+        catch { showToast('Selecione o texto e pressione Ctrl+C'); }
+      });
+      function parseMidi(buf) {
+        const d = new DataView(buf);
+        let p = 0;
+        const readStr = n => { let s = ''; for (let i = 0; i < n; i++) s += String.fromCharCode(d.getUint8(p++)); return s; };
+        const readVLQ = () => { let v = 0, b; do { b = d.getUint8(p++); v = (v << 7) | (b & 0x7f); } while (b & 0x80); return v; };
+        if (readStr(4) !== 'MThd') throw new Error('Arquivo MIDI invalido');
+        p += 4; const fmt = d.getUint16(p); p += 2; const nTrk = d.getUint16(p); p += 2; const tpq = d.getUint16(p); p += 2;
+        let bpm = 120; const notes = [];
+        for (let t = 0; t < nTrk && p < d.byteLength; t++) {
+          if (readStr(4) !== 'MTrk') break;
+          const len = d.getUint32(p); p += 4; const end = p + len;
+          let tick = 0, run = 0;
+          while (p < end) {
+            tick += readVLQ();
+            let st = d.getUint8(p);
+            if (st < 0x80) st = run; else { p++; run = st; }
+            const type = st & 0xf0;
+            if (st === 0xff) {
+              const mt = d.getUint8(p++), ml = readVLQ();
+              if (mt === 0x51 && ml === 3) {
+                const us = (d.getUint8(p) << 16) | (d.getUint8(p + 1) << 8) | d.getUint8(p + 2);
+                bpm = Math.round(60000000 / Math.max(1, us));
+              }
+              p += ml;
+            } else if (st === 0xf0 || st === 0xf7) { p += readVLQ(); }
+            else if (type === 0x90) {
+              const note = d.getUint8(p++), vel = d.getUint8(p++);
+              if (vel > 0) notes.push({ tick, midi: note });
+            } else if (type === 0x80 || type === 0xa0 || type === 0xb0 || type === 0xe0) { p += 2; }
+            else if (type === 0xc0 || type === 0xd0) { p += 1; }
+          }
+          p = end;
+        }
+        notes.sort((a, b) => a.tick - b.tick);
+        const lines = [`-- TempoHub MIDI2LUA | BPM: ${bpm}`, `local bpm = ${bpm}`];
+        let lastTick = 0;
+        for (let i = 0; i < notes.length; i++) {
+          const curTick = notes[i].tick;
+          if (curTick > lastTick) {
+            const beats = ((curTick - lastTick) / tpq).toFixed(3);
+            lines.push(`rest(${beats}, bpm)`);
+            lastTick = curTick;
+          }
+          let chord = '';
+          while (i < notes.length && notes[i].tick === curTick) {
+            let m = notes[i].midi;
+            while (m < 36) m += 12;
+            while (m > 96) m -= 12;
+            const ch = VP[m - 36];
+            if (ch && !chord.includes(ch)) chord += ch;
+            i++;
+          }
+          i--;
+          if (chord) lines.push(`keypress("${chord.replace(/\\/g,'\\\\').replace(/"/g,'\\"')}", 0.4, bpm)`);
+        }
+        return { bpm, count: notes.length, code: lines.join('\n') };
+      }
+      fileIn.addEventListener('change', async (e) => {
+        const f = e.target.files[0];
+        if (!f) return;
+        try {
+          const res = parseMidi(await f.arrayBuffer());
+          outBox.value = res.code;
+          outBox.style.display = 'block';
+          copyBtn.style.display = 'inline-flex';
+          showToast(`Convertido! ${res.count} notas (${res.bpm} BPM)`);
+        } catch (err) {
+          showToast('Erro ao ler MIDI: ' + err.message);
+        }
+      });
+    })();
     let audioCtx = null;
     function playTone(freq, dur = 0.55) {
       if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();

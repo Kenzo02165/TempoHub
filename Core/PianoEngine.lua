@@ -184,11 +184,63 @@ return function(Util)
         return events, currentTime
     end
 
-    function SheetParser.compileSong(songData)
-        if songData.format == "vp" then
-            return SheetParser.parseVPSheet(songData.sheet, songData.bpm or 110)
+    function SheetParser.parseMidi2Lua(src, defaultBpm)
+        local events = {}
+        local currentTime = 0
+        local bpm = tonumber(defaultBpm) or 120
+        local pendingNotes = {}
+
+        local function flushPending(stepDur)
+            if #pendingNotes > 0 then
+                table.insert(events, {
+                    time = currentTime,
+                    duration = stepDur or 0.15,
+                    notes = pendingNotes,
+                    rolled = (#pendingNotes >= 3)
+                })
+                pendingNotes = {}
+            end
         end
-        return SheetParser.parseMusicalNotation(songData.sheet, songData.bpm or 100)
+
+        for line in tostring(src or ""):gmatch("[^\r\n]+") do
+            local newBpm = line:match("bpm%s*=%s*(%d+%.?%d*)")
+            if newBpm then bpm = tonumber(newBpm) or bpm end
+
+            local kChar, holdArg, bpmArg = line:match('keypress%s*%(%s*["\'](.-)["\']%s*,%s*([^,%)]+)%s*,?%s*([^%)]*)%)')
+            if kChar then
+                local b = tonumber(bpmArg) or bpm
+                local secPerBeat = 60 / math.max(20, b)
+                local hold = (tonumber(holdArg) or 0.35) * secPerBeat
+                for i = 1, #kChar do
+                    local ch = kChar:sub(i, i)
+                    local info = NoteMapper.vpCharToKeyInfo(ch)
+                    if info then
+                        table.insert(pendingNotes, { midi = info.midi, hold = math.clamp(hold, 0.06, 3.5) })
+                    end
+                end
+            else
+                local restBeats, rBpm = line:match("rest%s*%(%s*([%d%.]+)%s*,?%s*([^%)]*)%)")
+                if restBeats then
+                    local b = tonumber(rBpm) or bpm
+                    local dt = (tonumber(restBeats) or 0.25) * (60 / math.max(20, b))
+                    flushPending(dt)
+                    currentTime = currentTime + dt
+                end
+            end
+        end
+        flushPending(0.2)
+        return events, currentTime
+    end
+
+    function SheetParser.compileSong(songData)
+        local sheet = tostring(songData.sheet or "")
+        if songData.format == "midi2lua" or sheet:find("keypress%s*%(") then
+            return SheetParser.parseMidi2Lua(sheet, songData.bpm or 120)
+        end
+        if songData.format == "vp" then
+            return SheetParser.parseVPSheet(sheet, songData.bpm or 110)
+        end
+        return SheetParser.parseMusicalNotation(sheet, songData.bpm or 100)
     end
 
     local PianoEngine = {}
