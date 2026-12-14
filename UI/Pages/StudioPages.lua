@@ -230,6 +230,32 @@ return function(S)
         UI.addActionCard(mStudio, "Parar Piano Agora", "Libera imediatamente todas as teclas pressionadas", "Stop", function()
             engine:stop()
         end)
+        UI.addActionCard(mStudio, "Tocar Aleatoria (Shuffle)", "Escolhe e toca uma musica aleatoria da nuvem", "Shuffle", function()
+            if #SongLibrary.Songs == 0 then
+                notify("Auto-Piano", "Nenhuma musica carregada ainda.", "warn")
+                return
+            end
+            local pick = SongLibrary.Songs[math.random(1, #SongLibrary.Songs)]
+            if pick then playSongObj(pick) end
+        end)
+        UI.addActionCard(mStudio, "Recarregar Musicas da Nuvem", "Puxa musicas novas do painel /midi sem reiniciar o menu", "Atualizar", function()
+            task.spawn(function()
+                local cfg = S.FetchConfig and S.FetchConfig()
+                if type(cfg) == "table" and type(cfg.extraSongs) == "table" then
+                    SongLibrary.Songs = {}
+                    for _, s in ipairs(cfg.extraSongs) do
+                        if type(s) == "table" and s.title and s.sheet then
+                            s.class = tostring(s.class or "Melancólicas")
+                            s.id = s.id or ("Cloud::" .. tostring(s.title))
+                            table.insert(SongLibrary.Songs, s)
+                        end
+                    end
+                    notify("Auto-Piano", "Nuvem atualizada: " .. tostring(#SongLibrary.Songs) .. " musicas prontas!", "ok")
+                else
+                    notify("Auto-Piano", "Nao foi possivel atualizar da nuvem.", "warn")
+                end
+            end)
+        end)
         UI.addSlider(mStudio, "Velocidade de Reproducao", 0.4, 2.5, engine.speed, 0.05, "x", function(v) engine.speed = v end)
         UI.addSlider(mStudio, "Transposicao (Semitons)", -12, 12, engine.transpose, 1, " st", function(v) engine.transpose = v end)
         UI.addSlider(mStudio, "Sustain (Duracao das Notas)", 30, 130, math.floor(engine.sustainScale * 100), 5, "%", function(v) engine.sustainScale = v / 100 end)
