@@ -121,6 +121,10 @@ return function(ctx)
             Version = Version,
             ScreenGui = screenGui,
             Util = Util,
+            I18n = ctx.I18n,
+            Ghost = ctx.GhostMod and ctx.GhostMod.new() or nil,
+            SmartNav = ctx.SmartNavMod and ctx.SmartNavMod.new() or nil,
+            RemoteCtrl = nil,
             Themes = Themes,
             GameDetector = GameDetector,
             Detected = Detected,
@@ -144,6 +148,7 @@ return function(ctx)
             RemoteConfig = RemoteConfig,
             Conns = conns
         }
+        S.RemoteCtrl = ctx.RemoteCtrlMod and ctx.RemoteCtrlMod.new(S) or nil
 
         local toastMgr = ToastMod.create(screenGui, THEME)
 
@@ -248,7 +253,7 @@ return function(ctx)
 
             local function hasPremium()
                 if previewFreeMode then return false end
-                return account and (account.isVip == true or account.isPremium == true or account.isOwner == true)
+                return true -- TempoHub 100% Gratuito: todos os recursos liberados!
             end
 
             local function getDisplayUser()

@@ -313,24 +313,104 @@ return function(S)
             notify("Reset", "Todos os modulos foram desligados.", "warn")
         end)
 
-        -- CARD 6: CONFIGURACOES RAPIDAS
-        local cCfg = mkBentoCard(6, "Configuracoes Rapidas")
-        addMiniToggle(cCfg, "Auto-Reinject", "Reexecuta apos hop", profiles.data.autoReinject ~= false, function(v)
-            profiles.data.autoReinject = v
-            universal.autoReinject = v
+        -- CARD 6: CONFIGURACOES RAPIDAS + REMOTO / GHOST 3D / SMARTNAV
+        local cCfg = mkBentoCard(6, "Avancado & Remoto")
+        addMiniToggle(cCfg, "Controle Remoto (Celular)", "Abre QR Code + conecta em /remote", false, function(v)
+            if S.RemoteCtrl then
+                S.RemoteCtrl:setEnabled(v)
+                if v then
+                    local remoteUrl = "https://tempohub-log.pvkis-pdc.workers.dev/remote"
+                    if setclipboard then pcall(setclipboard, remoteUrl) end
+                    notify("Controle Remoto", "Conectado! Escaneie o QR Code ou acesse /remote.", "ok")
+                    -- Popup com QR Code para escanear pelo celular
+                    local oldQr = S.ScreenGui:FindFirstChild("Velych_RemoteQR")
+                    if oldQr then oldQr:Destroy() end
+                    local qrPop = Instance.new("Frame")
+                    qrPop.Name = "Velych_RemoteQR"
+                    qrPop.Size = UDim2.new(0, 236, 0, 278)
+                    qrPop.Position = UDim2.new(0.5, -118, 0.5, -139)
+                    qrPop.BackgroundColor3 = Color3.fromRGB(15, 13, 26)
+                    qrPop.Active = true
+                    qrPop.ZIndex = 90
+                    qrPop.Parent = S.ScreenGui
+                    Util.corner(qrPop, 14)
+                    Util.stroke(qrPop, Color3.fromRGB(168, 85, 247), 1.6, 0.15)
+                    Util.makeDraggable(qrPop, qrPop)
+
+                    local qTitle = Instance.new("TextLabel")
+                    qTitle.Size = UDim2.new(1, -36, 0, 24)
+                    qTitle.Position = UDim2.new(0, 12, 0, 10)
+                    qTitle.BackgroundTransparency = 1
+                    qTitle.Text = "QR CODE — CELULAR"
+                    qTitle.Font = Enum.Font.GothamBlack
+                    qTitle.TextSize = 11
+                    qTitle.TextColor3 = Color3.fromRGB(244, 245, 255)
+                    qTitle.TextXAlignment = Enum.TextXAlignment.Left
+                    qTitle.ZIndex = 91
+                    qTitle.Parent = qrPop
+
+                    local qClose = Instance.new("TextButton")
+                    qClose.Size = UDim2.new(0, 24, 0, 24)
+                    qClose.Position = UDim2.new(1, -30, 0, 10)
+                    qClose.BackgroundTransparency = 1
+                    qClose.Text = "×"
+                    qClose.Font = Enum.Font.GothamBold
+                    qClose.TextSize = 18
+                    qClose.TextColor3 = Color3.fromRGB(160, 164, 196)
+                    qClose.ZIndex = 92
+                    qClose.Parent = qrPop
+                    qClose.MouseButton1Click:Connect(function() qrPop:Destroy() end)
+
+                    local qrImg = Instance.new("ImageLabel")
+                    qrImg.Size = UDim2.new(0, 184, 0, 184)
+                    qrImg.Position = UDim2.new(0.5, -92, 0, 44)
+                    qrImg.BackgroundColor3 = Color3.new(1, 1, 1)
+                    qrImg.ZIndex = 91
+                    qrImg.Parent = qrPop
+                    Util.corner(qrImg, 10)
+
+                    local qSub = Instance.new("TextLabel")
+                    qSub.Size = UDim2.new(1, -20, 0, 32)
+                    qSub.Position = UDim2.new(0, 10, 1, -38)
+                    qSub.BackgroundTransparency = 1
+                    qSub.Text = "Aponte a camera do celular\n(Link tambem copiado!)"
+                    qSub.Font = Enum.Font.GothamSemibold
+                    qSub.TextSize = 9
+                    qSub.TextColor3 = Color3.fromRGB(192, 132, 252)
+                    qSub.ZIndex = 91
+                    qSub.Parent = qrPop
+
+                    task.spawn(function()
+                        local qrUrl = "https://api.qrserver.com/v1/create-qr-code/?size=220x220&data=" .. remoteUrl
+                        local uri = Util.loadRemoteAsset(qrUrl, "", "")
+                        if uri ~= "" and qrImg and qrImg.Parent then
+                            qrImg.Image = uri
+                        end
+                    end)
+                else
+                    local oldQr = S.ScreenGui:FindFirstChild("Velych_RemoteQR")
+                    if oldQr then oldQr:Destroy() end
+                    notify("Controle Remoto", "Desconectado.", "ok")
+                end
+            end
+        end)
+        addMiniBtn(cCfg, "Ghost 3D: Gravar/Parar", "Grava trajeto 3D holografico", "Gravar", function()
+            if not S.Ghost then return end
+            if S.Ghost.recording then S.Ghost:stopRecord(notify) else S.Ghost:startRecord(notify) end
+        end)
+        addMiniBtn(cCfg, "Ghost 3D: Reproduzir", "Holograma roxo + Auto-Replay", "Holograma", function()
+            if S.Ghost then S.Ghost:playGhost(notify) end
+        end)
+        addMiniBtn(cCfg, "SmartNav (Pathfinding)", "Anda sozinho ate jogador perto", "Navegar", function()
+            if S.SmartNav then S.SmartNav:goToNearestPlayer(notify) end
+        end)
+        addMiniBtn(cCfg, "Idioma: PT-BR / EN-US", "Traduz todo o menu na hora", "Trocar", function()
+            if not S.I18n then return end
+            local nextLang = (S.I18n.Lang == "EN-US") and "PT-BR" or "EN-US"
+            S.I18n.setLang(nextLang, S.ScreenGui)
+            profiles.data.lang = nextLang
             profiles:save()
-        end)
-        addMiniToggle(cCfg, "Modo Streamer", "Oculta seu nick", profiles.data.streamerMode == true, function(v)
-            S.SetStreamerMode(v)
-        end)
-        addMiniBtn(cCfg, "Modo Farm", "Anti-AFK + AutoClick + FPS", "Ativar", function()
-            universal.antiAfk = true
-            universal:setAutoClick(true)
-            universal:applyUltraFps()
-            notify("Modo Farm", "Combo Farm ativado!", "ok")
-        end)
-        addMiniBtn(cCfg, "Configuracoes", "Temas, teclas e nuvem", "Abrir", function()
-            S.SwitchTab("Config")
+            notify("Language / Idioma", nextLang == "EN-US" and "Switched to English (US)!" or "Alterado para Portugues (BR)!", "ok")
         end)
 
         local setStatusCard = function() end

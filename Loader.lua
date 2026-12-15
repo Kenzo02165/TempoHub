@@ -30,12 +30,17 @@ local function import(path)
 end
 
 local Util = import("Core/Util.lua")
+local I18n = import("Core/I18n.lua")()
+local GhostMod = import("Core/GhostRecorder.lua")(Util)
+local SmartNavMod = import("Core/SmartNav.lua")(Util)
+local RemoteCtrlMod = import("Core/RemoteControl.lua")(Util)
 local Themes = import("UI/Themes.lua")
 local Auth = import("Core/Auth.lua")(Util, BASE_URL, HUB_VERSION)
 local ProfileMgr = import("Core/ProfileMgr.lua")(Util)
 local GameDetector = import("Core/GameDetector.lua")(Util)
 local Detected = GameDetector.detect()
 local PianoMod = import("Core/PianoEngine.lua")(Util)
+local AutoAccompanyMod = import("Core/AutoAccompany.lua")(Util)
 local PianoRecMod = import("Core/PianoRecorder.lua")(Util)
 local SongLibrary = import("Songs/Library.lua")
 local PlaylistMgr = import("Core/PlaylistMgr.lua")(Util, SongLibrary)
@@ -103,6 +108,10 @@ end
 local HubUI = import("UI/HubUI.lua")({
     Version = HUB_VERSION,
     Util = Util,
+    I18n = I18n,
+    GhostMod = GhostMod,
+    SmartNavMod = SmartNavMod,
+    RemoteCtrlMod = RemoteCtrlMod,
     BaseUrl = BASE_URL,
     Themes = Themes,
     Auth = Auth,
@@ -110,6 +119,7 @@ local HubUI = import("UI/HubUI.lua")({
     GameDetector = GameDetector,
     Detected = Detected,
     PianoMod = PianoMod,
+    AutoAccompanyMod = AutoAccompanyMod,
     PianoRecMod = PianoRecMod,
     SongLibrary = SongLibrary,
     PlaylistMgr = PlaylistMgr,

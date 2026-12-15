@@ -2,6 +2,7 @@ local SongLibrary = {}
 
 SongLibrary.Classes = {
     "Melancólicas",
+    "Nostálgicas",
     "Anime & Jogos",
     "Clássicas",
     "Pop & Rock",

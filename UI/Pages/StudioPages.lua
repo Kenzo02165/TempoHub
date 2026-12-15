@@ -256,6 +256,53 @@ return function(S)
                 end
             end)
         end)
+        UI.addActionCard(mStudio, "Modo Concerto: Transmitir", "Envia a musica atual para amigos sincronizarem no servidor", "Transmitir", function()
+            if not engine.currentSong then
+                notify("Modo Concerto", "Toque uma musica primeiro para transmitir!", "warn")
+                return
+            end
+            task.spawn(function()
+                local base = (Util.Config and Util.Config.RelayUrl) or "https://tempohub-log.pvkis-pdc.workers.dev"
+                local res = Util.requestJson({
+                    Url = base .. "/concert/start",
+                    Method = "POST",
+                    Headers = { ["Content-Type"] = "application/json" },
+                    Body = {
+                        title = tostring(engine.currentSong.title or ""),
+                        host = S.GetDisplayUser and S.GetDisplayUser() or "Host",
+                        jobId = tostring(game.JobId or "")
+                    }
+                })
+                if res and res.ok then
+                    notify("Modo Concerto", "Transmitindo '" .. tostring(engine.currentSong.title) .. "' para amigos!", "ok")
+                else
+                    notify("Modo Concerto", "Falha ao iniciar transmissao.", "err")
+                end
+            end)
+        end)
+        UI.addActionCard(mStudio, "Modo Concerto: Sincronizar", "Toca a mesma musica que seu amigo esta transmitindo agora", "Sincronizar", function()
+            task.spawn(function()
+                local base = (Util.Config and Util.Config.RelayUrl) or "https://tempohub-log.pvkis-pdc.workers.dev"
+                local okG, raw = pcall(function() return game:HttpGet(base .. "/concert?t=" .. tostring(os.time())) end)
+                if not okG or type(raw) ~= "string" then
+                    notify("Modo Concerto", "Nao foi possivel consultar o concerto.", "err")
+                    return
+                end
+                local okJ, st = pcall(function() return Util.Services.HttpService:JSONDecode(raw) end)
+                if not (okJ and type(st) == "table" and st.active and st.title ~= "") then
+                    notify("Modo Concerto", "Nenhum concerto ativo no momento.", "warn")
+                    return
+                end
+                for _, s in ipairs(SongLibrary.Songs) do
+                    if tostring(s.title):lower() == tostring(st.title):lower() then
+                        playSongObj(s)
+                        notify("Modo Concerto", "Sincronizado com " .. tostring(st.host) .. ": " .. tostring(s.title), "ok")
+                        return
+                    end
+                end
+                notify("Modo Concerto", "Musica '" .. tostring(st.title) .. "' nao encontrada. Clique em Recarregar da Nuvem!", "warn")
+            end)
+        end)
         UI.addSlider(mStudio, "Velocidade de Reproducao", 0.4, 2.5, engine.speed, 0.05, "x", function(v) engine.speed = v end)
         UI.addSlider(mStudio, "Transposicao (Semitons)", -12, 12, engine.transpose, 1, " st", function(v) engine.transpose = v end)
         UI.addSlider(mStudio, "Sustain (Duracao das Notas)", 30, 130, math.floor(engine.sustainScale * 100), 5, "%", function(v) engine.sustainScale = v / 100 end)
