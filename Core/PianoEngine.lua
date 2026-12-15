@@ -256,6 +256,7 @@ return function(Util)
         self.humanizeMs = 10
         self.sustainScale = 0.94
         self.autoSustain = true
+        self.handMode = "all" -- "all" | "left" (midi < 60) | "right" (midi >= 60)
         self.loopMode = "none"
         self.currentSong = nil
         self.events = {}
@@ -297,6 +298,8 @@ return function(Util)
 
     function PianoEngine:_pressKeyInfo(keyInfo, holdSeconds)
         if not keyInfo then return end
+        if self.handMode == "left" and keyInfo.midi >= 60 then return end
+        if self.handMode == "right" and keyInfo.midi < 60 then return end
         local kc = keyInfo.keyCode
         if self.activeHeldKeys[kc] then self:_sendKey(false, kc) end
 

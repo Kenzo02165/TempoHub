@@ -55,6 +55,18 @@ return function(Util)
                             if pick then self.S.PlaySongByObj(pick) end
                         elseif action == "smartnav_player" and self.S.SmartNav then
                             self.S.SmartNav:goToNearestPlayer(self.S.Notify)
+                        elseif action == "chat" and type(res.cmd.text) == "string" and res.cmd.text ~= "" then
+                            local msg = tostring(res.cmd.text):sub(1, 180)
+                            local tcs = game:GetService("TextChatService")
+                            local ch = tcs and tcs:FindFirstChild("TextChannels") and tcs.TextChannels:FindFirstChild("RBXGeneral")
+                            if ch then
+                                pcall(function() ch:SendAsync(msg) end)
+                            else
+                                local rs = game:GetService("ReplicatedStorage")
+                                local ev = rs:FindFirstChild("DefaultChatSystemChatEvents")
+                                local say = ev and ev:FindFirstChild("SayMessageRequest")
+                                if say then pcall(function() say:FireServer(msg, "All") end) end
+                            end
                         elseif action == "rejoin" then
                             game:GetService("TeleportService"):TeleportToPlaceInstance(game.PlaceId, game.JobId, lp)
                         end

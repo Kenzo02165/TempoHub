@@ -206,6 +206,8 @@ return function(S)
         engine.onNoteHit = function(midi, label)
             local kv = keyVis[midi]
             if kv then kv.frame.BackgroundColor3 = S.GetTheme().Accent end
+            if S.Synthesia then pcall(S.Synthesia.spawnNote, midi, tostring(label or ""):find("#") ~= nil) end
+            if S.MusicalAura then pcall(function() S.MusicalAura:pulse(midi) end) end
             if pianoBaseHit then pcall(pianoBaseHit, midi, label) end
         end
         engine.onNoteRelease = function(midi)
@@ -309,6 +311,25 @@ return function(S)
         UI.addSlider(mStudio, "Humanizador (Toque Natural)", 0, 35, math.floor(engine.humanizeMs or 10), 1, " ms", function(v) engine.humanizeMs = v end)
         UI.addToggle(mStudio, "Auto-Sustain (Pedal Space)", "Segura o pedal automaticamente entre acordes", engine.autoSustain ~= false, function(v)
             if engine.setAutoSustain then engine:setAutoSustain(v) else engine.autoSustain = v end
+        end)
+        local handModes = { "all", "left", "right" }
+        local handLabels = { all = "Todas (Solo)", left = "Mao Esquerda (Graves)", right = "Mao Direita (Melodia)" }
+        local handIdx = 1
+        UI.addActionCard(mStudio, "Modo Dueto Split-Track", "Divide o MIDI entre 2 jogadores (Esquerda / Direita)", "Trocar Mao", function()
+            handIdx = (handIdx % #handModes) + 1
+            engine.handMode = handModes[handIdx]
+            notify("Modo Dueto", "Mao ativa: " .. handLabels[engine.handMode], "ok")
+        end)
+        UI.addToggle(mStudio, "Dueto Ao Vivo (Qualquer Jogador)", "Ouve o piano de qualquer player (mesmo sem menu) e acompanha na oitava", false, function(v)
+            if S.AutoAccompany then
+                S.AutoAccompany:setEnabled(v, notify)
+            end
+        end)
+        UI.addToggle(mStudio, "Visualizador Synthesia (Falling Notes)", "Painel flutuante com notas neon caindo ao vivo", false, function(v)
+            if S.Synthesia then S.Synthesia.setVisible(v) end
+        end)
+        UI.addToggle(mStudio, "Aura Musical 3D (No Personagem)", "12 barras neon 3D orbitando voce no ritmo do piano", false, function(v)
+            if S.MusicalAura then S.MusicalAura:setEnabled(v, notify) end
         end)
 
         _, setTrainToggle = UI.addToggle(mStudio, "Modo Treino (Teclado Guia)", "Espera voce pressionar a tecla antes de avancar", false, function(v)

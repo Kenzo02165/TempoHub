@@ -298,12 +298,16 @@ return function(S)
         end)
 
         -- CARD 5: SCRIPTS & IA
-        local cScr = mkBentoCard(5, "Scripts & IA")
+        local cScr = mkBentoCard(5, "Scripts & Piano")
+        addMiniToggle(cScr, "Dueto Ao Vivo (Piano)", "Acompanha qualquer jogador", false, function(v)
+            if S.AutoAccompany then
+                S.AutoAccompany:setEnabled(v, notify)
+            else
+                notify("Dueto Ao Vivo", "Suba Core/AutoAccompany.lua no GitHub!", "warn")
+            end
+        end)
         addMiniBtn(cScr, "IA Velych", "Assistente inteligente", "Abrir", function()
             if S.VelychAI then S.VelychAI.setPanelOpen(true) end
-        end)
-        addMiniBtn(cScr, "Scripts & Social", "Executar scripts custom", "Abrir", function()
-            S.SwitchTab("Scripts & Social")
         end)
         addMiniBtn(cScr, "Midia & Piano", "Auto-Piano 61 teclas", "Abrir", function()
             S.SwitchTab("Midia & Piano")
