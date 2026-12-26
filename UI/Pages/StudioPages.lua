@@ -240,31 +240,56 @@ return function(S)
             local pick = SongLibrary.Songs[math.random(1, #SongLibrary.Songs)]
             if pick then playSongObj(pick) end
         end)
-        UI.addActionCard(mStudio, "Recarregar Musicas da Nuvem", "Puxa musicas novas do painel /midi sem reiniciar o menu", "Atualizar", function()
-            task.spawn(function()
-                local cfg = S.FetchConfig and S.FetchConfig() or nil
-                if type(cfg) ~= "table" then
-                    local base = (Util.Config and Util.Config.RelayUrl) or "https://tempohub-log.pvkis-pdc.workers.dev"
-                    local okG, raw = pcall(function() return game:HttpGet(base .. "/config?t=" .. tostring(os.time())) end)
-                    if okG and type(raw) == "string" and raw:sub(1, 1) == "{" then
-                        local okJ, parsed = pcall(function() return Util.Services.HttpService:JSONDecode(raw) end)
-                        if okJ and type(parsed) == "table" then cfg = parsed end
-                    end
+        local rebuildAllSheets = nil
+        local function syncCloudSongs(silent)
+            local base = (Util.Config and Util.Config.RelayUrl) or "https://tempohub-log.pvkis-pdc.workers.dev"
+            local okG, raw = pcall(function() return game:HttpGet(base .. "/config?t=" .. tostring(os.time())) end)
+            if not (okG and type(raw) == "string" and raw:sub(1, 1) == "{") then
+                if not silent then notify("Auto-Piano", "Nao foi possivel atualizar da nuvem.", "warn") end
+                return
+            end
+            local okJ, cfg = pcall(function() return Util.Services.HttpService:JSONDecode(raw) end)
+            if not (okJ and type(cfg) == "table" and type(cfg.extraSongs) == "table") then return end
+
+            -- Mantem musicas embutidas + atualiza/adiciona as da nuvem sem duplicar
+            local embedded = {}
+            for _, s in ipairs(SongLibrary.Songs) do
+                if not tostring(s.id or ""):match("^Cloud::") then
+                    table.insert(embedded, s)
                 end
-                if type(cfg) == "table" and type(cfg.extraSongs) == "table" then
-                    SongLibrary.Songs = {}
-                    for _, s in ipairs(cfg.extraSongs) do
-                        if type(s) == "table" and s.title and s.sheet then
-                            s.class = tostring(s.class or "Melancólicas")
-                            s.id = s.id or ("Cloud::" .. tostring(s.title))
-                            table.insert(SongLibrary.Songs, s)
-                        end
-                    end
-                    notify("Auto-Piano", "Nuvem atualizada: " .. tostring(#SongLibrary.Songs) .. " musicas prontas!", "ok")
-                else
-                    notify("Auto-Piano", "Nao foi possivel atualizar da nuvem.", "warn")
+            end
+            local newList = {}
+            for _, s in ipairs(cfg.extraSongs) do
+                if type(s) == "table" and s.title and s.sheet then
+                    s.class = tostring(s.class or "Melancólicas")
+                    s.id = s.id or ("Cloud::" .. tostring(s.title))
+                    table.insert(newList, s)
                 end
-            end)
+            end
+            for _, s in ipairs(embedded) do table.insert(newList, s) end
+
+            local changed = (#newList ~= #SongLibrary.Songs)
+            if not changed and #newList > 0 and SongLibrary.Songs[1] then
+                changed = (tostring(newList[1].title) ~= tostring(SongLibrary.Songs[1].title))
+            end
+            SongLibrary.Songs = newList
+            if rebuildAllSheets and (changed or not silent) then
+                rebuildAllSheets()
+            end
+            if not silent then
+                notify("Auto-Piano", "Nuvem atualizada: " .. tostring(#SongLibrary.Songs) .. " musicas prontas!", "ok")
+            end
+        end
+
+        UI.addActionCard(mStudio, "Recarregar Musicas da Nuvem", "Puxa musicas novas do painel /midi e extensao agora", "Atualizar", function()
+            task.spawn(function() syncCloudSongs(false) end)
+        end)
+        -- Auto-atualizacao em segundo plano a cada 15 segundos
+        task.spawn(function()
+            while S.Alive() do
+                task.wait(15)
+                if S.Alive() then pcall(syncCloudSongs, true) end
+            end
         end)
         UI.addActionCard(mStudio, "Modo Concerto: Transmitir", "Envia a musica atual para amigos sincronizarem no servidor", "Transmitir", function()
             if not engine.currentSong then
@@ -425,21 +450,27 @@ return function(S)
             end
         end
 
-        for tabLbl, clsList in pairs(classMap) do
-            local container = songSubTabs[tabLbl]
-            for _, song in ipairs(SongLibrary.Songs) do
-                local match = false
-                for _, cName in ipairs(clsList) do
-                    if song.class == cName then match = true break end
+        rebuildAllSheets = function()
+            for tabLbl, clsList in pairs(classMap) do
+                local container = songSubTabs[tabLbl]
+                for _, ch in ipairs(container:GetChildren()) do
+                    if ch:IsA("GuiObject") then ch:Destroy() end
                 end
-                if match then
-                    UI.addActionCard(container, song.title, song.artist .. " • " .. tostring(song.bpm) .. " BPM", "Tocar >", function()
-                        playSongObj(song)
-                    end)
+                for _, song in ipairs(SongLibrary.Songs) do
+                    local match = false
+                    for _, cName in ipairs(clsList) do
+                        if song.class == cName then match = true break end
+                    end
+                    if match then
+                        UI.addActionCard(container, song.title, tostring(song.artist or "") .. " • " .. tostring(song.bpm or 110) .. " BPM", "Tocar >", function()
+                            playSongObj(song)
+                        end)
+                    end
                 end
             end
+            rebuildFavSongs()
         end
-        rebuildFavSongs()
+        rebuildAllSheets()
 
         -- CUSTOM & GRAVADOR
         local function accountNameSafe(acc)

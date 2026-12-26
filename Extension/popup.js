@@ -46,10 +46,21 @@ $("captureBtn").onclick = async () => {
       target: { tabId: tab.id },
       func: () => {
         const sel = window.getSelection()?.toString()?.trim();
-        const vpEl = document.querySelector("#sheet-content, .sheet-content, .music-sheet-text, pre, article");
+        const vpEl = document.querySelector("#sheet-content, .sheet-content, .music-sheet-text, .vp-sheet, pre, article");
         const rawText = sel || (vpEl ? vpEl.innerText : "");
         const h1 = document.querySelector("h1")?.innerText?.trim() || document.title || "";
-        return { title: h1.replace(/\s*[-|].*$/, "").trim(), sheet: rawText.trim() };
+        // Limpa linhas de texto comuns (Verse, Chorus, Intro, ads) mantendo apenas notacao VP
+        const cleaned = rawText
+          .split(/\r?\n/)
+          .map((l) => l.replace(/\[(Intro|Verse|Chorus|Bridge|Outro|Pre-Chorus|Instrumental)[^\]]*\]/gi, "").trim())
+          .filter((l) => {
+            if (!l) return false;
+            if (/^(verse|chorus|intro|outro|bridge|artist|difficulty|bpm|tempo|virtual\s*piano|subscribe|share|like)/i.test(l)) return false;
+            // Mantem linhas que tenham colchetes ou maioria de tokens curtos de notas VP
+            return /[\[\]0-9]/.test(l) || l.split(/\s+/).every((tok) => tok.length <= 6);
+          })
+          .join("\n");
+        return { title: h1.replace(/\s*[-|].*$/, "").trim(), sheet: cleaned || rawText.trim() };
       }
     });
     if (!result?.sheet) return say("Selecione o texto da partitura ou abra no VirtualPiano.net.", true);

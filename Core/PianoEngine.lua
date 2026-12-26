@@ -141,14 +141,26 @@ return function(Util)
         local spb = 60 / (bpm or 110)
         local step = spb * 0.5
         local currentTime = 0
-        local i, len = 1, #sheetStr
+
+        -- Limpa cabecalhos de secao tipo [Verse 1], [Chorus], [Intro] e normaliza espacos
+        local cleanedLines = {}
+        for line in tostring(sheetStr or ""):gmatch("[^\r\n]+") do
+            local l = line:gsub("%[[Ii]ntro[^%]]*%]", ""):gsub("%[[Vv]erse[^%]]*%]", "")
+                :gsub("%[[Cc]horus[^%]]*%]", ""):gsub("%[[Bb]ridge[^%]]*%]", "")
+                :gsub("%[[Oo]utro[^%]]*%]", ""):gsub("^%s+", ""):gsub("%s+$", "")
+            if l ~= "" and not l:lower():match("^verse") and not l:lower():match("^chorus") and not l:lower():match("^artist") then
+                table.insert(cleanedLines, l)
+            end
+        end
+        local src = table.concat(cleanedLines, "\n"):gsub("  +", " ")
+        local i, len = 1, #src
 
         while i <= len do
-            local ch = sheetStr:sub(i, i)
+            local ch = src:sub(i, i)
             if ch == "[" then
-                local closeIdx = sheetStr:find("]", i + 1, true)
+                local closeIdx = src:find("]", i + 1, true)
                 if closeIdx then
-                    local inside = sheetStr:sub(i + 1, closeIdx - 1)
+                    local inside = src:sub(i + 1, closeIdx - 1)
                     local notes = {}
                     for k = 1, #inside do
                         local info = NoteMapper.vpCharToKeyInfo(inside:sub(k, k))
@@ -170,7 +182,7 @@ return function(Util)
                 else currentTime = currentTime + (step * 0.5) end
                 i = i + 1
             elseif ch == "|" or ch == "\n" then
-                currentTime = currentTime + (step * 1.5)
+                currentTime = currentTime + (step * 1.2)
                 i = i + 1
             else
                 local info = NoteMapper.vpCharToKeyInfo(ch)
