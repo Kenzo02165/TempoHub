@@ -264,6 +264,17 @@ return function(S)
         addMiniToggle(cMisc, "Destravar Mouse", "Ponteiro livre 1a pessoa", S.GetUnlockMouse(), function(v)
             S.SetUnlockMouse(v)
         end)
+        addMiniToggle(cMisc, "Hit Kill [BETA]", "Envia sinal ao RemoteEvent do jogo", false, function(v)
+            local rs = game:GetService("ReplicatedStorage")
+            local folder = rs:FindFirstChild("VelychEvents")
+            local ev = folder and folder:FindFirstChild("ToggleBetaHitKill")
+            if ev and ev:IsA("RemoteEvent") then
+                pcall(function() ev:FireServer(v) end)
+                notify("Hit Kill [BETA]", v and "Ativado (sinal enviado ao servidor)." or "Desativado.", "ok")
+            else
+                notify("Hit Kill [BETA]", "Aguardando RemoteEvent 'VelychEvents.ToggleBetaHitKill' no servidor.", "warn")
+            end
+        end)
         addMiniBtn(cMisc, "Anti Lag", "Otimizar FPS agora", "Aplicar", function()
             universal:applyFpsBoost()
             notify("Anti Lag", "FPS Boost aplicado!", "ok")

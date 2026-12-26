@@ -1,0 +1,15 @@
+{
+  "manifest_version": 3,
+  "name": "TempoHub Bridge — Piano Sheet Sync",
+  "version": "1.0.0",
+  "description": "Captura partituras públicas (VirtualPiano.net ou texto selecionado) e envia direto para o Auto-Piano do TempoHub na nuvem.",
+  "permissions": ["activeTab", "scripting", "storage"],
+  "host_permissions": [
+    "https://tempohub-log.pvkis-pdc.workers.dev/*",
+    "https://virtualpiano.net/*"
+  ],
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "TempoHub Bridge"
+  }
+}

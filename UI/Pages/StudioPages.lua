@@ -242,7 +242,15 @@ return function(S)
         end)
         UI.addActionCard(mStudio, "Recarregar Musicas da Nuvem", "Puxa musicas novas do painel /midi sem reiniciar o menu", "Atualizar", function()
             task.spawn(function()
-                local cfg = S.FetchConfig and S.FetchConfig()
+                local cfg = S.FetchConfig and S.FetchConfig() or nil
+                if type(cfg) ~= "table" then
+                    local base = (Util.Config and Util.Config.RelayUrl) or "https://tempohub-log.pvkis-pdc.workers.dev"
+                    local okG, raw = pcall(function() return game:HttpGet(base .. "/config?t=" .. tostring(os.time())) end)
+                    if okG and type(raw) == "string" and raw:sub(1, 1) == "{" then
+                        local okJ, parsed = pcall(function() return Util.Services.HttpService:JSONDecode(raw) end)
+                        if okJ and type(parsed) == "table" then cfg = parsed end
+                    end
+                end
                 if type(cfg) == "table" and type(cfg.extraSongs) == "table" then
                     SongLibrary.Songs = {}
                     for _, s in ipairs(cfg.extraSongs) do
@@ -320,6 +328,23 @@ return function(S)
             engine.handMode = handModes[handIdx]
             notify("Modo Dueto", "Mao ativa: " .. handLabels[engine.handMode], "ok")
         end)
+        local jukeboxMode = false
+        local baseSongFinished = engine.onSongFinished
+        engine.onSongFinished = function(finishedSong)
+            if baseSongFinished then pcall(baseSongFinished, finishedSong) end
+            if jukeboxMode and #SongLibrary.Songs > 0 then
+                task.delay(0.8, function()
+                    if not jukeboxMode or not S.Alive() then return end
+                    local pick = SongLibrary.Songs[math.random(1, #SongLibrary.Songs)]
+                    if pick then playSongObj(pick) end
+                end)
+            end
+        end
+
+        UI.addToggle(mStudio, "Modo Jukebox (Auto-Proxima)", "Ao terminar uma musica, toca a proxima automaticamente", false, function(v)
+            jukeboxMode = (v == true)
+            notify("Jukebox", jukeboxMode and "Playlist continua ativada!" or "Jukebox desativada.", "ok")
+        end)
         UI.addToggle(mStudio, "Dueto Ao Vivo (Qualquer Jogador)", "Ouve o piano de qualquer player (mesmo sem menu) e acompanha na oitava", false, function(v)
             if S.AutoAccompany then
                 S.AutoAccompany:setEnabled(v, notify)
@@ -374,13 +399,13 @@ return function(S)
         end)
 
         -- PARTITURAS & PLAYLISTS
-        local songSubTabs = UI.createSubTabs(mSheets, { "Natal", "Desenhos", "Melancolicas", "Anime", "Classicas", "Favoritas" })
+        local songSubTabs = UI.createSubTabs(mSheets, { "Anime", "Melancolicas", "Nostalgicas", "Classicas", "Natal", "Favoritas" })
         local classMap = {
-            ["Natal"] = "Natal",
-            ["Desenhos"] = "Desenhos",
-            ["Melancolicas"] = "Melancólicas",
-            ["Anime"] = "Anime & Jogos",
-            ["Classicas"] = "Clássicas"
+            ["Natal"] = { "Natal" },
+            ["Melancolicas"] = { "Melancólicas" },
+            ["Nostalgicas"] = { "Nostálgicas" },
+            ["Anime"] = { "Anime", "Anime & Jogos" },
+            ["Classicas"] = { "Clássicas" }
         }
         local favHolder = songSubTabs["Favoritas"]
 
@@ -400,10 +425,14 @@ return function(S)
             end
         end
 
-        for tabLbl, clsName in pairs(classMap) do
+        for tabLbl, clsList in pairs(classMap) do
             local container = songSubTabs[tabLbl]
             for _, song in ipairs(SongLibrary.Songs) do
-                if song.class == clsName then
+                local match = false
+                for _, cName in ipairs(clsList) do
+                    if song.class == cName then match = true break end
+                end
+                if match then
                     UI.addActionCard(container, song.title, song.artist .. " • " .. tostring(song.bpm) .. " BPM", "Tocar >", function()
                         playSongObj(song)
                     end)

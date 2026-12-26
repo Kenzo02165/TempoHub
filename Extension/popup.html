@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8" />
+  <style>
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: Inter, system-ui, sans-serif; }
+    body { width: 340px; background: #0d0c18; color: #f4f5ff; padding: 14px; }
+    .card { background: #141326; border: 1px solid rgba(139,92,246,0.35); border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+    h1 { font-size: 15px; font-weight: 800; color: #c084fc; }
+    .sub { font-size: 11px; color: #9a9ec0; }
+    input, select, textarea { width: 100%; background: #1a1930; border: 1px solid #38325c; border-radius: 8px; padding: 8px 10px; color: #fff; font-size: 12px; outline: none; }
+    input:focus, textarea:focus { border-color: #c084fc; }
+    .row { display: flex; gap: 6px; }
+    .btn { background: linear-gradient(90deg, #6d28d9, #8b5cf6); color: #fff; border: none; border-radius: 8px; padding: 9px 12px; font-weight: 700; font-size: 12px; cursor: pointer; width: 100%; }
+    .btn-ghost { background: #1e1c36; border: 1px solid #38325c; }
+    #status { font-size: 11px; min-height: 16px; color: #34d399; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>TempoHub Bridge</h1>
+    <p class="sub">Capture partituras do VirtualPiano.net (ou texto selecionado) e envie direto pro menu no Roblox.</p>
+
+    <div id="loginBox">
+      <input id="user" placeholder="Usuario Dono (ex: kenzo)" style="margin-bottom:6px" />
+      <input id="pass" type="password" placeholder="Senha do menu" style="margin-bottom:8px" />
+      <button class="btn" id="loginBtn">Conectar ao TempoHub</button>
+    </div>
+
+    <div id="mainBox" style="display:none; flex-direction:column; gap:8px;">
+      <button class="btn btn-ghost" id="captureBtn">Capturar da Aba Atual</button>
+      <input id="title" placeholder="Titulo da musica" />
+      <div class="row">
+        <input id="artist" placeholder="Artista" />
+        <input id="bpm" type="number" value="110" style="max-width:78px" />
+      </div>
+      <select id="cls">
+        <option>Anime</option>
+        <option>Melancólicas</option>
+        <option>Nostálgicas</option>
+        <option>Clássicas</option>
+        <option>Pop &amp; Rock</option>
+        <option>Natal</option>
+      </select>
+      <textarea id="sheet" rows="4" placeholder="Partitura VP capturada aparecera aqui..."></textarea>
+      <button class="btn" id="sendBtn">Enviar para o Menu (Cloud)</button>
+      <button class="btn btn-ghost" id="logoutBtn">Desconectar</button>
+    </div>
+
+    <div id="status"></div>
+  </div>
+  <script src="popup.js"></script>
+</body>
+</html>
