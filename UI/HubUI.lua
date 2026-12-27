@@ -129,6 +129,7 @@ return function(ctx)
             GameDetector = GameDetector,
             Detected = Detected,
             ImportFn = ctx.ImportFn,
+            Ascended = ctx.Ascended,
             Auth = auth,
             Account = nil,
             Profiles = profiles,
@@ -270,6 +271,9 @@ return function(ctx)
             S.HasPremium = hasPremium
             S.GetDisplayUser = getDisplayUser
             S.Notify = notify
+            if ctx.Ascended and ctx.Ascended.setNotify then
+                pcall(ctx.Ascended.setNotify, notify)
+            end
             S.PlaySfx = playSfx
             S.GetTheme = function() return THEME end
             S.HookTheme = hookTheme
@@ -1207,7 +1211,7 @@ return function(ctx)
             local pTele = createCategoryPage("Teleporte", "Teleporte", FrostTokens.Glyphs.Teleporte)
 
             addNavHeader("Studio")
-            local pMidia = createCategoryPage("Midia & Piano", "Midia & Piano", FrostTokens.Glyphs.Midia)
+            local pMidia = createCategoryPage("Midia & Piano", "Midia", FrostTokens.Glyphs.Midia)
             local pScripts = createCategoryPage("Scripts & Social", "Scripts & Social", FrostTokens.Glyphs.Scripts)
             local pIA = createCategoryPage("IA Velych", "IA Velych", FrostTokens.Glyphs.IA)
 

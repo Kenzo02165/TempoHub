@@ -15,8 +15,9 @@ return function(S)
     -- 1. PRINCIPAL (Visao Geral, Essenciais, Presets, Slots, Conquistas)
     -- =========================================================
     function Pages.buildPrincipal(page)
-        local subs = UI.createSubTabs(page, { "Painel Bento", "Essenciais", "Presets & Slots", "Perfil & Historico" })
+        local subs = UI.createSubTabs(page, { "Painel Bento", "Essenciais", "Presets & Slots", "Perfil & Historico", "Ascended" })
         local pOver, pEss, pPre, pHist = subs["Painel Bento"], subs["Essenciais"], subs["Presets & Slots"], subs["Perfil & Historico"]
+        local pAsc = subs["Ascended"]
 
         local lvl, curXp, maxXp = stats and stats:getLevel() or 1, 0, 100
         local displayUser = S.GetDisplayUser()
@@ -596,6 +597,88 @@ return function(S)
             renderAch()
             refreshActivity()
         end)
+
+        -- =========================================================
+        -- ASCENDED (modulos do hub Ascended via Ascended/Bridge.lua)
+        -- =========================================================
+        local asc = S.Ascended
+        if pAsc and asc then
+            local cfg = asc.Config
+
+            UI.addSection(pAsc, "Ascended - Visual & Radar")
+            UI.addToggle(pAsc, "ESP Master", "Players, boxes, skeleton, health", cfg.ESP.Enabled, function(v)
+                cfg.ESP.Enabled = v
+            end)
+            UI.addToggle(pAsc, "Radar 2D", "Mini-mapa rotativo com itens", cfg.Radar.Enabled, function(v)
+                cfg.Radar.Enabled = v
+                pcall(function() asc.Radar2D.SetVisible(v) end)
+            end)
+            UI.addSlider(pAsc, "Alcance do Radar", 50, 500, cfg.Radar.Range, 10, " m", function(v)
+                cfg.Radar.Range = v
+            end)
+            UI.addToggle(pAsc, "Fullbright", "Sem escuridao e sombras", cfg.Visuals.Fullbright, function(v)
+                cfg.Visuals.Fullbright = v
+            end)
+            UI.addToggle(pAsc, "China Hat 3D", "Chapeu RGB luminoso", cfg.Visuals.ChinaHat, function(v)
+                cfg.Visuals.ChinaHat = v
+            end)
+
+            UI.addSection(pAsc, "Ascended - Movimento")
+            UI.addToggle(pAsc, "Free Fly", "WASD + Space/Ctrl", cfg.Movement.Fly, function(v)
+                cfg.Movement.Fly = v
+                asc.Universal.SetFly(v)
+            end)
+            UI.addToggle(pAsc, "Noclip", "Atravessar paredes", cfg.Movement.Noclip, function(v)
+                cfg.Movement.Noclip = v
+                asc.Universal.SetNoclip(v)
+            end)
+            UI.addSlider(pAsc, "Velocidade do Voo", 10, 300, cfg.Movement.FlySpeed, 5, "", function(v)
+                cfg.Movement.FlySpeed = v
+            end)
+            UI.addToggle(pAsc, "Speed Boost", "WalkSpeed aumentado", cfg.Movement.Speed, function(v)
+                cfg.Movement.Speed = v
+                asc.Universal.SetSpeed(v)
+            end)
+            UI.addSlider(pAsc, "WalkSpeed", 16, 200, cfg.Movement.WalkSpeed, 1, "", function(v)
+                cfg.Movement.WalkSpeed = v
+            end)
+            UI.addToggle(pAsc, "Infinite Jump", "Pulo no ar", cfg.Movement.InfiniteJump, function(v)
+                cfg.Movement.InfiniteJump = v
+                asc.Universal.SetInfiniteJump(v)
+            end)
+            UI.addToggle(pAsc, "Smart Nav", "Pathfinding com trilha neon", cfg.Nav.SmartNav, function(v)
+                cfg.Nav.SmartNav = v
+                if v then pcall(function() asc.SmartNav.Start() end)
+                else pcall(function() asc.SmartNav.Stop() end) end
+            end)
+
+            UI.addSection(pAsc, "Ascended - Farm & Combate")
+            UI.addToggle(pAsc, "Auto Clicker", "Clique automatico (CPS)", cfg.Farm.AutoClick, function(v)
+                cfg.Farm.AutoClick = v
+                asc.Universal.SetAutoClick(v)
+            end)
+            UI.addSlider(pAsc, "CPS", 1, 30, cfg.Farm.CPS, 1, "", function(v)
+                cfg.Farm.CPS = v
+            end)
+            UI.addToggle(pAsc, "Anti-AFK", "Nao ser kickado por ociosidade", cfg.Farm.AntiAFK, function(v)
+                cfg.Farm.AntiAFK = v
+                asc.Universal.SetAntiAFK(v)
+            end)
+            UI.addToggle(pAsc, "FPS Boost", "Grafia no minimo", cfg.Farm.FPSBoost, function(v)
+                cfg.Farm.FPSBoost = v
+                asc.Universal.SetFPSBoost(v)
+            end)
+            UI.addToggle(pAsc, "Hit Kill [BETA]", "RemoteEvent ToggleBetaHitKill", cfg.Combat.HitKill, function(v)
+                cfg.Combat.HitKill = v
+                asc.Universal.SetHitKill(v)
+            end)
+            UI.addActionCard(pAsc, "Gravar Movimento", "Ghost recorder a 20 FPS", "Gravar", function()
+                pcall(function() asc.GhostRecorder.ToggleRecording() end)
+            end)
+            UI.addActionCard(pAsc, "Replay Holograma", "Reproduz a gravacao como holograma", "Replay", function()
+                pcall(function() asc.GhostRecorder.ToggleReplay() end)
+            end)
+        end
     end
 
     -- =========================================================

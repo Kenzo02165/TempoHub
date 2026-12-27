@@ -21,7 +21,7 @@ return function(S)
     -- 8. MIDIA & PIANO (Player + Audius + Radio + Piano 61-Key + Partituras + Gravador)
     -- =========================================================
     function Pages.buildMediaPiano(page)
-        local subs = UI.createSubTabs(page, { "Player & Audius", "Piano Studio 61-Key", "Partituras", "Custom & Gravador" })
+        local subs = UI.createSubTabs(page, { "Player & Audius" })
         local mPlayer, mStudio, mSheets, mCustom = subs["Player & Audius"], subs["Piano Studio 61-Key"], subs["Partituras"], subs["Custom & Gravador"]
 
         -- PLAYER & AUDIUS
@@ -159,7 +159,8 @@ return function(S)
             if S.MiniPlayer then S.MiniPlayer.update(track, playing) end
         end
 
-        -- PIANO STUDIO 61-KEY
+        -- PIANO STUDIO 61-KEY (opcao de piano retirada)
+        if mStudio then
         local kbWrap = Instance.new("Frame")
         kbWrap.Size = UDim2.new(1, 0, 0, 74)
         kbWrap.BackgroundColor3 = S.GetTheme().Input
@@ -497,6 +498,7 @@ return function(S)
                 notify("Gravador", "VP Sheet gerada com " .. tostring(count) .. " notas!", "ok")
             end
         end)
+        end -- if mStudio (piano removido)
     end
 
     -- =========================================================

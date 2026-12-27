@@ -65,6 +65,15 @@ local AuthLauncher = import("UI/AuthLauncher.lua")
 local PrimaryPages = import("UI/Pages/PrimaryPages.lua")
 local WorldPages = import("UI/Pages/WorldPages.lua")
 local StudioPages = import("UI/Pages/StudioPages.lua")
+local Ascended = nil
+do
+    local okAsc, resAsc = pcall(function() return import("Ascended/Bridge.lua")() end)
+    if okAsc then
+        Ascended = resAsc
+    else
+        warn("[TempoHub] bridge Ascended falhou: " .. tostring(resAsc))
+    end
+end
 
 local function fetchRemoteConfig()
     local sources = {
@@ -144,6 +153,7 @@ local HubUI = import("UI/HubUI.lua")({
     PrimaryPages = PrimaryPages,
     WorldPages = WorldPages,
     StudioPages = StudioPages,
+    Ascended = Ascended,
     RemoteConfig = RemoteConfig,
     FetchConfig = fetchRemoteConfig,
     ImportFn = import
