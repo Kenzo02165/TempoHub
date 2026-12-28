@@ -662,6 +662,12 @@ return function(S)
             UI.addToggle(pAsc, "China Hat 3D", "Chapeu RGB nos adversarios", cfg.Visuals.ChinaHat, function(v)
                 cfg.Visuals.ChinaHat = v
             end)
+            UI.addToggle(pAsc, "Loot ESP", "Cofres, moedas e itens brilhando", cfg.ESP.LootESP, function(v)
+                cfg.ESP.LootESP = v
+            end)
+            UI.addToggle(pAsc, "ESP de Balas", "Projeteis e flechas visiveis", cfg.ESP.BulletESP, function(v)
+                cfg.ESP.BulletESP = v
+            end)
 
             UI.addSection(pAsc, "Ascended - Movimento")
             UI.addToggle(pAsc, "Free Fly", "WASD + Space/Ctrl", cfg.Movement.Fly, function(v)
@@ -708,6 +714,18 @@ return function(S)
             end)
             UI.addSlider(pAsc, "Velocidade do Sprint", 16, 60, cfg.Movement.SprintMin, 1, "", function(v)
                 cfg.Movement.SprintMin = v
+            end)
+            UI.addToggle(pAsc, "Jetpack", "Segura espaco e sobe na vertical", cfg.Movement.Jetpack, function(v)
+                cfg.Movement.Jetpack = v
+            end)
+            UI.addSlider(pAsc, "Forca do Jetpack", 20, 200, cfg.Movement.JetSpeed, 5, "", function(v)
+                cfg.Movement.JetSpeed = v
+            end)
+            UI.addToggle(pAsc, "Long Jump", "Pulo horizontal gigante", cfg.Movement.LongJump, function(v)
+                cfg.Movement.LongJump = v
+            end)
+            UI.addSlider(pAsc, "Distancia do Long Jump", 10, 60, cfg.Movement.LongJumpDist, 5, " m", function(v)
+                cfg.Movement.LongJumpDist = v
             end)
             local tpPlayerIn = UI.addInput(pAsc, "Nome do jogador para teleportar...")
             UI.addActionCard(pAsc, "Teleportar para Jogador", "Digita o nome e aperta o botao", "Teleportar", function()
@@ -757,6 +775,18 @@ return function(S)
             UI.addSlider(pAsc, "Alcance do Hit Kill", 5, 150, cfg.Combat.HitKillDistance or 25, 5, " m", function(v)
                 cfg.Combat.HitKillDistance = v
             end)
+            UI.addToggle(pAsc, "Triggerbot", "Atira quando a mira cruza o inimigo", cfg.Aim.Triggerbot, function(v)
+                cfg.Aim.Triggerbot = v
+            end)
+            UI.addToggle(pAsc, "TP Kill", "Aparece atras, soca e volta", cfg.Combat.TPKill, function(v)
+                cfg.Combat.TPKill = v
+            end)
+            UI.addToggle(pAsc, "Hitbox Expander", "Hitbox gigante nos inimigos", cfg.Combat.HitboxExpander, function(v)
+                cfg.Combat.HitboxExpander = v
+            end)
+            UI.addSlider(pAsc, "Tamanho do Hitbox", 3, 30, cfg.Combat.HitboxSize, 1, " m", function(v)
+                cfg.Combat.HitboxSize = v
+            end)
             UI.addActionCard(pAsc, "Gravar Movimento", "Ghost recorder a 20 FPS", "Gravar", function()
                 pcall(function() asc.GhostRecorder.ToggleRecording() end)
             end)
@@ -791,6 +821,39 @@ return function(S)
             UI.addActionCard(pAsc, "Teleportar Base", "Volta para o ponto inicial", "Ir", function()
                 pcall(function() asc.Universal.TeleportBase() end)
             end)
+
+            UI.addSection(pAsc, "Ascended - Utilidade")
+            UI.addActionCard(pAsc, "Server Hop", "Pula pra outro servidor com vaga", "Pular", function()
+                pcall(function() asc.Universal.ServerHop() end)
+            end)
+
+            local plBox = Instance.new("Frame")
+            plBox.Name = "AscPlayerList"
+            plBox.Size = UDim2.new(1, 0, 0, 10)
+            plBox.AutomaticSize = Enum.AutomaticSize.Y
+            plBox.BackgroundTransparency = 1
+            plBox.ZIndex = 7
+            plBox.Parent = pAsc
+            local plLay = Instance.new("UIListLayout")
+            plLay.Padding = UDim.new(0, 4)
+            plLay.Parent = plBox
+
+            local function refreshPlayers()
+                for _, c in ipairs(plBox:GetChildren()) do
+                    if c:IsA("GuiObject") then c:Destroy() end
+                end
+                local lp = game:GetService("Players").LocalPlayer
+                for _, p in ipairs(game:GetService("Players"):GetPlayers()) do
+                    local sub = (p ~= lp) and "Clica pra teleportar" or "Voce (sem teleport)"
+                    UI.addActionCard(plBox, p.Name, sub, "Ir", function()
+                        if p ~= lp then
+                            pcall(function() asc.Universal.TeleportToPlayer(p.Name) end)
+                        end
+                    end)
+                end
+            end
+            refreshPlayers()
+            UI.addActionCard(pAsc, "Atualizar Lista de Jogadores", "Recarrega quem esta no servidor", "Atualizar", refreshPlayers)
         end
 
         -- =========================================================
