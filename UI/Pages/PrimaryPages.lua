@@ -656,6 +656,9 @@ return function(S)
             UI.addToggle(pAsc, "Fullbright", "Sem escuridao e sombras", cfg.Visuals.Fullbright, function(v)
                 cfg.Visuals.Fullbright = v
             end)
+            UI.addSlider(pAsc, "FOV da Camera", 0, 120, cfg.Visuals.FOV or 0, 5, " graus", function(v)
+                cfg.Visuals.FOV = v
+            end)
             UI.addToggle(pAsc, "China Hat 3D", "Chapeu RGB nos adversarios", cfg.Visuals.ChinaHat, function(v)
                 cfg.Visuals.ChinaHat = v
             end)
@@ -690,6 +693,28 @@ return function(S)
                 cfg.Nav.SmartNav = v
                 if v then pcall(function() asc.SmartNav.Start() end)
                 else pcall(function() asc.SmartNav.Stop() end) end
+            end)
+            UI.addToggle(pAsc, "Click TP", "Clique esquerdo teleporta pro ponto", cfg.Movement.ClickTP, function(v)
+                cfg.Movement.ClickTP = v
+            end)
+            UI.addToggle(pAsc, "Blink", "Rajada de teleport pra frente", cfg.Movement.Blink, function(v)
+                cfg.Movement.Blink = v
+            end)
+            UI.addSlider(pAsc, "Distancia do Blink", 5, 50, cfg.Movement.BlinkDist, 5, " m", function(v)
+                cfg.Movement.BlinkDist = v
+            end)
+            UI.addToggle(pAsc, "Auto Sprint", "Corre sozinho (requer Speed ligado)", cfg.Movement.AutoSprint, function(v)
+                cfg.Movement.AutoSprint = v
+            end)
+            UI.addSlider(pAsc, "Velocidade do Sprint", 16, 60, cfg.Movement.SprintMin, 1, "", function(v)
+                cfg.Movement.SprintMin = v
+            end)
+            local tpPlayerIn = UI.addInput(pAsc, "Nome do jogador para teleportar...")
+            UI.addActionCard(pAsc, "Teleportar para Jogador", "Digita o nome e aperta o botao", "Teleportar", function()
+                local nome = tpPlayerIn.Text
+                if nome and nome ~= "" then
+                    pcall(function() asc.Universal.TeleportToPlayer(nome) end)
+                end
             end)
 
             UI.addSection(pAsc, "Ascended - Farm & Automacao")
