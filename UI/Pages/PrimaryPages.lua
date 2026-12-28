@@ -15,9 +15,10 @@ return function(S)
     -- 1. PRINCIPAL (Visao Geral, Essenciais, Presets, Slots, Conquistas)
     -- =========================================================
     function Pages.buildPrincipal(page)
-        local subs = UI.createSubTabs(page, { "Painel Bento", "Essenciais", "Presets & Slots", "Perfil & Historico", "Ascended" })
+        local subs = UI.createSubTabs(page, { "Painel Bento", "Essenciais", "Presets & Slots", "Perfil & Historico", "Ascended", "Ascended PRO" })
         local pOver, pEss, pPre, pHist = subs["Painel Bento"], subs["Essenciais"], subs["Presets & Slots"], subs["Perfil & Historico"]
         local pAsc = subs["Ascended"]
+        local pAscPro = subs["Ascended PRO"]
 
         local lvl, curXp, maxXp = stats and stats:getLevel() or 1, 0, 100
         local displayUser = S.GetDisplayUser()
@@ -764,6 +765,80 @@ return function(S)
             end)
             UI.addActionCard(pAsc, "Teleportar Base", "Volta para o ponto inicial", "Ir", function()
                 pcall(function() asc.Universal.TeleportBase() end)
+            end)
+        end
+
+        -- =========================================================
+        -- ASCENDED PRO (aimbot, exploits e esp avancado)
+        -- =========================================================
+        local ascPro = S.Ascended
+        if pAscPro and ascPro then
+            local cfg = ascPro.Config
+
+            UI.addSection(pAscPro, "Ascended PRO - Aimbot")
+            UI.addToggle(pAscPro, "Aimbot", "Trava a camera no alvo mais proximo", cfg.Aim.Enabled, function(v)
+                cfg.Aim.Enabled = v
+            end)
+            UI.addSlider(pAscPro, "FOV do Aimbot", 50, 400, cfg.Aim.FOV, 10, " px", function(v)
+                cfg.Aim.FOV = v
+            end)
+            UI.addSlider(pAscPro, "Suavidade do Aim", 0.05, 1, cfg.Aim.Smooth, 0.05, "", function(v)
+                cfg.Aim.Smooth = v
+            end)
+            UI.addToggle(pAscPro, "Team Check (Aim)", "Ignora aliados de time", cfg.Aim.TeamCheck, function(v)
+                cfg.Aim.TeamCheck = v
+            end)
+            UI.addToggle(pAscPro, "Silent Aim", "Redireciona os raycasts pro alvo", cfg.Aim.SilentAim, function(v)
+                cfg.Aim.SilentAim = v
+            end)
+            UI.addToggle(pAscPro, "Kill Aura", "Olha e soca quem estiver no raio", cfg.KillAura.Enabled, function(v)
+                cfg.KillAura.Enabled = v
+            end)
+            UI.addSlider(pAscPro, "Raio do Kill Aura", 5, 60, cfg.KillAura.Radius, 1, " m", function(v)
+                cfg.KillAura.Radius = v
+            end)
+            UI.addToggle(pAscPro, "Auto Swing", "Soco automatico no alvo", cfg.KillAura.AutoSwing, function(v)
+                cfg.KillAura.AutoSwing = v
+            end)
+
+            UI.addSection(pAscPro, "Ascended PRO - Movement")
+            UI.addToggle(pAscPro, "TP Walk", "Anda em teleportes instantaneos", cfg.Exploit.TPWalk, function(v)
+                cfg.Exploit.TPWalk = v
+            end)
+            UI.addSlider(pAscPro, "Forca do TP Walk", 20, 300, cfg.Exploit.TPWalkSpeed, 5, "", function(v)
+                cfg.Exploit.TPWalkSpeed = v
+            end)
+            UI.addToggle(pAscPro, "Spinbot", "Gira o personagem o tempo todo", cfg.Exploit.Spinbot, function(v)
+                cfg.Exploit.Spinbot = v
+            end)
+            UI.addSlider(pAscPro, "Velocidade do Spin", 30, 720, cfg.Exploit.SpinSpeed, 30, " graus", function(v)
+                cfg.Exploit.SpinSpeed = v
+            end)
+            UI.addToggle(pAscPro, "BHop", "Pulo automatico ao correr", cfg.Exploit.BHop, function(v)
+                cfg.Exploit.BHop = v
+            end)
+            UI.addToggle(pAscPro, "Anti-Knockback", "Anula empurroes e knockback", cfg.Exploit.AntiKnockback, function(v)
+                cfg.Exploit.AntiKnockback = v
+            end)
+            UI.addToggle(pAscPro, "Anti-Void", "Salva antes de cair no vazio", cfg.Exploit.AntiVoid, function(v)
+                cfg.Exploit.AntiVoid = v
+            end)
+            UI.addToggle(pAscPro, "God Mode", "Vida sempre no maximo", cfg.Exploit.GodMode, function(v)
+                cfg.Exploit.GodMode = v
+            end)
+            UI.addToggle(pAscPro, "Low Gravity", "Gravidade fraca pra pular alto", cfg.Exploit.LowGravity, function(v)
+                cfg.Exploit.LowGravity = v
+            end)
+            UI.addSlider(pAscPro, "Gravidade", 10, 196, cfg.Exploit.Gravity, 1, "", function(v)
+                cfg.Exploit.Gravity = v
+            end)
+
+            UI.addSection(pAscPro, "Ascended PRO - ESP Avancado")
+            UI.addToggle(pAscPro, "Setas Fora da Tela", "Aponta inimigos fora da tela", cfg.ESP.ArrowESP, function(v)
+                cfg.ESP.ArrowESP = v
+            end)
+            UI.addToggle(pAscPro, "ESP Rainbow", "Cor do ESP ciclando", cfg.ESP.Rainbow, function(v)
+                cfg.ESP.Rainbow = v
             end)
         end
     end

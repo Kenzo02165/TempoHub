@@ -12,6 +12,7 @@ local FILES = {
 	"Core/SmartNav",
 	"Core/GhostRecorder",
 	"Games/Universal",
+	"Games/Combat",
 	"UI/Radar2D",
 }
 
@@ -136,11 +137,13 @@ return function()
 	local SmartNav = loaded["Core/SmartNav"]
 	local GhostRecorder = loaded["Core/GhostRecorder"]
 	local Universal = loaded["Games/Universal"]
+	local Combat = loaded["Games/Combat"]
 	local Radar2D = loaded["UI/Radar2D"]
 
 	pcall(function() Visuals.Start() end)
 	pcall(function() Radar2D.Start() end)
 	pcall(function() Universal.Start() end)
+	pcall(function() Combat.Start() end)
 	if Config.Nav.SmartNav then pcall(function() SmartNav.Start() end) end
 
 	print("[Ascended] bridge: " .. #FILES .. " modulos carregados no shell TempoHub")
@@ -152,6 +155,7 @@ return function()
 		SmartNav = SmartNav,
 		GhostRecorder = GhostRecorder,
 		Universal = Universal,
+		Combat = Combat,
 		Radar2D = Radar2D,
 		setNotify = function(fn)
 			if type(fn) ~= "function" then return end
