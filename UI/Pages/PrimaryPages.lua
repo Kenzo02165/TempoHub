@@ -609,6 +609,33 @@ return function(S)
             UI.addToggle(pAsc, "ESP Master", "Players, boxes, skeleton, health", cfg.ESP.Enabled, function(v)
                 cfg.ESP.Enabled = v
             end)
+            UI.addToggle(pAsc, "ESP Boxes", "Caixa em volta do alvo", cfg.ESP.Boxes, function(v)
+                cfg.ESP.Boxes = v
+            end)
+            UI.addToggle(pAsc, "ESP Names", "Nome acima da cabeca", cfg.ESP.Names, function(v)
+                cfg.ESP.Names = v
+            end)
+            UI.addToggle(pAsc, "ESP Distancia", "Metros ate o alvo", cfg.ESP.Distance, function(v)
+                cfg.ESP.Distance = v
+            end)
+            UI.addToggle(pAsc, "ESP Barra de Vida", "Vida visual por jogador", cfg.ESP.HealthBar, function(v)
+                cfg.ESP.HealthBar = v
+            end)
+            UI.addToggle(pAsc, "ESP Skeleton", "Esqueleto R6/R15", cfg.ESP.Skeleton, function(v)
+                cfg.ESP.Skeleton = v
+            end)
+            UI.addToggle(pAsc, "ESP Tracers", "Linha ate o alvo", cfg.ESP.Tracers, function(v)
+                cfg.ESP.Tracers = v
+            end)
+            UI.addToggle(pAsc, "ESP Chams", "Highlight atravessando paredes", cfg.ESP.Chams, function(v)
+                cfg.ESP.Chams = v
+            end)
+            UI.addToggle(pAsc, "ESP Team Check", "Ignorar aliados de time", cfg.ESP.TeamCheck, function(v)
+                cfg.ESP.TeamCheck = v
+            end)
+            UI.addSlider(pAsc, "Alcance do ESP", 100, 5000, cfg.ESP.MaxDistance, 100, " m", function(v)
+                cfg.ESP.MaxDistance = v
+            end)
             UI.addToggle(pAsc, "Radar 2D", "Mini-mapa rotativo com itens", cfg.Radar.Enabled, function(v)
                 cfg.Radar.Enabled = v
                 pcall(function() asc.Radar2D.SetVisible(v) end)
@@ -616,10 +643,19 @@ return function(S)
             UI.addSlider(pAsc, "Alcance do Radar", 50, 500, cfg.Radar.Range, 10, " m", function(v)
                 cfg.Radar.Range = v
             end)
+            UI.addToggle(pAsc, "Radar Itens", "Mostrar itens no radar", cfg.Radar.ShowItems, function(v)
+                cfg.Radar.ShowItems = v
+            end)
+            UI.addToggle(pAsc, "Auto Coletar", "Pega itens proximos sozinho", cfg.Radar.AutoCollect, function(v)
+                cfg.Radar.AutoCollect = v
+            end)
+            UI.addSlider(pAsc, "Alcance de Coleta", 5, 50, cfg.Radar.CollectRange, 1, " m", function(v)
+                cfg.Radar.CollectRange = v
+            end)
             UI.addToggle(pAsc, "Fullbright", "Sem escuridao e sombras", cfg.Visuals.Fullbright, function(v)
                 cfg.Visuals.Fullbright = v
             end)
-            UI.addToggle(pAsc, "China Hat 3D", "Chapeu RGB luminoso", cfg.Visuals.ChinaHat, function(v)
+            UI.addToggle(pAsc, "China Hat 3D", "Chapeu RGB nos adversarios", cfg.Visuals.ChinaHat, function(v)
                 cfg.Visuals.ChinaHat = v
             end)
 
@@ -642,6 +678,9 @@ return function(S)
             UI.addSlider(pAsc, "WalkSpeed", 16, 200, cfg.Movement.WalkSpeed, 1, "", function(v)
                 cfg.Movement.WalkSpeed = v
             end)
+            UI.addSlider(pAsc, "Jump Power", 30, 200, cfg.Movement.JumpPower, 5, "", function(v)
+                cfg.Movement.JumpPower = v
+            end)
             UI.addToggle(pAsc, "Infinite Jump", "Pulo no ar", cfg.Movement.InfiniteJump, function(v)
                 cfg.Movement.InfiniteJump = v
                 asc.Universal.SetInfiniteJump(v)
@@ -652,13 +691,28 @@ return function(S)
                 else pcall(function() asc.SmartNav.Stop() end) end
             end)
 
-            UI.addSection(pAsc, "Ascended - Farm & Combate")
+            UI.addSection(pAsc, "Ascended - Farm & Automacao")
             UI.addToggle(pAsc, "Auto Clicker", "Clique automatico (CPS)", cfg.Farm.AutoClick, function(v)
                 cfg.Farm.AutoClick = v
                 asc.Universal.SetAutoClick(v)
             end)
             UI.addSlider(pAsc, "CPS", 1, 30, cfg.Farm.CPS, 1, "", function(v)
                 cfg.Farm.CPS = v
+            end)
+            UI.addToggle(pAsc, "Auto Skills 1-4", "Dispara as skills em sequencia", cfg.Farm.AutoSkills, function(v)
+                cfg.Farm.AutoSkills = v
+                asc.Universal.SetSkills(v)
+            end)
+            UI.addSlider(pAsc, "Intervalo das Skills", 0.4, 4, cfg.Farm.SkillInterval, 0.1, " s", function(v)
+                cfg.Farm.SkillInterval = v
+            end)
+            UI.addToggle(pAsc, "Auto Interact", "Interage automatico com objetos", cfg.Farm.AutoInteract, function(v)
+                cfg.Farm.AutoInteract = v
+                asc.Universal.SetInteract(v)
+            end)
+            UI.addToggle(pAsc, "Instant Interact", "Interacao sem tempo de espera", cfg.Farm.InstantInteract, function(v)
+                cfg.Farm.InstantInteract = v
+                asc.Universal.SetInstantInteract(v)
             end)
             UI.addToggle(pAsc, "Anti-AFK", "Nao ser kickado por ociosidade", cfg.Farm.AntiAFK, function(v)
                 cfg.Farm.AntiAFK = v
@@ -668,15 +722,48 @@ return function(S)
                 cfg.Farm.FPSBoost = v
                 asc.Universal.SetFPSBoost(v)
             end)
+
+            UI.addSection(pAsc, "Ascended - Combate")
             UI.addToggle(pAsc, "Hit Kill [BETA]", "RemoteEvent ToggleBetaHitKill", cfg.Combat.HitKill, function(v)
                 cfg.Combat.HitKill = v
                 asc.Universal.SetHitKill(v)
+            end)
+            UI.addSlider(pAsc, "Alcance do Hit Kill", 5, 150, cfg.Combat.HitKillDistance or 25, 5, " m", function(v)
+                cfg.Combat.HitKillDistance = v
             end)
             UI.addActionCard(pAsc, "Gravar Movimento", "Ghost recorder a 20 FPS", "Gravar", function()
                 pcall(function() asc.GhostRecorder.ToggleRecording() end)
             end)
             UI.addActionCard(pAsc, "Replay Holograma", "Reproduz a gravacao como holograma", "Replay", function()
                 pcall(function() asc.GhostRecorder.ToggleReplay() end)
+            end)
+
+            UI.addSection(pAsc, "Ascended - Presets & Extras")
+            UI.addActionCard(pAsc, "Preset Farm", "CPS 14 + Anti-AFK + FPS Boost", "Ativar", function()
+                pcall(function() asc.Universal.ApplyPreset("Farm") end)
+            end)
+            UI.addActionCard(pAsc, "Preset Hunter", "Radar + auto-coleta + interacao instantanea", "Ativar", function()
+                pcall(function() asc.Universal.ApplyPreset("Hunter") end)
+            end)
+            UI.addActionCard(pAsc, "Preset Clean", "Desliga tudo e limpa a tela", "Limpar", function()
+                pcall(function() asc.Universal.ApplyPreset("Clean") end)
+            end)
+            UI.addToggle(pAsc, "Streamer Mode", "Esconde nome e identificacao", cfg.Visuals.StreamerMode, function(v)
+                cfg.Visuals.StreamerMode = v
+                asc.Universal.SetStreamerMode(v)
+            end)
+            UI.addToggle(pAsc, "Unlock Mouse", "Mouse livre com o menu aberto", cfg.Visuals.UnlockMouse, function(v)
+                cfg.Visuals.UnlockMouse = v
+                asc.Universal.UnlockMouse(v)
+            end)
+            UI.addActionCard(pAsc, "Salvar Posicao", "Grava onde voce esta agora", "Salvar", function()
+                pcall(function() asc.Universal.SavePosition() end)
+            end)
+            UI.addActionCard(pAsc, "Teleportar Posicao", "Volta para a posicao salva", "Ir", function()
+                pcall(function() asc.Universal.TeleportToSaved() end)
+            end)
+            UI.addActionCard(pAsc, "Teleportar Base", "Volta para o ponto inicial", "Ir", function()
+                pcall(function() asc.Universal.TeleportBase() end)
             end)
         end
     end
